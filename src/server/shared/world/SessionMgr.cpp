@@ -237,9 +237,10 @@ uint32 SessionMgr::UpdateClass(SessionClass& sessionClass, uint32 diff, TimePoin
     std::size_t index = (start + i) % count;
     Session& session = *sessions[index];
 
-    // A callback or the session's own update that throws closes the session, not the server
+    // The session's own update that throws closes the session, not the server (a coroutine resumed
+    // here logs what it lets out, see Session::Spawn)
     try {
-      session._queryProcessor.ProcessReadyCallbacks();
+      session._futures.Poll();
       session.Update(diff);
     } catch (...) {
       RT_LOG_ERROR(

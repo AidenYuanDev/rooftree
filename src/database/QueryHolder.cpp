@@ -8,8 +8,6 @@
 #include "Log.h"
 #include "QueryResult.h"
 
-#include <chrono>
-
 SQLQueryHolderBase::~SQLQueryHolderBase() = default;
 
 void SQLQueryHolderBase::SetSize(std::size_t size) {
@@ -37,14 +35,4 @@ void SQLQueryHolderBase::Run(DatabaseConnection& connection) {
     if (entry.Statement)
       entry.Result = connection.Query(entry.Statement.get());
   }
-}
-
-bool SQLQueryHolderCallback::InvokeIfReady() {
-  if (_future.wait_for(std::chrono::seconds::zero()) != std::future_status::ready)
-    return false;
-
-  _future.get();
-  if (_callback)
-    _callback(*_holder);
-  return true;
 }

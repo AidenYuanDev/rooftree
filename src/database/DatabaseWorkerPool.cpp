@@ -154,13 +154,13 @@ QueryResult DatabasePool::Query(char const* sql) {
   return Lease(*this)->Query(sql);
 }
 
-QueryCallback DatabasePool::AsyncQuery(char const* sql) {
+QueryResultFuture DatabasePool::AsyncQuery(char const* sql) {
   auto promise = std::make_shared<QueryResultPromise>();
   QueryResultFuture future = promise->get_future();
   Post([sql = std::string(sql), promise](DatabaseConnection& connection) {
     promise->set_value(connection.Query(sql.c_str()));
   });
-  return QueryCallback(std::move(future));
+  return future;
 }
 
 void DatabasePool::EscapeString(std::string& text) {
@@ -195,14 +195,14 @@ void DatabasePool::ExecuteQueued(PreparedStatementBase* statement) {
            DatabaseConnection& connection) { connection.Execute(statement.get()); });
 }
 
-QueryCallback DatabasePool::QueryQueued(PreparedStatementBase* statement) {
+QueryResultFuture DatabasePool::QueryQueued(PreparedStatementBase* statement) {
   auto promise = std::make_shared<QueryResultPromise>();
   QueryResultFuture future = promise->get_future();
   Post([statement = std::shared_ptr<PreparedStatementBase>(statement),
         promise](DatabaseConnection& connection) {
     promise->set_value(connection.Query(statement.get()));
   });
-  return QueryCallback(std::move(future));
+  return future;
 }
 
 void DatabasePool::CommitQueued(std::shared_ptr<TransactionBase> transaction) {
@@ -211,25 +211,25 @@ void DatabasePool::CommitQueued(std::shared_ptr<TransactionBase> transaction) {
   });
 }
 
-TransactionCallback DatabasePool::CommitAsync(std::shared_ptr<TransactionBase> transaction) {
+std::future<bool> DatabasePool::CommitAsync(std::shared_ptr<TransactionBase> transaction) {
   auto promise = std::make_shared<std::promise<bool>>();
   std::future<bool> future = promise->get_future();
   Post([transaction = std::move(transaction), promise](DatabaseConnection& connection) {
     promise->set_value(connection.ExecuteTransaction(*transaction));
   });
-  return TransactionCallback(std::move(future));
+  return future;
 }
 
 bool DatabasePool::CommitDirect(TransactionBase const& transaction) {
   return Lease(*this)->ExecuteTransaction(transaction);
 }
 
-SQLQueryHolderCallback DatabasePool::RunHolder(std::shared_ptr<SQLQueryHolderBase> holder) {
+std::future<void> DatabasePool::RunHolder(std::shared_ptr<SQLQueryHolderBase> holder) {
   auto promise = std::make_shared<std::promise<void>>();
   std::future<void> future = promise->get_future();
-  Post([holder, promise](DatabaseConnection& connection) {
+  Post([holder = std::move(holder), promise](DatabaseConnection& connection) {
     holder->Run(connection);
     promise->set_value();
   });
-  return SQLQueryHolderCallback(std::move(holder), std::move(future));
+  return future;
 }

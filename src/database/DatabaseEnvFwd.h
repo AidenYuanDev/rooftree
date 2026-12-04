@@ -23,11 +23,8 @@ class PreparedStatementBase;
 template <typename T>
 class PreparedStatement;
 
-class QueryCallback;
 class SQLQueryHolderBase;
-class SQLQueryHolderCallback;
 class TransactionBase;
-class TransactionCallback;
 
 template <typename T>
 class SQLQueryHolder;

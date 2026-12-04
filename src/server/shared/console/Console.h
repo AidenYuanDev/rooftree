@@ -6,7 +6,7 @@
  *  - every line typed is handed to the SessionMgr as a ConsoleMessage, like a network thread hands
  *    a request. They are the messages of a session of their own,
  *    the ConsoleSession, so a command runs on the main thread like a request and may use OnWorker()
- *    (in a coroutine run by CommandHandler::Spawn) and AddQueryCallback() the same way
+ *    and WhenReady() the same way, in a coroutine run by CommandHandler::Spawn
  *  - one command at a time per console: the next line waits until the one before is done, its
  *    asynchronous work included (CommandHandler), then the prompt is printed again
  *  - a command may ask for a line (CommandHandler::Ask): the next line answers instead of running

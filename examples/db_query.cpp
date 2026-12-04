@@ -1,5 +1,5 @@
 /*
- * db_query: the db module (DatabaseWorkerPool + prepared statements + async callbacks).
+ * db_query: the db module (DatabaseWorkerPool + prepared statements + awaiting async queries).
  *
  * How an app defines its database:
  *   1. an enum of statement ids
@@ -9,23 +9,23 @@
  * Then shows the three ways game code talks to the database:
  *   - synchronous Query()                         (startup loading)
  *   - Execute()/transactions, fire and forget     (saving)
- *   - AsyncQuery() + QueryCallbackProcessor       (runtime lookups; the callback runs on the
- *                                                  thread that calls ProcessReadyCallbacks())
+ *   - co_await WhenReady(AsyncQuery())            (runtime lookups, in a coroutine; it goes on
+ *                                                  on the thread that calls FuturePoller::Poll())
  *
  * Needs a PostgreSQL database; set Database.Demo in rooftree.yaml (Host, User, Password, Name, see
  * DatabaseConfig.h), each value can be overridden like ROOFTREE_DATABASE_DEMO_PASSWORD.
  * It creates and drops a table named rooftree_demo.
  */
 
-#include "AsyncCallbackProcessor.h"
 #include "Config.h"
+#include "CoroutineScope.h"
 #include "DatabaseConfig.h"
 #include "DatabaseConnection.h"
 #include "DatabaseWorkerPool.h"
 #include "Field.h"
+#include "FuturePoller.h"
 #include "Log.h"
 #include "PreparedStatement.h"
-#include "QueryCallback.h"
 #include "QueryResult.h"
 #include "Transaction.h"
 
@@ -58,6 +58,25 @@ class DemoDatabaseConnection : public DatabaseConnection {
 
 template class DatabaseWorkerPool<DemoDatabaseConnection>;
 using DemoDatabaseWorkerPool = DatabaseWorkerPool<DemoDatabaseConnection>;
+
+// A runtime lookup: the query runs on a DB worker thread, the coroutine goes on on the thread that
+// polls poller, as a session's does in its update
+Rooftree::Task<void> FindPlayer(
+    DemoDatabaseWorkerPool& database,
+    Rooftree::FuturePoller& poller,
+    std::string name,
+    bool& done) {
+  PreparedStatement<DemoDatabaseConnection>* stmt =
+      database.GetPreparedStatement(DEMO_SEL_PLAYER_BY_NAME);
+  stmt->setString(0, name);
+  if (PreparedQueryResult result = co_await poller.WhenReady(database.AsyncQuery(stmt))) {
+    Field* fields = result->Fetch();
+    RT_LOG_INFO(
+        "demo", "[async] found id={} name={} score={} on thread {}", fields[0].GetUInt32(),
+        fields[1].GetString(), fields[2].GetInt32(), std::this_thread::get_id());
+  }
+  done = true;
+}
 
 int main(int argc, char** argv) {
   std::string configFile = argc > 1 ? argv[1] : "rooftree.yaml";
@@ -123,29 +142,15 @@ int main(int argc, char** argv) {
     }
   }
 
-  // 3. Async query: runs on a DB worker thread, callback
-  //    runs on *this* thread during ProcessReadyCallbacks()
-  QueryCallbackProcessor queryProcessor;
+  // 3. Async query in a coroutine: it goes on on *this* thread during Poll()
+  Rooftree::FuturePoller poller;
+  Rooftree::CoroutineScope coroutines(nullptr);
   bool done = false;
-  {
-    PreparedStatement<DemoDatabaseConnection>* stmt =
-        DemoDatabase.GetPreparedStatement(DEMO_SEL_PLAYER_BY_NAME);
-    stmt->setString(0, std::string_view("Thrall"));
-    queryProcessor.AddCallback(
-        DemoDatabase.AsyncQuery(stmt).WithPreparedCallback([&done](PreparedQueryResult result) {
-          if (result) {
-            Field* fields = result->Fetch();
-            RT_LOG_INFO(
-                "demo", "[async] found id={} name={} score={} on thread {}", fields[0].GetUInt32(),
-                fields[1].GetString(), fields[2].GetInt32(), std::this_thread::get_id());
-          }
-          done = true;
-        }));
-  }
+  coroutines.Spawn(FindPlayer(DemoDatabase, poller, "Thrall", done));
 
   RT_LOG_INFO("demo", "main thread is {}", std::this_thread::get_id());
   for (int tick = 0; !done && tick < 100; ++tick) {
-    queryProcessor.ProcessReadyCallbacks();  // what a Session::Update does every tick
+    poller.Poll();  // what a Session::Update does every tick
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
 

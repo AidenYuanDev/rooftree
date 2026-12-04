@@ -7,15 +7,15 @@
  */
 
 #include "AppenderDB.h"
-#include "AsyncCallbackProcessor.h"
 #include "Config.h"
+#include "CoroutineScope.h"
 #include "DatabaseConfig.h"
 #include "DatabaseConnection.h"
 #include "DatabaseWorkerPool.h"
 #include "Field.h"
+#include "FuturePoller.h"
 #include "Log.h"
 #include "PreparedStatement.h"
-#include "QueryCallback.h"
 #include "QueryHolder.h"
 #include "QueryResult.h"
 #include "TestDatabaseConfig.h"
@@ -145,16 +145,33 @@ class DatabaseFixture {
     return Database.Query(stmt);
   }
 
-  // What a world/session Update() loop does every tick
-  template <typename Callback>
-  static bool PollUntilInvoked(Callback& callback) {
+  // Polls like a world/session Update() loop does every tick, until done or 10 s
+  static bool PollUntil(Rooftree::FuturePoller& poller, bool const& done) {
     auto end = std::chrono::steady_clock::now() + 10s;
-    while (!callback.InvokeIfReady()) {
+    while (!done) {
       if (std::chrono::steady_clock::now() > end)
         return false;
       std::this_thread::sleep_for(1ms);
+      poller.Poll();
     }
     return true;
+  }
+
+  // The value of future, awaited by a coroutine on this thread
+  template <typename T>
+  static Optional<T> AwaitHere(std::future<T> future) {
+    Rooftree::FuturePoller poller;
+    Rooftree::CoroutineScope scope(nullptr);
+    Optional<T> value;
+    bool done = false;
+    auto wait = [&]() -> Rooftree::Task<void> {
+      value = co_await poller.WhenReady(std::move(future));
+      done = true;
+    };
+    scope.Spawn(wait());
+    if (!PollUntil(poller, done))
+      return {};
+    return value;
   }
 
   TestDatabaseWorkerPool Database;
@@ -312,43 +329,46 @@ TEST_CASE_METHOD(DatabaseFixture, "Database round-trips values synchronously", "
     SQLTransaction<TestDatabaseConnection> failing = Database.BeginTransaction();
     failing->Append(InsertRow(10, "first", 0, 0, {}));
     failing->Append(InsertRow(1, "duplicate", 0, 0, {}));
-    TransactionCallback callback = Database.AsyncCommitTransaction(failing);
-    Optional<bool> success;
-    callback.AfterComplete([&](bool ok) { success = ok; });
-    REQUIRE(PollUntilInvoked(callback));
-    CHECK(success == false);
+    Optional<bool> success = AwaitHere(Database.AsyncCommitTransaction(failing));
+    REQUIRE(success);
+    CHECK(*success == false);
     CHECK_FALSE(SelectRow(10));
   }
 }
 
 TEST_CASE_METHOD(
     DatabaseFixture,
-    "Database runs async work and calls back on the polling thread",
+    "Database runs async work, its awaiters go on on the polling thread",
     "[database]") {
   std::thread::id testThread = std::this_thread::get_id();
+
+  Rooftree::FuturePoller poller;
+  Rooftree::CoroutineScope scope(nullptr);
+  bool done = false;
 
   SECTION("async transaction") {
     SQLTransaction<TestDatabaseConnection> trans = Database.BeginTransaction();
     for (uint32 id = 1; id <= 5; ++id)
       trans->Append(InsertRow(id, "row", id * 10, 0, {}));
 
-    TransactionCallback callback = Database.AsyncCommitTransaction(trans);
-    Optional<bool> success;
-    std::thread::id callbackThread;
-    callback.AfterComplete([&](bool ok) {
-      success = ok;
-      callbackThread = std::this_thread::get_id();
-    });
-    REQUIRE(PollUntilInvoked(callback));
-    CHECK(success == true);
-    CHECK(callbackThread == testThread);
+    bool success = false;
+    std::thread::id resumedThread;
+    auto commit = [&]() -> Rooftree::Task<void> {
+      success = co_await poller.WhenReady(Database.AsyncCommitTransaction(trans));
+      resumedThread = std::this_thread::get_id();
+      done = true;
+    };
+    scope.Spawn(commit());
+    REQUIRE(PollUntil(poller, done));
+    CHECK(success);
+    CHECK(resumedThread == testThread);
 
     PreparedQueryResult count = Database.Query(Database.GetPreparedStatement(TEST_SEL_COUNT));
     REQUIRE(count);
     CHECK(count->Fetch()[0].GetUInt64() == 5);
   }
 
-  SECTION("async query sees earlier async writes") {
+  SECTION("async query sees earlier async writes, dependent queries one after the other") {
     Database.DirectExecute(InsertRow(1, "Jaina", 1200, 0, {}));
 
     // Fire-and-forget, queued on the same async connection as the query below
@@ -357,27 +377,33 @@ TEST_CASE_METHOD(
     update->setUInt32(1, 1);
     Database.Execute(update);
 
-    TestStatement* select = Database.GetPreparedStatement(TEST_SEL_ROW);
-    select->setUInt32(0, 1);
-
-    QueryCallbackProcessor processor;
     Optional<int64> score;
-    std::thread::id callbackThread;
-    processor.AddCallback(
-        Database.AsyncQuery(select).WithPreparedCallback([&](PreparedQueryResult result) {
-          if (result)
-            score = result->Fetch()[2].GetInt64();
-          callbackThread = std::this_thread::get_id();
-        }));
+    Optional<int64> after;
+    std::thread::id resumedThread;
+    auto read = [&]() -> Rooftree::Task<void> {
+      TestStatement* select = Database.GetPreparedStatement(TEST_SEL_ROW);
+      select->setUInt32(0, 1);
+      if (PreparedQueryResult result = co_await poller.WhenReady(Database.AsyncQuery(select)))
+        score = result->Fetch()[2].GetInt64();
 
-    auto end = std::chrono::steady_clock::now() + 10s;
-    while (!score && std::chrono::steady_clock::now() < end) {
-      processor.ProcessReadyCallbacks();
-      std::this_thread::sleep_for(1ms);
-    }
+      // The next one depends on the first's answer
+      TestStatement* raise = Database.GetPreparedStatement(TEST_UPD_SCORE);
+      raise->setInt64(0, score.value_or(0) + 1);
+      raise->setUInt32(1, 1);
+      Database.Execute(raise);
+      TestStatement* again = Database.GetPreparedStatement(TEST_SEL_ROW);
+      again->setUInt32(0, 1);
+      if (PreparedQueryResult result = co_await poller.WhenReady(Database.AsyncQuery(again)))
+        after = result->Fetch()[2].GetInt64();
+      resumedThread = std::this_thread::get_id();
+      done = true;
+    };
+    scope.Spawn(read());
+    REQUIRE(PollUntil(poller, done));
 
     CHECK(score == 1300);
-    CHECK(callbackThread == testThread);
+    CHECK(after == 1301);
+    CHECK(resumedThread == testThread);
   }
 
   SECTION("query holder runs several queries in one go") {
@@ -392,16 +418,18 @@ TEST_CASE_METHOD(
       holder->SetPreparedQuery(i, stmt);
     }
 
-    SQLQueryHolderCallback callback = Database.DelayQueryHolder(holder);
     std::vector<std::string> names;
-    callback.AfterComplete([&](SQLQueryHolderBase const& completed) {
+    auto run = [&]() -> Rooftree::Task<void> {
+      co_await poller.WhenReady(Database.DelayQueryHolder(holder));
       for (uint32 i = 0; i < 3; ++i) {
         names.push_back(
-            completed.GetPreparedResult(i) ? completed.GetPreparedResult(i)->Fetch()[1].GetString()
-                                           : "<none>");
+            holder->GetPreparedResult(i) ? holder->GetPreparedResult(i)->Fetch()[1].GetString()
+                                         : "<none>");
       }
-    });
-    REQUIRE(PollUntilInvoked(callback));
+      done = true;
+    };
+    scope.Spawn(run());
+    REQUIRE(PollUntil(poller, done));
     CHECK(names == std::vector<std::string>{"Thrall", "Sylvanas", "<none>"});
   }
 }

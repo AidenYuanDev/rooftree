@@ -33,7 +33,7 @@ DemoDatabase.Close();                       // 队列里的任务会执行完
 
 `Post` 把任务放进带锁的队列，空闲的工作线程取走执行。只有一条异步连接时，任务严格按提交顺序执行；多条时只保证开始的顺序。
 
-`AsyncQuery` 返回 `QueryCallback`（[24](24-query-callback-and-holder.md)），结果通过 `std::promise` 交回来。
+`AsyncQuery` 返回 `std::future<QueryResult>`，结果通过 `std::promise` 交回来；协程用 `co_await WhenReady(...)` 等它（[24](24-async-query-and-holder.md)）。`AsyncCommitTransaction` 返回 `std::future<bool>`，`DelayQueryHolder` 返回 `std::future<void>`。
 
 ### 3.2 同步：等一条空闲连接
 

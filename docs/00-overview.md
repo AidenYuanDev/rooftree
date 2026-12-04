@@ -31,7 +31,7 @@ graph TD
 ```mermaid
 graph LR
     subgraph MAIN["主线程（游戏逻辑）"]
-        LOOP["while (running)<br/>scheduler.Update(diff)<br/>events.Update(diff)<br/>queryCallbacks.ProcessReadyCallbacks()<br/>处理会话收到的包"]
+        LOOP["while (running)<br/>scheduler.Update(diff)<br/>events.Update(diff)<br/>futures.Poll()（等数据库的协程继续）<br/>处理会话收到的包"]
     end
     subgraph ACCEPT["接受连接的 io_context"]
         ACC["AsyncAcceptor"]
@@ -52,7 +52,7 @@ graph LR
 几条贯穿全局的约定：
 
 - **调度器不自带线程**：`TaskScheduler`、`EventMap` 都靠主循环每帧调用 `Update(diff)` 推进（[10](10-event-map.md)、[11](11-task-scheduler.md)）。
-- **异步数据库回调在"轮询它的线程"上执行**：主线程调用 `ProcessReadyCallbacks()` 时才执行回调，所以游戏逻辑无需加锁（[12](12-async-callback-processor.md)、[24](24-query-callback-and-holder.md)）。
+- **等异步查询的协程在"轮询它的线程"上继续**：`co_await WhenReady(AsyncQuery(...))` 挂起协程，主线程调用 `FuturePoller::Poll()` 时它才接着往下执行，所以游戏逻辑无需加锁（[12](12-future-poller.md)、[24](24-async-query-and-holder.md)）。
 - **每个 Socket 只属于一个网络线程**：它的读写缓冲区不是线程安全的（[16](16-socket.md)）。
 - **网络层用协程，不是多线程**：一条连接的读循环是一个协程，运行在它所属的网络线程上（[16](16-socket.md)），语义和回调一样，只是写法变成顺序的。主线程上的协程见 [29](29-server-core.md)。
 - **KCP 不在上图的网络线程里**：一个 `Kcp::Server` 有自己的一条线程，所有连接都在上面收发和回调，`Send` 可以在任意线程调用（[33](33-kcp.md)）。
@@ -72,7 +72,7 @@ graph LR
 | | [08-log](08-log.md) | Appender/Logger 日志：配置快照、YAML 结构化配置 | 900 行 |
 | 4 调度器 | [10-event-map](10-event-map.md) | 事件 ID + 分组 + 阶段 | 170 行 |
 | | [11-task-scheduler](11-task-scheduler.md) | 基于 lambda 的任务调度、补帧 | 200 行 |
-| | [12-async-callback-processor](12-async-callback-processor.md) | 把异步结果交回主线程 | 60 行 |
+| | [12-future-poller](12-future-poller.md) | 等异步结果的协程回到主线程；CoroutineScope | 150 行 |
 | 5 并发 | [13-queues](13-queues.md) | `LockedQueue`（含给游戏分包的过滤取出）、`ProducerConsumerQueue`、`MPSCQueue`（推栈、整批取走） | 330 行 |
 | | [14-thread-pool-and-asio](14-thread-pool-and-asio.md) | `ThreadPool`、`IoContext`、`Strand`、`DeadlineTimer` | 130 行 |
 | 6 网络 | [15-async-acceptor](15-async-acceptor.md) | 接受连接 | 140 行 |
@@ -91,7 +91,7 @@ graph LR
 | | [21-query-result-and-field](21-query-result-and-field.md) | 结果集与字段读取 | 200 行 |
 | | [22-database-worker-pool](22-database-worker-pool.md) | **核心**：连接池、同步/异步 | 500 行 |
 | | [23-transaction](23-transaction.md) | 事务与死锁重试 | 100 行 |
-| | [24-query-callback-and-holder](24-query-callback-and-holder.md) | 链式回调、批量查询 | 150 行 |
+| | [24-async-query-and-holder](24-async-query-and-holder.md) | 在协程里等查询、批量查询 | 150 行 |
 | | [25-appender-db](25-appender-db.md) | 日志写入数据库 | 90 行 |
 | 8 加密 | [26-crypto](26-crypto.md) | SHA-1/SHA-256、随机字节、Argon2、TOTP | 200 行 |
 | 附录 | [34-layout-and-build](34-layout-and-build.md) | 目录结构、依赖、构建、测试和性能测试、CMake 选项 | — |
@@ -119,7 +119,7 @@ graph LR
 1. **Socket 不支持半关闭**：读到 EOF 就立即 `CloseSocket()`，写队列里还没发出去的数据会被丢弃。`printf hi | nc host 7000` 这种"发完就 shutdown(SHUT_WR)"的客户端收不到回显，需要保持连接的客户端（游戏客户端正是如此）。
 2. **写操作不是立即发出的**：`QueuePacket()` 只是入队，由 `NetworkThread` 每 1ms 调用一次 `Socket::Update()` 统一 flush（非 IOCP 平台）。这是为了合并小包。
 3. **TaskScheduler 会补帧**：一次 `Update(350ms)` 会让周期 100ms 的任务执行 3 次，因为 `Repeat()` 是相对于任务自己的到期时间重新调度的（见 `tests/test_Framework.cpp`）。
-4. **调度器都不自带线程**：TaskScheduler / EventMap / QueryCallbackProcessor 都依赖外部主循环调用 `Update(diff)` 或 `ProcessReadyCallbacks()`，这是"逻辑单线程 + IO/DB 多线程"模型的核心。
+4. **调度器都不自带线程**：TaskScheduler / EventMap / FuturePoller 都依赖外部主循环调用 `Update(diff)` 或 `Poll()`，这是"逻辑单线程 + IO/DB 多线程"模型的核心。
 5. **数据库的预处理语句在 `PrepareStatements()` 时向服务器预编译**，所以表必须已经存在，写错的语句在启动时就会失败。
 6. **`StopNetwork()` 与 acceptor 所在 io_context 的先后顺序**：如果 `Close()` 不等，就必须先停 io_context 再调用 `StopNetwork()`，否则被取消的 `async_accept` 回调会访问已经销毁的 `AsyncAcceptor`；即使按这个顺序，io_context 析构时仍会销毁一个持有已不存在网络线程 socket 的操作（ASan 发现）。Rooftree 的 `AsyncAcceptor::Close()` 会等这个操作完成，两种顺序现在都安全，见 [15 · 设计取舍](15-async-acceptor.md#5-设计取舍)。
 7. **日志重载和多线程写文件是安全的**（[08](08-log.md)）：运行中 `LoadFromConfig()` 时其他线程照常写日志，同步模式下多个线程写同一个文件，行不会交错。每行立即 `fflush`（崩溃不丢日志）；重载时文件 appender 按配置重新打开（`w` 模式会清空文件）；异步模式下重载前已排队、重载后才执行的消息会被丢弃。

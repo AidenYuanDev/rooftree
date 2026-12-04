@@ -4,8 +4,10 @@
  * The connections of one database and how the application's threads share them:
  *  - Query, DirectExecute, DirectCommitTransaction block the calling thread on a free connection of
  *    the synchronous ones. That is what worker threads do; the main thread shouldn't
- *  - Execute, AsyncQuery, CommitTransaction, DelayQueryHolder go into a queue served by the
- *    asynchronous connections, each with its thread. With one of them they run in the order queued
+ *  - Execute, AsyncQuery, CommitTransaction, AsyncCommitTransaction, DelayQueryHolder go into a
+ *    queue served by the asynchronous connections, each with its thread. With one of them they run
+ *    in the order queued. The async ones answer with a std::future, which a coroutine awaits on its
+ *    own thread with a FuturePoller (a session's WhenReady)
  *
  * Open, then create what the statements need, then PrepareStatements. A statement goes to the call
  * it is passed to, which destroys it; a transaction owns the ones appended to it.
@@ -19,7 +21,6 @@
 #include "Define.h"
 #include "Errors.h"
 #include "PreparedStatement.h"
-#include "QueryCallback.h"
 #include "QueryHolder.h"
 #include "StringFormat.h"
 #include "Transaction.h"
@@ -53,7 +54,7 @@ class DatabasePool {
   void Execute(char const* sql);
   void DirectExecute(char const* sql);
   QueryResult Query(char const* sql);
-  QueryCallback AsyncQuery(char const* sql);
+  QueryResultFuture AsyncQuery(char const* sql);
 
   template <typename... Args>
   void PExecute(Rooftree::FormatString<Args...> sql, Args&&... args) {
@@ -102,11 +103,13 @@ class DatabasePool {
   uint64 InsertDirect(PreparedStatementBase* statement);
   PreparedQueryResult QueryDirect(PreparedStatementBase* statement);
   void ExecuteQueued(PreparedStatementBase* statement);
-  QueryCallback QueryQueued(PreparedStatementBase* statement);
+  QueryResultFuture QueryQueued(PreparedStatementBase* statement);
   void CommitQueued(std::shared_ptr<TransactionBase> transaction);
-  TransactionCallback CommitAsync(std::shared_ptr<TransactionBase> transaction);
+  // True once committed
+  std::future<bool> CommitAsync(std::shared_ptr<TransactionBase> transaction);
   bool CommitDirect(TransactionBase const& transaction);
-  SQLQueryHolderCallback RunHolder(std::shared_ptr<SQLQueryHolderBase> holder);
+  // Ready once the holder has its results
+  std::future<void> RunHolder(std::shared_ptr<SQLQueryHolderBase> holder);
 
  private:
   void WorkerLoop(DatabaseConnection& connection);
@@ -153,16 +156,16 @@ class DatabaseWorkerPool : public DatabasePool {
   void DirectExecute(PreparedStatement<T>* statement) { ExecuteDirect(statement); }
   uint64 DirectInsert(PreparedStatement<T>* statement) { return InsertDirect(statement); }
   PreparedQueryResult Query(PreparedStatement<T>* statement) { return QueryDirect(statement); }
-  QueryCallback AsyncQuery(PreparedStatement<T>* statement) { return QueryQueued(statement); }
+  QueryResultFuture AsyncQuery(PreparedStatement<T>* statement) { return QueryQueued(statement); }
 
   SQLTransaction<T> BeginTransaction() { return std::make_shared<Transaction<T>>(); }
   void CommitTransaction(SQLTransaction<T> transaction) { CommitQueued(std::move(transaction)); }
-  TransactionCallback AsyncCommitTransaction(SQLTransaction<T> transaction) {
+  std::future<bool> AsyncCommitTransaction(SQLTransaction<T> transaction) {
     return CommitAsync(std::move(transaction));
   }
   void DirectCommitTransaction(SQLTransaction<T>& transaction) { CommitDirect(*transaction); }
 
-  SQLQueryHolderCallback DelayQueryHolder(std::shared_ptr<SQLQueryHolder<T>> holder) {
+  std::future<void> DelayQueryHolder(std::shared_ptr<SQLQueryHolder<T>> holder) {
     return RunHolder(std::move(holder));
   }
 };

@@ -14,7 +14,7 @@ DemoDatabase.CommitTransaction(trans);                       // 排进异步队�
 | 接口 | 线程 | 结果 |
 |---|---|---|
 | `CommitTransaction` | 异步队列 | 失败只记日志 |
-| `AsyncCommitTransaction` | 异步队列 | `TransactionCallback`，`AfterComplete(bool)` 在轮询它的线程上回调 |
+| `AsyncCommitTransaction` | 异步队列 | `std::future<bool>`，协程 `co_await WhenReady(...)` 得到是否提交成功，在轮询它的线程上继续 |
 | `DirectCommitTransaction` | 当前线程，阻塞 | 失败只记日志 |
 
 ## 2. 关键实现

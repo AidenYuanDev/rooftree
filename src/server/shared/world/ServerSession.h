@@ -8,26 +8,28 @@
  *
  * Everything here runs on the main thread, so a session's state needs no locks. Work that would
  * block it goes elsewhere and comes back:
- *  - database queries: AddQueryCallback(), the callback runs in a later update of this session
- *  - CPU heavy work (password hashing, sending mail), several dependent queries: a coroutine.
- *    Spawn() runs a Task on the main thread, `co_await OnWorker(work)` runs work() on SessionMgr's
- *    thread pool and goes on on the main thread, in a later update, with its result
- * Either keeps the session alive until it is back, so the callback or the coroutine may use the
- * session freely. This used to be RunOnWorker(work, done), callbacks: a coroutine reads top
- * to bottom, its early returns and dependent steps included.
+ *  - database queries: `co_await WhenReady(Database.AsyncQuery(stmt))` goes on with the result in
+ *    a later update of this session
+ *  - CPU heavy work (password hashing, sending mail), several dependent queries:
+ *    `co_await OnWorker(work)` runs work() on SessionMgr's thread pool and goes on on the main
+ *    thread, in a later update, with its result
+ * Both in a coroutine: Spawn() runs a Task on the main thread. Either keeps the session alive until
+ * it is back, so the coroutine may use the session freely. These used to be callbacks
+ * (AddQueryCallback, RunOnWorker(work, done)): a coroutine reads top to bottom, its early returns
+ * and dependent steps included.
  *
  * What work throws comes out of the co_await. The session outlives what it spawned while that waits
  * for a worker; when the session goes, the coroutines still there are destroyed. After a co_await
  * the session is the same but anything else may have changed: a game's player may have left, a
- * reference into a cache may be gone, check again what the code relies on. Not for what runs per
- * packet of a game or per tick: a coroutine allocates its frame.
+ * reference into a cache may be gone, check again what the code relies on. A coroutine allocates
+ * its frame (two with Spawn): per packet of a game that is a cost, the arena pays it.
  *
  * Write a coroutine as a function taking its arguments by value. A reference or a string_view
  * argument is gone after the first co_await unless what it refers to outlives the coroutine (the
  * session, a console's CommandHandler under its Spawn); the captures of a lambda that is itself the
  * coroutine are gone with the lambda.
  *
- * An exception out of a message, a callback or a worker's work is caught and logged, and
+ * An exception out of a message, a coroutine or a worker's work is caught and logged, and
  * only what threw goes: the message (an HTTP request is answered 500), the session (closed), the
  * coroutine (it ends there, logged). The game and every other session go
  * on: one process serves them all.
@@ -37,9 +39,8 @@
 #define ROOFTREE_SERVER_SESSION_H
 
 #include "AntiDos.h"
-#include "AsyncCallbackProcessor.h"
-#include "DatabaseEnvFwd.h"
-#include "QueryCallback.h"
+#include "CoroutineScope.h"
+#include "FuturePoller.h"
 #include "ServerMessage.h"
 #include "Task.h"
 
@@ -71,11 +72,16 @@ class Session {
 
   std::size_t GetQueuedMessageCount() const { return _queue.size(); }
 
-  void AddQueryCallback(QueryCallback&& callback);
-
   // Runs task now, up to its first co_await that waits.
   // What it lets out is logged, the session goes on
-  void Spawn(Rooftree::Task<void> task);
+  void Spawn(Rooftree::Task<void> task) { _coroutines.Spawn(std::move(task)); }
+
+  // co_await: what another thread finishes (a database query), the coroutine goes on on the main
+  // thread in a later update of this session
+  template <typename T>
+  [[nodiscard]] auto WhenReady(std::future<T> future) {
+    return _futures.WhenReady(std::move(future));
+  }
 
   // co_await: work() on a worker thread, the coroutine goes on on the main thread with its result
   template <typename Work>
@@ -106,20 +112,12 @@ class Session {
  private:
   friend class SessionMgr;
 
-  // What Spawn() runs is linked into the session through its promise, from its start to its end
-  struct SpawnedLink {
-    SpawnedLink* Prev = this;
-    SpawnedLink* Next = this;
-  };
-
-  class SpawnedCoroutine;
-  static SpawnedCoroutine RunSpawned(Session& session, Rooftree::Task<void> task);
-  void DestroyCoroutines();
+  void DestroyCoroutines() { _coroutines.DestroyAll(); }
 
   void PostWork(std::function<void()> work);
   void PostCompletion(std::function<void(Session&)> completion);
-  bool HasPendingWork() const { return _pendingWork > 0 || !_queryProcessor.Empty(); }
-  std::size_t GetPendingWorkCount() const { return _pendingWork + _queryProcessor.Size(); }
+  bool HasPendingWork() const { return _pendingWork > 0 || !_futures.Empty(); }
+  std::size_t GetPendingWorkCount() const { return _pendingWork + _futures.Size(); }
 
   SessionMgr& _sessionMgr;
   std::string _key;
@@ -131,11 +129,12 @@ class Session {
   uint32 _antiDosPeriod = 0;   // SessionMgr's summary it was last counted in
   TimePoint _rejectionsSince;  // AntiDosSettings::BlockAfter: rejections in the window from then
   uint32 _rejectionsInWindow = 0;
-  QueryCallbackProcessor _queryProcessor;
+  Rooftree::FuturePoller _futures;
   uint32 _pendingWork = 0;
-  SpawnedLink _coroutines;  // what Spawn() runs, until it ends: no hashing nor a node to allocate
   TimePoint _lastActivity;
   bool _closed = false;
+  // Last: destroyed first, before what its coroutines wait on
+  Rooftree::CoroutineScope _coroutines;
 };
 
 // What an exception says, for a log

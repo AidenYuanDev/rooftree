@@ -1319,7 +1319,7 @@ Rooftree::Task<void> MarkChatRead(Session& session, ApiRequest request) {
 // GET /api/chat/files/{id}: a message's file, to those who may read its chat. A picture is shown,
 // the rest downloaded; nothing of it runs as our page
 Rooftree::Task<void> BlogSession::HandleChatFile(Request request) {
-  Optional<AuthInfo> login = co_await RequireUserAsync(request);
+  Optional<AuthInfo> login = co_await RequireUser(request);
   if (!login)
     co_return;
   uint32 callerId = login->User.Id;

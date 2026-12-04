@@ -54,6 +54,41 @@ Optional<Rooftree::Server::PacketError> CheckAccess(
   return {};
 }
 
+// Who calls is the login of the connection's handshake. operation is one of the table's, which
+// outlives every coroutine
+Rooftree::Task<void> RunApiPacket(
+    BlogSession& blog,
+    ApiOperation const& operation,
+    PacketReply reply,
+    ApiCall::Params params,
+    std::string loginHash) {
+  Optional<AuthInfo> auth;
+  if (!loginHash.empty())
+    auth = co_await blog.FindLogin(std::move(loginHash));
+
+  if (Optional<Rooftree::Server::PacketError> error =
+          CheckAccess(operation, auth ? &*auth : nullptr))
+    co_return reply.Error(*error);
+
+  RT_LOG_DEBUG(
+      "blog.packets", "{} {} by {}", params.ClientAddress.to_string(),
+      GetOpcodeName(operation.Opcode.Value), auth ? auth->User.Username : "anyone");
+  params.Auth = std::move(auth);
+  co_await operation.Op(
+      blog, std::make_shared<ApiCall>(
+                std::move(params),
+                [reply](http::status status, std::string payload, LoginChange const& login) {
+                  // The connection's next packets call as nobody, or as the new session
+                  BlogWebSocket& socket = static_cast<BlogWebSocket&>(*reply.Socket);
+                  if (login.Ended) {
+                    socket.SetLoginHash({});
+                  } else if (!login.NewHash.empty()) {
+                    socket.SetLoginHash(login.NewHash);
+                  }
+                  reply.Send(status, payload);
+                }));
+}
+
 void HandleApiPacket(
     Rooftree::Server::Session& session,
     WebSocketPacketMessage& message,
@@ -72,35 +107,7 @@ void HandleApiPacket(
       .UserAgent = socket.GetUserAgent()};
 
   BlogSession& blog = static_cast<BlogSession&>(session);
-  BlogSession::AuthHandler run = [&blog, &operation, reply,
-                                  params = std::move(params)](AuthInfo const* auth) mutable {
-    if (Optional<Rooftree::Server::PacketError> error = CheckAccess(operation, auth))
-      return reply.Error(*error);
-
-    RT_LOG_DEBUG(
-        "blog.packets", "{} {} by {}", params.ClientAddress.to_string(),
-        GetOpcodeName(operation.Opcode.Value), auth ? auth->User.Username : "anyone");
-    if (auth)
-      params.Auth = *auth;
-    blog.Spawn(operation.Op(
-        blog, std::make_shared<ApiCall>(
-                  std::move(params),
-                  [reply](http::status status, std::string payload, LoginChange const& login) {
-                    // The connection's next packets call as nobody, or as the new session
-                    BlogWebSocket& socket = static_cast<BlogWebSocket&>(*reply.Socket);
-                    if (login.Ended) {
-                      socket.SetLoginHash({});
-                    } else if (!login.NewHash.empty()) {
-                      socket.SetLoginHash(login.NewHash);
-                    }
-                    reply.Send(status, payload);
-                  })));
-  };
-
-  // Who calls is the login of the connection's handshake
-  if (socket.GetLoginHash().empty())
-    return run(nullptr);
-  blog.FindLogin(socket.GetLoginHash(), std::move(run));
+  blog.Spawn(RunApiPacket(blog, operation, reply, std::move(params), socket.GetLoginHash()));
 }
 }  // namespace
 

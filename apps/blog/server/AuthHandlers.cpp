@@ -1072,21 +1072,21 @@ Rooftree::Task<void> ListOAuthProviders(
   co_return;
 }
 
-void BlogSession::HandleOAuthStart(Request const& request) {
+Rooftree::Task<void> BlogSession::HandleOAuthStart(Request request) {
   std::string providerName(request->GetPathParameter("provider"));
   if (!sWorld->GetSettings().FindOAuthProvider(providerName))
-    return request->RespondError(http::status::not_found, "not_found");
+    co_return request->RespondError(http::status::not_found, "not_found");
 
   Optional<boost::json::object> body = Rooftree::Server::ParseJsonObject(request->GetBody());
   if (!body)
-    return request->RespondError(http::status::bad_request, "invalid_json");
+    co_return request->RespondError(http::status::bad_request, "invalid_json");
 
   RequestFields fields(*body);
   std::string lang = fields.Lang("lang", false);
   std::string next = fields.Text("next", 0, 200, false);
   Optional<bool> link = fields.Bool("link");
   if (!fields.IsValid())
-    return RespondValidation(request, fields.TakeErrors());
+    co_return RespondValidation(request, fields.TakeErrors());
   if (lang.empty())
     lang = "zh";
 
@@ -1117,10 +1117,11 @@ void BlogSession::HandleOAuthStart(Request const& request) {
   if (!link.value_or(false)) {
     if (CheckOrigin(request))
       start(0);
-    return;
+    co_return;
   }
 
-  RequireUser(request, [request, start](AuthInfo const* auth) { start(auth->User.Id); });
+  if (Optional<AuthInfo> auth = co_await RequireUser(request))
+    start(auth->User.Id);
 }
 
 Rooftree::Task<void> BlogSession::HandleOAuthCallback(Request request) {

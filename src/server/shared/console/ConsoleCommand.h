@@ -59,7 +59,7 @@ class CommandTable {
 };
 
 // What a command prints goes to the console. Created per command and shared: a command
-// that goes on later keeps it, with Spawn() or with shared_from_this() (AddQueryCallback).
+// that goes on later keeps it, with Spawn() or with shared_from_this().
 // Destroying the last reference ends the command
 class CommandHandler : public std::enable_shared_from_this<CommandHandler> {
  public:

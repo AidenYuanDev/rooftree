@@ -18,7 +18,7 @@ graph LR
     CT -- "ConsoleOutput" --> SS
 ```
 
-因此命令和 HTTP 请求的写法完全一样：在主线程检查参数，用 `CommandHandler::Spawn` 启动的协程（`co_await OnWorker`）或 `AddQueryCallback` 去做阻塞的事情，结果在主线程打印。
+因此命令和 HTTP 请求的写法完全一样：在主线程检查参数，用 `CommandHandler::Spawn` 启动的协程（`co_await OnWorker`、`co_await WhenReady`）去做阻塞的事情，结果在主线程打印。
 
 ## 2. 核心组成
 

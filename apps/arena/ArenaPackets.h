@@ -56,6 +56,20 @@ struct ClientMessage {
   }
 };
 
+// A handler's message, which it owns: a coroutine takes it by value, so the table it reads in place
+// lives as long as the handler does
+template <class Table>
+class ClientPacket {
+ public:
+  explicit ClientPacket(std::unique_ptr<ClientMessage> message) : _message(std::move(message)) {}
+
+  Table const& operator*() const { return _message->Get<Table>(); }
+  Table const* operator->() const { return &_message->Get<Table>(); }
+
+ private:
+  std::unique_ptr<ClientMessage> _message;
+};
+
 enum class ClientMessageResult {
   Ok,
   Unknown,  // an opcode or type we don't know, a newer client: ignored

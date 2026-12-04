@@ -511,7 +511,7 @@ Rooftree::Task<void> PurgeTrash(Session& session, uint32 defaultDays, std::strin
 }  // namespace
 
 Rooftree::Task<Optional<UserRow>> BlogSession::RequireDrive(Request request) {
-  Optional<AuthInfo> login = co_await RequireUserAsync(request);
+  Optional<AuthInfo> login = co_await RequireUser(request);
   if (!login)
     co_return {};
   AuthInfo const& auth = *login;
@@ -1804,7 +1804,7 @@ Rooftree::Task<void> UnlockShare(Session& session, ApiRequest request) {
 // A zip of a folder link: its folder, or ?folder=
 // under it, with all under that. Counts as a download
 Rooftree::Task<void> BlogSession::HandleShareZip(Request request) {
-  Optional<AuthInfo> login = co_await RequireUserAsync(request);
+  Optional<AuthInfo> login = co_await RequireUser(request);
   if (!login)
     co_return;
   AuthInfo const* auth = &*login;
@@ -1855,7 +1855,7 @@ Rooftree::Task<void> BlogSession::HandleShareZip(Request request) {
 
 // The small picture of a file of the link
 Rooftree::Task<void> BlogSession::HandleShareThumb(Request request) {
-  Optional<AuthInfo> login = co_await RequireUserAsync(request);
+  Optional<AuthInfo> login = co_await RequireUser(request);
   if (!login)
     co_return;
   AuthInfo const* auth = &*login;
@@ -1904,7 +1904,7 @@ Rooftree::Task<void> BlogSession::HandleShareThumb(Request request) {
 // A file of the link: the linked file, or one under
 // the linked folder. ?download=1 counts as a download
 Rooftree::Task<void> BlogSession::HandleShareDownload(Request request) {
-  Optional<AuthInfo> login = co_await RequireUserAsync(request);
+  Optional<AuthInfo> login = co_await RequireUser(request);
   if (!login)
     co_return;
   AuthInfo const* auth = &*login;

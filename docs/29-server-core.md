@@ -196,10 +196,10 @@ AntiDos:
 
 | 要做的事 | 做法 |
 |---|---|
-| 数据库查询 | `AsyncQuery(...)` + `session.AddQueryCallback(...)`，回调在这个会话后面某一帧执行 |
+| 数据库查询 | 协程：`co_await session.WhenReady(Database.AsyncQuery(stmt))`，在这个会话后面某一帧带着结果继续（[12](12-future-poller.md)） |
 | CPU 密集（Argon2）、阻塞 IO（发邮件）、几个前后依赖的查询 | 协程：`co_await session.OnWorker(work)`，`work()` 在 `SessionMgr` 的线程池上执行，结果回到主线程 |
 
-两者在完成之前都会**让会话一直保留**，所以回调和协程里可以放心使用会话。
+两者在完成之前都会**让会话一直保留**，所以协程里可以放心使用会话。以前数据库查询是 `AddQueryCallback` 回调，现在框架里只剩协程这一种写法。
 
 `session.Spawn(task)` 启动一个 `Rooftree::Task<void>`（[sched/Task.h](../src/common/sched/Task.h)），立刻执行到第一个需要等待的 `co_await`。`co_await session.OnWorker(work)` 在工作线程上跑 `work()`，之后回到主线程接着执行，还是在 `SessionMgr` 处理完成队列的那一步：
 
@@ -219,14 +219,16 @@ Rooftree::Task<void> GetPage(Session& session, ApiRequest request)
 
 `co_return f();` 在 `f()` 返回 `void` 时也成立，所以提前返回的写法和普通函数一样。以前这里是 `RunOnWorker(work, done)`：结果交给 `done` 回调，几步依赖的工作就是回调套回调。现在框架里只剩协程这一种写法：
 
+- **会话怎么管协程**：`Spawn` 和销毁交给会话里的 `Rooftree::CoroutineScope`，等数据库的协程挂在会话的 `Rooftree::FuturePoller` 上，`SessionMgr` 每次更新会话前 `Poll()` 一次（[12](12-future-poller.md)）。
+
 - **在哪里启动**：博客的每个 API 操作（`ApiOp`，[ApiCall.h](../apps/blog/server/ApiCall.h)）都是协程，路由、数据包、控制台调用它时都用 `Spawn`。`WorldHttpService::Route` 也接受返回 `Rooftree::Task<void>` 的会话成员函数，由它来 `Spawn`。控制台命令用 `CommandHandler::Spawn(task)`：协程运行期间它一直持有这个 handler，所以下一条命令和提示符都会等协程结束。
-- **等一个回调**：`co_await Rooftree::WhenCalled<Args...>(initiate)` 把一个主线程上的回调接口（比如博客的 `RequireUser`，它可能立刻回调、稍后回调，也可能直接回答 401、根本不回调）变成可以等待的东西。回调被调用时 `co_await` 得到它的参数；所有副本都没被调用就销毁了，得到的是空值。协程在等待时被销毁的话，之后再调用回调什么也不做。博客的 `RequireUserAsync`、`RequireDrive` 就是这样写的。
+- **等一个回调**：`co_await Rooftree::WhenCalled<Args...>(initiate)` 把一个主线程上的回调接口（它可能立刻回调、稍后回调，也可能根本不回调）变成可以等待的东西。回调被调用时 `co_await` 得到它的参数；所有副本都没被调用就销毁了，得到的是空值。协程在等待时被销毁的话，之后再调用回调什么也不做。博客的鉴权链以前就是这样包的；现在 `FindLogin`、`Authenticate`、`RequireUser`/`RequireAdmin`/`RequireModerator` 本身都是协程，返回 `Optional<AuthInfo>`，空值表示已经回答了请求（401、403），调用方直接返回。
 - 它算作未完成的工作，`MaxPendingWorkPerSession` 对它同样有效，等待期间会话不会被移除。
 - `work` 抛出的异常从 `co_await` 抛出；协程自己没接住的异常记一行 ERROR，会话继续运行，这条 HTTP 请求由 `WorldHttpRequest` 的析构函数回 500。
 - 会话被移除或服务器停止时，还在等待的协程直接销毁，不再往下执行。
 - **参数按值传**：引用和 `string_view` 参数在第一次 `co_await` 后就可能失效，除非它指向的东西活得比协程长（会话本身、`CommandHandler::Spawn` 下的 handler）。本身就是协程的 lambda，捕获的变量也一样（测试里踩过这个坑，ASan 能抓到）。
 - **每个 `co_await` 之后都要重新确认状态**：主线程仍然不用加锁，但等待期间别的消息可能已经改了状态，比如玩家已经下线、缓存里的一项已经换掉。指向缓存的引用不要跨过 `co_await` 使用，需要的话先拷贝一份。
-- **不要用在游戏的每个包或每个 tick 上**：协程要分配栈帧。
+- **每个协程都要在堆上分配一个协程帧**（C++20 协程是无栈的，没有自己的栈，但挂起时要保留的局部变量、参数、promise 和恢复位置放在这个帧里；`Spawn` 时两个：`Task` 的和把它挂在作用域上的那个）。arena 的每个包都由一个协程处理，这是有意的取舍：写法统一，代价是每个包两次分配。
 
 代价（`./benchmarks "A worker round trip*"`）：改成协程之前，回调版一次工作线程往返 267 ns，协程版 280 ns。多出来的几乎都在 `Spawn` 上：perf 显示它约 23 ns 里有 42% 花在登记协程用的 `unordered_set`（取模、分配节点、`erase` 时找前驱）。现在协程通过 promise 里的链表节点挂在会话上，`Spawn` 约 15 ns，剩下的是两个协程帧的分配和释放；一次往返和回调版一样，都在 265 ns 左右，时间几乎全花在线程池的锁和唤醒上。`[gameweb]` 里网页查询用协程时，游戏和网页的延迟和回调版没有差别。
 

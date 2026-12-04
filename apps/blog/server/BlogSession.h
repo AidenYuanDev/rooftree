@@ -12,6 +12,8 @@
  * Who is logged in is found per request from the session cookie (Authenticate). Handlers that
  * change something take RequireUser/RequireAdmin, which also check the request's Origin and CSRF
  * token; anonymous ones that change something (register, log in, reset) check the Origin only.
+ * All of them are coroutines: `co_await RequireUser(request)` is the login, or nothing when it
+ * answered the request already (401, 403), and the handler just returns.
  *
  * Both are split by area: AuthHandlers.cpp, PostHandlers.cpp (also search and feeds),
  * ContentHandlers.cpp (notes, thinking), CommentHandlers.cpp, ReactionHandlers.cpp,
@@ -28,8 +30,6 @@
 #include "WorldHttpService.h"
 #include "WorldWebSocket.h"
 
-#include <functional>
-
 namespace Blog {
 struct ApiOperation;
 struct IpBan;
@@ -41,30 +41,28 @@ class BlogSession final : public Rooftree::Server::Session {
   using Session::Session;
 
   using Request = Rooftree::Server::WorldHttpRequestPtr;
-  // auth is only valid during the call
-  using AuthHandler = std::function<void(AuthInfo const* auth)>;
 
-  // auth or null, never fails
-  void Authenticate(Request const& request, AuthHandler next);
-  // The login of a session cookie's hash, from the cache or the database (once); null when there is
-  // none. For the WebSocket, which has the cookie of its handshake and no request
-  void FindLogin(std::string const& sessionHash, AuthHandler next);
+  // The login of the request's session cookie, nothing without one; never answers the request
+  Rooftree::Task<Optional<AuthInfo>> Authenticate(Request request);
+  // The login of a session cookie's hash, from the cache or the database (once); nothing when there
+  // is none. For the WebSocket, which has the cookie of its handshake and no request
+  Rooftree::Task<Optional<AuthInfo>> FindLogin(std::string sessionHash);
 
-  // 401 without a login, 403 when banned (unless allowBanned) or when the request changes something
-  // without our Origin and the session's CSRF token
-  void RequireUser(Request const& request, AuthHandler next, bool allowBanned = false);
-  void RequireAdmin(Request const& request, AuthHandler next);
-  // RequireUser as a coroutine: the login, nothing when it answered the request
-  Rooftree::Task<Optional<AuthInfo>> RequireUserAsync(Request request, bool allowBanned = false);
+  // The login, or nothing when it answered the request: 401 without a login, 403 when banned
+  // (unless allowBanned) or when the request changes something without our Origin and the session's
+  // CSRF token
+  Rooftree::Task<Optional<AuthInfo>> RequireUser(Request request, bool allowBanned = false);
+  // RequireUser, and 403 unless the login is the admin
+  Rooftree::Task<Optional<AuthInfo>> RequireAdmin(Request request);
+  // RequireUser, and 403 unless the login is the admin or a moderator
+  Rooftree::Task<Optional<AuthInfo>> RequireModerator(Request request);
   // The drive a request is for (DriveHandlers.cpp): the login's own, 403 no_drive without one; with
   // ?user=<id> that account's, for the admin only. Nothing when it answered the request
   Rooftree::Task<Optional<UserRow>> RequireDrive(Request request);
-  // The admin or a moderator
-  void RequireModerator(Request const& request, AuthHandler next);
 
   // A route's operation (ApiOperations.h) for the request, after Authenticate, RequireUser and the
-  // like as the operation says
-  void RunOperation(Request const& request, ApiOperation const& operation);
+  // like as the operation says. operation is one of the table's, which outlives every coroutine
+  Rooftree::Task<void> RunOperation(Request request, ApiOperation const& operation);
 
   // A state-changing anonymous request comes from one of our origins; responds 403 if not
   bool CheckOrigin(Request const& request);
@@ -77,7 +75,7 @@ class BlogSession final : public Rooftree::Server::Session {
   // what sets the login cookie, GitHub and Google logins (AuthHandlers.cpp)
   Rooftree::Task<void> HandleRegister(Request request);
   Rooftree::Task<void> HandleLogin(Request request);
-  void HandleOAuthStart(Request const& request);
+  Rooftree::Task<void> HandleOAuthStart(Request request);
   Rooftree::Task<void> HandleOAuthCallback(Request request);
   Rooftree::Task<void> HandleOAuthTotp(Request request);
 

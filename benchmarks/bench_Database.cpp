@@ -8,12 +8,12 @@
  * (rooftree_bench) in that database.
  */
 
-#include "AsyncCallbackProcessor.h"
+#include "CoroutineScope.h"
 #include "DatabaseConnection.h"
 #include "DatabaseWorkerPool.h"
 #include "Field.h"
+#include "FuturePoller.h"
 #include "PreparedStatement.h"
-#include "QueryCallback.h"
 #include "QueryHolder.h"
 #include "QueryResult.h"
 #include "TestDatabaseConfig.h"
@@ -25,6 +25,26 @@
 #include <string>
 
 using namespace std::chrono_literals;
+
+namespace {
+template <typename T>
+Rooftree::Task<void> AwaitInto(
+    Rooftree::FuturePoller& poller,
+    std::future<T> future,
+    std::optional<T>& value,
+    bool& done) {
+  value = co_await poller.WhenReady(std::move(future));
+  done = true;
+}
+
+Rooftree::Task<void> CountWhenReady(
+    Rooftree::FuturePoller& poller,
+    QueryResultFuture future,
+    int& done) {
+  co_await poller.WhenReady(std::move(future));
+  ++done;
+}
+}  // namespace
 
 enum BenchDatabaseStatements : uint32 {
   BENCH_INS_ROW,
@@ -108,24 +128,33 @@ class DatabaseFixture {
     return stmt;
   }
 
-  // What a world/session Update() loop does every tick, without the sleep
-  template <typename Callback>
-  static bool PollUntilInvoked(Callback& callback) {
+  // What a world/session Update() loop does every tick, without the sleep: until done or 10 s
+  bool PollUntil(bool const& done) {
     auto end = std::chrono::steady_clock::now() + 10s;
-    while (!callback.InvokeIfReady()) {
+    while (!done) {
       if (std::chrono::steady_clock::now() > end)
         return false;
       std::this_thread::yield();
+      Poller.Poll();
     }
     return true;
   }
 
-  // Blocks until every async operation queued so far has run
-  void WaitForAsyncQueue() {
-    QueryCallback callback =
-        Database.AsyncQuery(SelectRow(1)).WithPreparedCallback([](PreparedQueryResult) {});
-    REQUIRE(PollUntilInvoked(callback));
+  // The value of future, awaited by a coroutine spawned on this thread, as a session's would
+  template <typename T>
+  T AwaitHere(std::future<T> future) {
+    std::optional<T> value;
+    bool done = false;
+    Scope.Spawn(AwaitInto(Poller, std::move(future), value, done));
+    REQUIRE(PollUntil(done));
+    return std::move(*value);
   }
+
+  // Blocks until every async operation queued so far has run
+  void WaitForAsyncQueue() { AwaitHere(Database.AsyncQuery(SelectRow(1))); }
+
+  Rooftree::FuturePoller Poller;
+  Rooftree::CoroutineScope Scope{nullptr};
 
   BenchDatabaseWorkerPool Database;
 
@@ -179,16 +208,10 @@ TEST_CASE_METHOD(DatabaseFixture, "Database synchronous queries", "[database]") 
 TEST_CASE_METHOD(DatabaseFixture, "Database asynchronous work", "[database]") {
   uint32 id = 0;
 
-  BENCHMARK("AsyncQuery round trip (queue, run, callback)") {
+  BENCHMARK("AsyncQuery round trip (queue, run, coroutine goes on)") {
     id = id % RowCount + 1;
-    int64 score = 0;
-    QueryCallback callback =
-        Database.AsyncQuery(SelectRow(id)).WithPreparedCallback([&](PreparedQueryResult result) {
-          if (result)
-            score = result->Fetch()[2].GetInt64();
-        });
-    PollUntilInvoked(callback);
-    return score;
+    PreparedQueryResult result = AwaitHere(Database.AsyncQuery(SelectRow(id)));
+    return result ? result->Fetch()[2].GetInt64() : 0;
   };
 
   BENCHMARK("100 queued Execute UPDATEs until done") {
@@ -205,11 +228,7 @@ TEST_CASE_METHOD(DatabaseFixture, "Database asynchronous work", "[database]") {
     SQLTransaction<BenchDatabaseConnection> trans = Database.BeginTransaction();
     for (uint32 i = 1; i <= 100; ++i)
       trans->Append(InsertRow(i, i));
-    TransactionCallback callback = Database.AsyncCommitTransaction(trans);
-    bool success = false;
-    callback.AfterComplete([&](bool ok) { success = ok; });
-    PollUntilInvoked(callback);
-    return success;
+    return AwaitHere(Database.AsyncCommitTransaction(trans));
   };
 
   BENCHMARK("query holder with 10 SELECTs") {
@@ -218,30 +237,28 @@ TEST_CASE_METHOD(DatabaseFixture, "Database asynchronous work", "[database]") {
     for (uint32 i = 0; i < 10; ++i)
       holder->SetPreparedQuery(i, SelectRow(i + 1));
 
-    SQLQueryHolderCallback callback = Database.DelayQueryHolder(holder);
+    bool done = false;
+    auto wait = [&]() -> Rooftree::Task<void> {
+      co_await Poller.WhenReady(Database.DelayQueryHolder(holder));
+      done = true;
+    };
+    Scope.Spawn(wait());
+    PollUntil(done);
     int found = 0;
-    callback.AfterComplete([&](SQLQueryHolderBase const& completed) {
-      for (uint32 i = 0; i < 10; ++i)
-        found += completed.GetPreparedResult(i) ? 1 : 0;
-    });
-    PollUntilInvoked(callback);
+    for (uint32 i = 0; i < 10; ++i)
+      found += holder->GetPreparedResult(i) ? 1 : 0;
     return found;
   };
 
-  // Callbacks collected by a processor and polled once per "tick", like a session update
-  BENCHMARK("100 AsyncQuery through a QueryCallbackProcessor") {
-    QueryCallbackProcessor processor;
+  // 100 coroutines waiting at once, polled once per "tick", like a session update
+  BENCHMARK("100 AsyncQuery awaited through a FuturePoller") {
     int done = 0;
-    for (uint32 i = 1; i <= 100; ++i) {
-      processor.AddCallback(
-          Database.AsyncQuery(SelectRow(i)).WithPreparedCallback([&](PreparedQueryResult) {
-            ++done;
-          }));
-    }
+    for (uint32 i = 1; i <= 100; ++i)
+      Scope.Spawn(CountWhenReady(Poller, Database.AsyncQuery(SelectRow(i)), done));
 
     auto end = std::chrono::steady_clock::now() + 10s;
     while (done < 100 && std::chrono::steady_clock::now() < end)
-      processor.ProcessReadyCallbacks();
+      Poller.Poll();
     return done;
   };
 }

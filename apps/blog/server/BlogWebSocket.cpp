@@ -66,6 +66,18 @@ void RegisterWebSocketRoute(
       });
 }
 
+namespace {
+Rooftree::Task<void> VisitPage(
+    BlogSession& session,
+    std::shared_ptr<Rooftree::Server::WorldWebSocket> socket,
+    std::string loginHash,
+    std::string page,
+    std::vector<std::string> watch) {
+  Optional<AuthInfo> auth = co_await session.FindLogin(std::move(loginHash));
+  sWorld->GetPresence().Visit(socket, std::move(page), auth ? auth->User.Id : 0, std::move(watch));
+}
+}  // namespace
+
 void BlogSession::HandleWsPage(Rooftree::Server::WebSocketJsonMessage& message) {
   boost::json::value const* path = message.GetBody().if_contains("path");
   if (!path || !path->is_string() || path->as_string().empty() || path->as_string()[0] != '/' ||
@@ -94,23 +106,31 @@ void BlogSession::HandleWsPage(Rooftree::Server::WebSocketJsonMessage& message) 
   if (loginHash.empty())
     return sWorld->GetPresence().Visit(socket, std::move(page), 0, std::move(watch));
 
-  FindLogin(
-      loginHash,
-      [socket, page = std::move(page), watch = std::move(watch)](AuthInfo const* auth) mutable {
-        sWorld->GetPresence().Visit(
-            socket, std::move(page), auth ? auth->User.Id : 0, std::move(watch));
-      });
+  Spawn(VisitPage(*this, socket, loginHash, std::move(page), std::move(watch)));
 }
 
 namespace {
-// Loaded only if it isn't open yet; if another page opened it meanwhile, its text stays
+// For the login of the handshake, its editor. Loaded only if it isn't open yet; if another page
+// opened it meanwhile, its text stays
 Rooftree::Task<void> OpenDoc(
     BlogSession& session,
     std::shared_ptr<Rooftree::Server::WorldWebSocket> socket,
     DocKey key,
-    UserRow user,
-    DocPeer peer,
+    std::string loginHash,
+    std::string clientId,
     Optional<uint32> sinceVersion) {
+  Optional<AuthInfo> auth = co_await session.FindLogin(std::move(loginHash));
+  if (!auth) {
+    co_return socket->SendJson("doc", {{"op", "error"}, {"doc", key.Name()}, {"code", "login"}});
+  }
+  UserRow const& user = auth->User;
+  DocPeer peer{
+      .Client = std::move(clientId),
+      .UserId = user.Id,
+      .Username = user.Username,
+      .DisplayName = user.DisplayName,
+      .Avatar = user.Avatar};
+
   struct Result {
     bool Allowed = false;
     Optional<DocText> Text;
@@ -187,22 +207,8 @@ void BlogSession::HandleWsDoc(Rooftree::Server::WebSocketJsonMessage& message) {
   Optional<uint32> sinceVersion = since && since->is_number()
                                       ? Optional<uint32>(uint32(since->to_number<double>()))
                                       : Optional<uint32>();
-  FindLogin(
-      loginHash, [this, socket, key = *key, clientId = std::string(client->as_string()),
-                  sinceVersion](AuthInfo const* auth) {
-        if (!auth)
-          return socket->SendJson("doc", {{"op", "error"}, {"doc", key.Name()}, {"code", "login"}});
-
-        Spawn(OpenDoc(
-            *this, socket, key, auth->User,
-            DocPeer{
-                .Client = clientId,
-                .UserId = auth->User.Id,
-                .Username = auth->User.Username,
-                .DisplayName = auth->User.DisplayName,
-                .Avatar = auth->User.Avatar},
-            sinceVersion));
-      });
+  Spawn(OpenDoc(
+      *this, socket, *key, std::move(loginHash), std::string(client->as_string()), sinceVersion));
 }
 
 void RegisterWebSocketRoutes(Rooftree::Server::WebSocketRouter& router) {

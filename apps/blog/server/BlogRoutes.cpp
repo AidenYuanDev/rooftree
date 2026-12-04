@@ -71,7 +71,8 @@ void RegisterRoutes(Rooftree::Server::WorldHttpService& service) {
         [&operation](
             Rooftree::Server::Session& session,
             Rooftree::Server::WorldHttpRequestPtr const& request) {
-          static_cast<BlogSession&>(session).RunOperation(request, operation);
+          BlogSession& blog = static_cast<BlogSession&>(session);
+          blog.Spawn(blog.RunOperation(request, operation));
         },
         operation.Flags);
   }

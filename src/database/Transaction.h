@@ -13,8 +13,6 @@
 #include "PreparedStatement.h"
 #include "StringFormat.h"
 
-#include <functional>
-#include <future>
 #include <memory>
 #include <string>
 #include <variant>
@@ -52,22 +50,5 @@ class Transaction : public TransactionBase {
 
   void Append(PreparedStatement<T>* statement) { AppendStatement(statement); }
 };
-
-// What an asynchronous commit answers: polled like a QueryCallback, on the thread that polls it
-class TransactionCallback {
- public:
-  explicit TransactionCallback(std::future<bool>&& future) : _future(std::move(future)) {}
-
-  void AfterComplete(std::function<void(bool)> callback) & { _callback = std::move(callback); }
-  bool InvokeIfReady();
-
- private:
-  std::future<bool> _future;
-  std::function<void(bool)> _callback;
-};
-
-inline bool InvokeAsyncCallbackIfReady(TransactionCallback& callback) {
-  return callback.InvokeIfReady();
-}
 
 #endif  // ROOFTREE_DATABASE_TRANSACTION_H
