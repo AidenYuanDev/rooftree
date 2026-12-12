@@ -36,6 +36,11 @@ const siteForm = z.object({
   quote: localized(200),
   since: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'invalid'),
   reviewWriters: z.boolean(),
+  xuiUrl: z
+    .string()
+    .trim()
+    .max(255, 'too_long')
+    .refine((v) => v === '' || /^https?:\/\//.test(v), 'invalid'),
   socials: z.array(
     z.object({
       kind: SocialKind,
@@ -67,6 +72,7 @@ function fromSite(site: Partial<AdminSite>): SiteForm {
     about: site.about ?? empty,
     aboutSite: site.aboutSite ?? empty,
     reviewWriters: site.reviewWriters ?? false,
+    xuiUrl: site.xuiUrl ?? '',
   }
 }
 
@@ -228,6 +234,12 @@ function Editor({ site }: { site: Partial<AdminSite> }) {
         <Localized form={form} name="about" label={t('footer.aboutMe')} rows={12} />
         <Localized form={form} name="aboutSite" label={t('footer.aboutSite')} rows={8} />
         <p className="text-xs text-muted-foreground">{t('admin.markdownHint')}</p>
+      </section>
+
+      <section className="grid gap-4 rounded-lg border p-4">
+        <FormField label={t('admin.xuiUrl')} hint={t('admin.xuiUrlHint')} error={errors.xuiUrl?.message}>
+          {(id) => <Input id={id} type="url" placeholder="https://" {...form.register('xuiUrl')} />}
+        </FormField>
       </section>
     </form>
   )

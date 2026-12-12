@@ -835,7 +835,7 @@ bool ScheduleStop(CommandHandler& handler, std::string_view args, int exitCode) 
 // The profile's texts in both languages, the rest plain
 constexpr std::string_view LocalizedSiteFields[] = {"name",  "tagline", "bio",
                                                     "quote", "about",   "aboutSite"};
-constexpr std::string_view PlainSiteFields[] = {"author", "avatar", "since"};
+constexpr std::string_view PlainSiteFields[] = {"author", "avatar", "since", "xuiUrl"};
 
 std::string_view NextWord(std::string_view& args) {
   std::size_t start = args.find_first_not_of(' ');
@@ -1157,7 +1157,8 @@ Rooftree::Server::CommandTable const& GetConsoleCommands() {
                         .Help = "Syntax: site set <field> [zh|en] <text>\n"
                                 "One field, the others as they are; no text empties it.\n"
                                 "name, tagline, bio, quote, about, aboutSite take a language; "
-                                "author, avatar, since (YYYY-MM-DD) don't.\n"
+                                "author, avatar, since (YYYY-MM-DD), xuiUrl (the x-ui panel "
+                                "the admin's menu links to) don't.\n"
                                 "Texts of more than one line and the links: 'site import'.",
                         .Handler = &HandleSiteSet,
                     },

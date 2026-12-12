@@ -470,6 +470,8 @@ export const AdminSite = z.object({
   aboutSite: Localized,
   // The admin reads what writers publish first
   reviewWriters: z.boolean().default(false),
+  // The x-ui panel the admin's menu links to, empty: no link
+  xuiUrl: z.string().default(''),
 })
 export type AdminSite = z.infer<typeof AdminSite>
 

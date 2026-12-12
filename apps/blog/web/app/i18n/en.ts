@@ -768,6 +768,8 @@ export const en: Resources = {
     socialUrl: 'Link',
     addSocial: 'Add a link',
     markdownHint: 'The about pages take Markdown.',
+    xuiUrl: 'x-ui panel address',
+    xuiUrlHint: 'When set, your avatar menu gets an x-ui item that opens the panel in a new tab. Only you see it; empty: no item.',
     notifySubscribers: 'Mail the subscribers when published (once per post)',
     title: 'Admin',
     posts: 'Posts',

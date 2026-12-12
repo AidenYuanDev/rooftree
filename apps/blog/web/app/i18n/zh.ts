@@ -759,6 +759,8 @@ export const zh = {
     socialUrl: '链接',
     addSocial: '添加链接',
     markdownHint: '关于页面支持 Markdown。',
+    xuiUrl: 'x-ui 面板地址',
+    xuiUrlHint: '填了以后，头像菜单里会出现 x-ui，点它在新标签页打开面板。只有你能看到；留空就不显示。',
     notifySubscribers: '发布时邮件通知订阅者（每篇只发一次）',
     title: '后台',
     posts: '文章',

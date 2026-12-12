@@ -65,6 +65,11 @@ bool IsValidLink(std::string_view url) {
          (url.starts_with("/") && !url.starts_with("//"));
 }
 
+// The x-ui panel's address: any http(s) page, a port or an address of its own included
+bool IsValidPanelLink(std::string_view url) {
+  return url.empty() || url.starts_with("https://") || url.starts_with("http://");
+}
+
 bool IsValidImage(std::string_view url) {
   return url.empty() || url.starts_with("/uploads/") || url.starts_with("https://");
 }
@@ -116,6 +121,10 @@ Optional<boost::json::object> ReadProfile(RequestFields& fields, boost::json::ob
   profile["aboutSite"] = ReadLocalized(fields, "aboutSite", 50000, true);
   boost::json::value const* review = body.if_contains("reviewWriters");
   profile["reviewWriters"] = review && review->is_bool() && review->as_bool();
+  std::string xuiUrl = fields.Text("xuiUrl", 0, 255, false);
+  if (!IsValidPanelLink(xuiUrl))
+    fields.AddError("xuiUrl", "invalid");
+  profile["xuiUrl"] = xuiUrl;
 
   boost::json::array socials;
   if (boost::json::value const* list = body.if_contains("socials")) {
@@ -181,6 +190,10 @@ Optional<boost::json::object> ReadProfile(TableFields& fields, Admin::SiteProfil
   profile["about"] = localized("about", in.about(), 50000, true);
   profile["aboutSite"] = localized("aboutSite", in.aboutSite(), 50000, true);
   profile["reviewWriters"] = in.reviewWriters();
+  std::string xuiUrl = fields.Text("xuiUrl", in.xuiUrl(), 0, 255, false);
+  if (!IsValidPanelLink(xuiUrl))
+    fields.AddError("xuiUrl", "invalid");
+  profile["xuiUrl"] = xuiUrl;
 
   boost::json::array socials;
   if (in.socials() && in.socials()->size() > MaxSocials) {
@@ -253,7 +266,8 @@ void RespondProfile(ApiRequest const& request, boost::json::object const& profil
           aboutSite,
           builder.CreateVector(socials),
           profile.contains("reviewWriters") && profile.at("reviewWriters").is_bool() &&
-              profile.at("reviewWriters").as_bool()));
+              profile.at("reviewWriters").as_bool(),
+          builder.CreateString(text(profile, "xuiUrl"))));
   request->Respond(builder);
 }
 

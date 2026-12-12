@@ -80,6 +80,14 @@ describe('the site', () => {
     assert.match(server.console('site set nothing zh x'), /Syntax: site set/)
     assert.equal((await new Client().get('/api/site?lang=zh')).json.quote, '人间有味是清欢')
 
+    // The x-ui panel's address: the admin's, never the readers'
+    assert.match(server.console('site set xuiUrl ftp://example.com'), /Nothing was saved:\n {2}xuiUrl: invalid/)
+    assert.match(server.console('site set xuiUrl http://127.0.0.1:2053/panel/'), /Saved/)
+    assert.equal((await admin.get('/api/admin/site')).json.xuiUrl, 'http://127.0.0.1:2053/panel/')
+    assert.match(server.console('site show'), /xuiUrl +http:\/\/127\.0\.0\.1:2053\/panel\//)
+    assert.ok(!JSON.stringify((await new Client().get('/api/site?lang=zh')).json).includes('2053'))
+    assert.ok(!JSON.stringify((await new Client().get('/api/site/about?lang=zh')).json).includes('2053'))
+
     const profile = { ...before, about: { zh: '# 关于我\n\n第二行', en: '' }, socials: [{ kind: 'github', url: 'https://github.com/example' }] }
     assert.match(server.console(`site import ${JSON.stringify(profile)}`), /Saved/)
     assert.equal((await new Client().get('/api/site/about?lang=zh')).json.about, '# 关于我\n\n第二行')
@@ -92,9 +100,20 @@ describe('the site', () => {
 
   test('profile in both languages, stats', async () => {
     await newPost()
-    const invalid = await admin.put('/api/admin/site', { since: '2026-13-01', avatar: 'javascript:x', socials: [{ kind: 'myspace', url: 'x' }] })
+    const invalid = await admin.put('/api/admin/site', {
+      since: '2026-13-01',
+      avatar: 'javascript:x',
+      xuiUrl: 'javascript:x',
+      socials: [{ kind: 'myspace', url: 'x' }],
+    })
     assert.equal(invalid.status, 400)
-    assert.deepEqual(invalid.json.error.fields, { since: 'invalid', avatar: 'invalid', 'socials.0.kind': 'invalid', 'socials.0.url': 'invalid' })
+    assert.deepEqual(invalid.json.error.fields, {
+      since: 'invalid',
+      avatar: 'invalid',
+      xuiUrl: 'invalid',
+      'socials.0.kind': 'invalid',
+      'socials.0.url': 'invalid',
+    })
 
     const saved = await admin.put('/api/admin/site', {
       name: { zh: '黑猫与星空', en: '' },
@@ -107,6 +126,8 @@ describe('the site', () => {
     })
     assert.equal(saved.status, 200)
     assert.equal(saved.json.name.en, '')
+    // Not given: no x-ui link
+    assert.equal(saved.json.xuiUrl, '')
 
     const en = (await new Client().get('/api/site?lang=en')).json
     // Without an English name or bio: the Chinese ones

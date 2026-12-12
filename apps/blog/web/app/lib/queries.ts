@@ -741,8 +741,9 @@ export function usePerson(username: string, lang: Lang) {
   })
 }
 
-export function useAdminSite() {
-  return useQuery({ queryKey: ['admin', 'site'], queryFn: () => api('/api/admin/site', AdminSite.partial()) })
+// enabled: false for whoever isn't the admin (the menu asks only for the admin)
+export function useAdminSite(enabled = true) {
+  return useQuery({ queryKey: ['admin', 'site'], queryFn: () => api('/api/admin/site', AdminSite.partial()), enabled })
 }
 
 export function useSaveSite() {

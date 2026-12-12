@@ -418,6 +418,7 @@ table SiteProfile {
   aboutSite:Localized;
   socials:[Social];
   reviewWriters:bool;     // the admin reads what writers publish first: their publishing asks for it
+  xuiUrl:string;          // the x-ui panel the admin's menu links to, empty: no link; never shown to readers
 }
 
 // Accounts

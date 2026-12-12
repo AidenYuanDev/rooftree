@@ -1,4 +1,14 @@
-import { CloudIcon, HardDriveIcon, LogOutIcon, MessageCircleIcon, PenLineIcon, SettingsIcon, ShieldIcon, UserIcon } from 'lucide-react'
+import {
+  ArrowUpRightIcon,
+  CloudIcon,
+  HardDriveIcon,
+  LogOutIcon,
+  MessageCircleIcon,
+  PenLineIcon,
+  SettingsIcon,
+  ShieldIcon,
+  UserIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -14,7 +24,7 @@ import {
 import { Skeleton } from '~/components/ui/skeleton'
 import { UserAvatar } from '~/components/user-avatar'
 import { localePath, useLang } from '~/lib/lang'
-import { useLogout, useMe, useUserFriendRequests } from '~/lib/queries'
+import { useAdminSite, useLogout, useMe, useUserFriendRequests } from '~/lib/queries'
 import { canModerate } from '~/lib/schemas'
 
 export function UserMenu() {
@@ -26,6 +36,8 @@ export function UserMenu() {
   const user = me.data?.user
   const friendRequests = useUserFriendRequests(!!user)
   const incomingCount = friendRequests.data?.incoming.length ?? 0
+  // The x-ui panel's address, from the admin's site settings: only the admin asks
+  const xuiUrl = useAdminSite(user?.role === 'admin').data?.xuiUrl
 
   // Prerendered pages don't know who reads them: a placeholder until the session is known
   if (me.isPending) return <Skeleton className="h-8 w-20" />
@@ -101,6 +113,14 @@ export function UserMenu() {
               <CloudIcon />
               {t('nav.status')}
             </Link>
+          </DropdownMenuItem>
+        )}
+        {user.role === 'admin' && xuiUrl && (
+          <DropdownMenuItem asChild>
+            <a href={xuiUrl} target="_blank" rel="noopener noreferrer">
+              <ArrowUpRightIcon />
+              x-ui
+            </a>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
