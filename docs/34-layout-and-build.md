@@ -11,7 +11,7 @@
 | `src/common/base` | `rooftree-common` | **新写**：Define、Errors、Util、StringFormat、StringConvert、Random、Timer、MessageBuffer |
 | `src/common/asio` | `rooftree-common` | **新写**：IoContext、Strand、DeadlineTimer、AsioHacksFwd |
 | `src/common/thread` | `rooftree-common` | **新写**：ThreadPool、LockedQueue、ProducerConsumerQueue、MPSCQueue |
-| `src/common/sched` | `rooftree-common` | **新写**：TaskScheduler、EventMap；协程（Task.h、CoroutineScope、FuturePoller） |
+| `src/common/sched` | `rooftree-common` | **新写**：GameClock、Ticker、Signal、TaskScheduler、EventMap；协程（Task.h、CoroutineScope、FuturePoller） |
 | `src/common/crypto` | `rooftree-common` | **新写**：SHA-1/SHA-256、Argon2、TOTP、CryptoRandom |
 | `src/common/log` | `rooftree-common` | **新写**：日志：Appender（控制台/文件）、Logger、按层级回退、strand 异步 |
 | `src/common/config` | `rooftree-common` | **新写**：yaml-cpp 实现，不可变快照 + `Get<T>` 结构化读取 + `OnLoaded` 重载通知 |
@@ -20,7 +20,7 @@
 | `src/common/network/websocket` | `rooftree-network` | **新写**：WebSocket 服务端（RFC 6455），在 `Socket` 之上实现握手与帧，任意线程可发送 |
 | `src/common/network/kcp` | `rooftree-network` | **新写**：UDP 上的游戏连接（Kcp::Server / Kcp::Client）：KCP 可靠消息 + 不可靠消息，AES-GCM 数据报，见 [33](33-kcp.md) |
 | `src/database` | `rooftree-database` | **新写**：PostgreSQL（libpq）连接池、预处理语句、事务、QueryHolder、异步回调 |
-| `src/server/shared` | `rooftree-server` | **新写**：主线程上的会话核心（SessionMgr、AntiDOS、UpdateLoop/FreezeDetector、FixedTicker）、HTTP/WebSocket 接入、内存静态站点、HTTP 客户端、控制台、FlatBuffers 包、安全工具和图形验证码、限流、SMTP 邮件 |
+| `src/server/shared` | `rooftree-server` | **新写**：主线程上的会话核心（SessionMgr、AntiDOS、UpdateLoop/FreezeDetector）、HTTP/WebSocket 接入、内存静态站点、HTTP 客户端、控制台、FlatBuffers 包、安全工具和图形验证码、限流、SMTP 邮件 |
 | `contrib/valgrind` | — | helgrind 屏蔽规则（`helgrind.supp`） |
 | `docs` | — | 各基础组件的学习文档，按学习顺序编号，从 [docs/00-overview.md](00-overview.md) 开始 |
 | `cmake` | — | **新写**：选项、编译器设置、`CollectAndAddSourceFiles`、配置汇总 |

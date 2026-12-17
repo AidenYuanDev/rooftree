@@ -2,7 +2,7 @@
 
 ## 1. 是什么
 
-`EventMap` 管理一组"过一段时间后到期"的事件，每个事件只是一个编号。它自己不调用任何东西，由循环每帧来问"有什么到期了"：
+`EventMap` 管理一组"过一段时间后到期"的事件，每个事件只是一个编号（新代码用 [GameClock](09-game-clock.md) 的协程和子时钟，arena 的淘金热已经改过去了）。它自己不调用任何东西，由循环每帧来问"有什么到期了"：
 
 ```cpp
 events.ScheduleEvent(EVENT_GOLD_RUSH_START, 5min);

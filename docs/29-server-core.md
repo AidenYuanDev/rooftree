@@ -37,7 +37,7 @@ blog 和以后的游戏**共用这份代码，也跑在同一个进程、同一�
 | `AntiDosSettings` / `AntiDosTable` / `AntiDosCounter` | 按消息类型"N 秒内最多 M 次"，策略 Log/Reject/Kick | [world/AntiDos.h](../src/server/shared/world/AntiDos.h) |
 | `UpdateLoop` / `FreezeDetector` | 最短帧间隔的主循环、卡死检测、帧耗时统计 | [world/UpdateLoop.h](../src/server/shared/world/UpdateLoop.h) |
 | `SessionClassSettings` | 会话类别（游戏、网页）各自的预算和上限，见 3.1.1 | [world/SessionMgr.h](../src/server/shared/world/SessionMgr.h) |
-| `FixedTicker` | 固定步长的世界 tick，落后时有限地补，见 3.1.2 | [world/FixedTicker.h](../src/server/shared/world/FixedTicker.h) |
+| `Ticker` | 固定步长的世界 tick，落后时有限地补，见 3.1.2 | [sched/Ticker.h](../src/common/sched/Ticker.h)、[09](09-game-clock.md) |
 | `WorldHttpService` / `WorldHttpRequest` | HTTP 请求变成消息，在会话里处理，任意线程 `Respond()` | [http/WorldHttpService.h](../src/server/shared/http/WorldHttpService.h) |
 | `JsonHttp.h` | JSON 响应、统一的错误格式、按 Boost.Describe 解析请求体 | [http/JsonHttp.h](../src/server/shared/http/JsonHttp.h) |
 | `WebSocketRouter` / `WorldWebSocket` | `{"type": ...}` JSON 消息按类型交给会话 | [websocket/WorldWebSocket.h](../src/server/shared/websocket/WorldWebSocket.h) |
@@ -72,7 +72,7 @@ blog 和以后的游戏**共用这份代码，也跑在同一个进程、同一�
 
 ### 3.1.2 游戏 tick 和消息分开
 
-只有游戏时，世界可以每帧都更新，客户端只等这一种节拍。游戏和网页在同一个循环里时，节拍要分开：循环照样每 `MinUpdateDiff`（2 ms）跑一轮处理消息，游戏的世界每 `WorldTick`（50 ms）才更新一次（`FixedTicker`，博客里是 `BlogWorld::AddWorldTick`，目前没有人注册 tick，留给以后的游戏）。网页请求不用等一个 tick，游戏的世界也有稳定的步长。世界落后时一次最多补 `WorldTickMaxCatchUp` 个 tick，其余丢掉并计数（日志 `server.world` 每分钟一行：tick 数、平均和最长耗时、丢了几个）：越补越慢的循环比落后更糟。
+只有游戏时，世界可以每帧都更新，客户端只等这一种节拍。游戏和网页在同一个循环里时，节拍要分开：循环照样每 `MinUpdateDiff`（2 ms）跑一轮处理消息，游戏的世界每 `WorldTick`（50 ms）才更新一次（世界时钟上的一个 `Ticker` 循环，博客里是 `BlogWorld::AddWorldTick`，目前没有人注册 tick，留给以后的游戏；arena 的世界帧也是这样，主循环每 `Arena.MinUpdateDiff` 推一次时钟）。网页请求不用等一个 tick，游戏的世界也有稳定的步长。世界落后时一次最多补 `WorldTickMaxCatchUp` 个 tick，其余丢掉并计数（日志 `server.world` 每分钟一行：tick 数、平均和最长耗时、丢了几个）：越补越慢的循环比落后更糟。
 
 ### 3.1.3 出错只影响出错的那一个
 
@@ -290,7 +290,7 @@ Rooftree::Task<void> GetPage(Session& session, ApiRequest request)
 
 ## 7. 测试与示例
 
-- [tests/test_ServerCore.cpp](../tests/test_ServerCore.cpp)：协程（`[coroutine]`）、每会话上限、预算轮转、会话类别、`FixedTicker`、异常隔离、`MaxPendingWorkPerSession`、AntiDOS 三种策略、封地址和配置读取、有界队列、暂停/关闭/空闲移除、`WhenCalled`、主循环、`RateLimiter`、编码和 CSRF、邮件格式。
+- [tests/test_ServerCore.cpp](../tests/test_ServerCore.cpp)：协程（`[coroutine]`）、每会话上限、预算轮转、会话类别、异常隔离、`MaxPendingWorkPerSession`、AntiDOS 三种策略、封地址和配置读取、有界队列、暂停/关闭/空闲移除、`WhenCalled`、主循环、`RateLimiter`、编码和 CSRF、邮件格式。
 - [tests/test_ServerNetwork.cpp](../tests/test_ServerNetwork.cpp)：`WorldHttpService` 回环（路径参数、`X-Forwarded-For`、JSON 错误、忘记响应回 500、worker、429、被封的客户端、流式响应、8 个客户端并发）；`WorldWebSocket` 在 HTTP 端口上用 Beast 客户端（路由、未知类型、限流、1007、拒绝握手、同一端口照样回答 HTTP），以及 TLS 上的 `wss://`；`Mailer` 对一个简易 SMTP 服务器真实发信。所有处理函数都检查自己运行在主线程上。
 - [apps/blog](../apps/blog/PLAN.md)：完整的应用。
 

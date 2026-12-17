@@ -42,7 +42,7 @@ inline uint32 getMSTimeDiff(uint32 earlier, uint32 later) { return later - earli
 | 没有采用的做法 | Rooftree | 原因 |
 |---|---|---|
 | `getMSTimeDiff` 写成 `(0xFFFFFFFF - old) + new`，回绕时少算 1 ms | 无符号减法 | 更简单，回绕时也精确 |
-| `IntervalTimer`、`TimeTracker`、`PeriodicTimer` | 没有 | 代码里没有用到；周期任务用 `FixedTicker`（[29](29-server-core.md)）或 `TaskScheduler`（[11](11-task-scheduler.md)） |
+| `IntervalTimer`、`TimeTracker`、`PeriodicTimer` | 没有 | 代码里没有用到；周期任务用 `GameClock` 上的循环或 `Ticker`（[09](09-game-clock.md)） |
 | `FloatMilliseconds` 等浮点时长、`_days` 字面量 | 没有 | 没有用到，C++20 有 `std::chrono::days` |
 
 ## 6. 常见的坑
@@ -52,7 +52,7 @@ inline uint32 getMSTimeDiff(uint32 earlier, uint32 later) { return later - earli
 
 ## 7. 测试与示例
 
-KCP 的测试（[tests/test_Kcp.cpp](../tests/test_Kcp.cpp)）和主循环的测试（`FixedTicker`，[tests/test_ServerCore.cpp](../tests/test_ServerCore.cpp)）都依赖这里的计时。
+KCP 的测试（[tests/test_Kcp.cpp](../tests/test_Kcp.cpp)）和主循环的测试（`UpdateLoop`，[tests/test_ServerCore.cpp](../tests/test_ServerCore.cpp)）都依赖这里的计时。
 
 ## 8. 思考题
 

@@ -27,7 +27,7 @@
 | 游戏连接 | `ArenaSocket` | WebSocket::BaseSocket；在网络线程上读取 JSON 或包，排进 Session 的 MPSCQueue |
 | 原生客户端的连接 | `ArenaKcp` | Kcp::Server：同一个 ticket 加登录返回的密钥，同样的包，每帧的 `Frame` 不可靠发送（[33](33-kcp.md)） |
 | 会话 | `ArenaSession` | 消息类型 → 处理函数 + 允许的状态（相当于 opcode 表）；异步加载角色；空闲超时；防刷屏 |
-| 世界 | `World` | 固定帧率的主循环；TaskScheduler（刷金币、定时存档、数据库保活）；EventMap（定时的"淘金热"事件）；SIGHUP 时在帧间重载配置 |
+| 世界 | `World` | 一个 GameClock 推进一切：世界帧是时钟上的 `Ticker`（`Arena.TickInterval`），刷金币、淘金热、存档、数据库保活、复活都是等时钟的协程；SIGHUP 时在帧间重载配置 |
 | 数据库 | `ArenaDatabase`、`sql/arena.sql` | DatabaseWorkerPool、预处理语句、事务；启动时执行建表脚本 |
 | 战斗 | `combat/`（库 `arena-combat`） | 不依赖网络和数据库：Unit（血、蓝、施法、冷却和公共冷却、Buff）、CombatMap（按 id 找单位，收集本帧的战斗事件）、SpellStore（技能表）。规则全在服务端，见下文 |
 

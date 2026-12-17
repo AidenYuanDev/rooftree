@@ -14,7 +14,7 @@ scheduler.Schedule(10min, [this](TaskContext context)
 scheduler.Update(Milliseconds(diff));    // 世界的 tick
 ```
 
-博客用它定时清理缓存、写统计、发布定时文章（[BlogWorld.cpp](../apps/blog/server/BlogWorld.cpp)），arena 用它刷金币、定时保存（[World.cpp](../apps/arena/World.cpp)）。
+现在没有应用在用它：arena 和博客的定时都改成了 [GameClock](09-game-clock.md) 上的协程。它留给 `scheduler_demo` 和对比基准。
 
 ## 2. 核心接口
 
