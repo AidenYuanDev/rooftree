@@ -6,11 +6,16 @@
  */
 
 #include "Appender.h"
+#include "ClockPump.h"
 #include "Config.h"
+#include "CoroutineScope.h"
+#include "GameClock.h"
 #include "HttpClient.h"
+#include "IoContext.h"
 #include "Log.h"
 #include "LogMessage.h"
 #include "Mailer.h"
+#include "Optional.h"
 #include "RateLimiter.h"
 #include "SecurityUtils.h"
 #include "SessionMgr.h"
@@ -21,6 +26,7 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/steady_timer.hpp>
 
+#include <functional>
 #include <thread>
 
 using namespace Rooftree::Server;
@@ -1268,6 +1274,52 @@ TEST_CASE("UpdateLoop updates with the real diff until stopped", "[server]") {
     CHECK(diff >= 5);
   CHECK(loop.GetStats().Updates == 5);
   CHECK(loop.GetLoopCounter() >= 5);
+}
+
+TEST_CASE(
+    "ClockPump sleeps as long as the clock's next waiter is due, within its bounds",
+    "[server]") {
+  // Arrange, Act, Assert: boundary values, the numbers are the point
+  CHECK(ClockPump::GetSleep(std::nullopt, 2ms, 100ms) == 100ms);
+  CHECK(ClockPump::GetSleep(0ms, 2ms, 100ms) == 2ms);
+  CHECK(ClockPump::GetSleep(30ms, 2ms, 100ms) == 30ms);
+  CHECK(ClockPump::GetSleep(500ms, 2ms, 100ms) == 100ms);
+  CHECK(ClockPump::GetSleep(std::nullopt, 50ms, 10ms) == 50ms);
+}
+
+TEST_CASE("ClockPump updates when a waiter is due, not every MinUpdateDiff", "[server]") {
+  // Arrange: waiters at 60 and 120 ms of game time, the second stops the pump
+  Rooftree::Asio::IoContext context(1);
+  Rooftree::GameClock clock;
+  Rooftree::CoroutineScope scope(nullptr);
+  std::vector<std::pair<std::string, Milliseconds>> resumed;
+  Optional<ClockPump> pump;
+  auto at = [](Rooftree::GameClock& clock, Milliseconds delay, std::string name, auto& resumed,
+               std::function<void()> then) -> Rooftree::Task<void> {
+    co_await clock.Wait(delay);
+    resumed.emplace_back(std::move(name), clock.Now());
+    if (then)
+      then();
+  };
+  pump.emplace(context, clock, [&clock](Milliseconds diff) { clock.Update(diff); });
+  pump->SetMinUpdateDiff(2ms);
+  scope.Spawn(at(clock, 60ms, "first", resumed, nullptr));
+  scope.Spawn(at(clock, 120ms, "second", resumed, [&pump] { pump->Stop(); }));
+  auto start = std::chrono::steady_clock::now();
+
+  // Act
+  pump->Start();
+  context.run();
+  auto took = std::chrono::steady_clock::now() - start;
+
+  // Assert: each at its own game time, after as much real time; a few updates where polling every
+  // 2 ms would have made 60
+  REQUIRE(resumed.size() == 2);
+  CHECK(resumed[0] == std::pair<std::string, Milliseconds>{"first", 60ms});
+  CHECK(resumed[1] == std::pair<std::string, Milliseconds>{"second", 120ms});
+  CHECK(took >= 120ms);
+  CHECK(clock.Now() >= 120ms);
+  CHECK(pump->GetUpdateCount() <= 10);
 }
 
 TEST_CASE("RateLimiter allows MaxCount per sliding window", "[server]") {

@@ -17,7 +17,9 @@
  * in the order of waiting for the same time), each one at its own time: Now() is when it was due,
  * and a wait it starts counts from there. So one long update catches up in order, a loop of waits
  * doesn't drift. A wait of 0 or less started inside an update goes on in the next one, a coroutine
- * that waits 0 in a loop doesn't hold the update.
+ * that waits 0 in a loop doesn't hold the update. The next update, not the next frame: a world
+ * updated every 2 ms with frames every 50 ms goes on 2 ms later. The next frame is the frame's
+ * own (World::NextFrame, a Pulse fired as each frame starts).
  *
  * One clock moves time: the root, whose Update the world calls. Other clocks hang under it,
  * GameClock(parent), and have no Update of their own: a boss's clock, standing still while the boss
@@ -104,7 +106,8 @@ class GameClock {
   // when the waiter being resumed was due
   Milliseconds Now() const;
 
-  // co_await: goes on inside the Update that reaches now + delay
+  // co_await: goes on inside the Update that reaches now + delay; 0: the next Update (not the next
+  // frame, see above)
   [[nodiscard]] auto Wait(Milliseconds delay);
 
   // The root's: resumes what is due in the whole tree within elapsed, in the order it is due. Not
@@ -116,6 +119,12 @@ class GameClock {
   bool IsUpdating() const { return _root->_updating; }
   // How many updates the root started: tells one update from the next
   std::uint64_t GetUpdateCount() const { return _root->_updates; }
+  // The root's, between updates: how much game time the next Update must be given to resume
+  // something, in the whole tree (a child's first waiter waits in the root for it, and so does the
+  // end of a child's Delay); 0 for a wait of 0 waiting for the next update, none when nothing
+  // waits. What sleeps between updates
+  // sleeps this long (ClockPump)
+  std::optional<Milliseconds> NextDue() const;
 
   // A child's: stands still until as many Resume(). Meanwhile its Now() doesn't move, its waiters
   // wait, and a new wait counts from the time it stopped at

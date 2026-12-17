@@ -3,11 +3,13 @@
  *
  * GameClock (coroutines waiting for game time, resumed by Update), the clocks under it (paused,
  * delayed, resumed in one order with the root's), Ticker (work at a fixed tick on a clock) and
- * Signal (waiting for a value someone sets, with a time limit on the clock).
+ * Signal (waiting for a value someone sets, with a time limit on the clock) and Pulse (waiting for
+ * the next time something happens: the next frame).
  */
 
 #include "CoroutineScope.h"
 #include "GameClock.h"
+#include "Pulse.h"
 #include "Signal.h"
 #include "Ticker.h"
 #include "rooftree_catch2.h"
@@ -125,6 +127,22 @@ Rooftree::Task<void> Ticks(
     co_await ticker.Next();
     log.push_back(At(name, root));
   }
+}
+
+Rooftree::Task<void> AwaitPulses(Rooftree::Pulse& pulse, int times, Log& log, std::string name) {
+  for (int i = 0; i < times; ++i) {
+    co_await pulse.Wait();
+    log.push_back(name + std::to_string(i));
+  }
+}
+
+Rooftree::Task<void> AwaitPulseHolding(
+    Rooftree::Pulse& pulse,
+    Log& log,
+    std::string name,
+    SetOnDestroy /*holds*/) {
+  co_await pulse.Wait();
+  log.push_back(name);
 }
 }  // namespace
 
@@ -992,4 +1010,205 @@ TEST_CASE(
   CHECK(waiting == 1);
   CHECK(afterDestroy == 0);
   CHECK(log.empty());
+}
+
+TEST_CASE("Pulse resumes those waiting in order, and nothing stays set", "[Pulse]") {
+  // Arrange
+  Rooftree::Pulse pulse;
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  scope.Spawn(AwaitPulses(pulse, 1, log, "a"));
+  scope.Spawn(AwaitPulses(pulse, 1, log, "b"));
+
+  // Act
+  std::size_t first = pulse.Fire();
+  scope.Spawn(AwaitPulses(pulse, 1, log, "c"));
+  Log afterFirst = log;
+  std::size_t second = pulse.Fire();
+
+  // Assert: c, waiting after the first Fire, waits for the second
+  CHECK(first == 2);
+  CHECK(afterFirst == Log{"a0", "b0"});
+  CHECK(second == 1);
+  CHECK(log == Log{"a0", "b0", "c0"});
+  CHECK(pulse.Empty());
+  CHECK(scope.Empty());
+}
+
+TEST_CASE("A loop waiting for a Pulse runs once a Fire", "[Pulse]") {
+  // Arrange
+  Rooftree::Pulse pulse;
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  scope.Spawn(AwaitPulses(pulse, 5, log, "loop"));
+
+  // Act
+  pulse.Fire();
+  Log afterOne = log;
+  pulse.Fire();
+
+  // Assert
+  CHECK(afterOne == Log{"loop0"});
+  CHECK(log == Log{"loop0", "loop1"});
+  CHECK_FALSE(pulse.Empty());
+}
+
+TEST_CASE(
+    "Destroying a coroutine waiting for a Pulse takes it out, also during a Fire",
+    "[Pulse]") {
+  // Arrange: the first one resumed destroys the third, still to be resumed
+  Rooftree::Pulse pulse;
+  Rooftree::CoroutineScope scope(nullptr);
+  auto victims = std::make_unique<Rooftree::CoroutineScope>(nullptr);
+  Log log;
+  bool gone = false;
+  auto destroyer = [](Rooftree::Pulse& pulse, std::unique_ptr<Rooftree::CoroutineScope>& victims,
+                      Log& log) -> Rooftree::Task<void> {
+    co_await pulse.Wait();
+    log.push_back("destroyer");
+    victims.reset();
+  };
+  scope.Spawn(destroyer(pulse, victims, log));
+  scope.Spawn(AwaitPulses(pulse, 1, log, "b"));
+  victims->Spawn(AwaitPulseHolding(pulse, log, "victim", SetOnDestroy(gone)));
+
+  // Act
+  std::size_t resumed = pulse.Fire();
+
+  // Assert
+  CHECK(log == Log{"destroyer", "b0"});
+  CHECK(resumed == 2);
+  CHECK(gone);
+  CHECK(pulse.Empty());
+}
+
+TEST_CASE("Pulse destroyed: those waiting stay suspended, their scope destroys them", "[Pulse]") {
+  // Arrange
+  auto pulse = std::make_unique<Rooftree::Pulse>();
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  bool gone = false;
+  scope.Spawn(AwaitPulseHolding(*pulse, log, "a", SetOnDestroy(gone)));
+
+  // Act
+  pulse.reset();
+  bool goneBeforeScope = gone;
+  scope.DestroyAll();
+
+  // Assert
+  CHECK(log.empty());
+  CHECK_FALSE(goneBeforeScope);
+  CHECK(gone);
+}
+
+TEST_CASE(
+    "The next frame: a Pulse fired as each tick starts, not the clock's next update",
+    "[Pulse]") {
+  // Arrange: frames every 50 ms on a clock updated every 2 ms
+  Rooftree::GameClock clock;
+  Rooftree::Ticker frames(clock, 50ms);
+  Rooftree::Pulse frameStart;
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  auto frameLoop = [](Rooftree::Ticker& frames, Rooftree::Pulse& frameStart,
+                      Rooftree::GameClock& clock, Log& log) -> Rooftree::Task<void> {
+    for (;;) {
+      co_await frames.Next();
+      frameStart.Fire();
+      log.push_back(At("frame", clock));
+    }
+  };
+  auto nextFrames = [](Rooftree::Pulse& frameStart, Rooftree::GameClock& clock,
+                       Log& log) -> Rooftree::Task<void> {
+    co_await clock.Wait(10ms);
+    log.push_back(At("start", clock));
+    co_await clock.Wait(0ms);
+    log.push_back(At("next update", clock));
+    co_await frameStart.Wait();
+    log.push_back(At("next frame", clock));
+    co_await frameStart.Wait();
+    log.push_back(At("frame after", clock));
+  };
+  scope.Spawn(frameLoop(frames, frameStart, clock, log));
+  scope.Spawn(nextFrames(frameStart, clock, log));
+
+  // Act
+  for (int i = 0; i < 60; ++i)
+    clock.Update(2ms);
+
+  // Assert: a wait of 0 goes on as the next update starts (at the time the last one ended, 2 ms of
+  // real time later), the next frame at 50; the frame's own work after what waited for it
+  CHECK(
+      log == Log{"start@10", "next update@10", "next frame@50", "frame@50", "frame after@100",
+                 "frame@100"});
+}
+
+TEST_CASE("NextDue is the game time until the first waiter of the whole tree", "[GameClock]") {
+  // Arrange: one at 300 on the root, one at 120 on a child paused at 0 for 100, a wait of 0
+  Rooftree::GameClock root;
+  Rooftree::GameClock boss(root);
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  std::optional<Milliseconds> idle = root.NextDue();
+  scope.Spawn(WaitOnce(root, 300ms, log, "world"));
+  boss.Delay(100ms);
+  scope.Spawn(WaitOn(boss, root, 20ms, log, "boss"));
+
+  // Act
+  std::optional<Milliseconds> atStart = root.NextDue();
+  root.Update(50ms);
+  std::optional<Milliseconds> after50 = root.NextDue();
+  root.Update(70ms);
+  std::optional<Milliseconds> afterBoss = root.NextDue();
+  root.Update(500ms);
+  std::optional<Milliseconds> afterAll = root.NextDue();
+
+  // Assert: the delay's end first (100), it lets the child's 20 count from there; then 120
+  CHECK_FALSE(idle);
+  CHECK(atStart == 100ms);
+  CHECK(after50 == 50ms);
+  CHECK(log == Log{"boss@120", "world@300"});
+  CHECK(afterBoss == 180ms);
+  CHECK_FALSE(afterAll);
+}
+
+TEST_CASE("NextDue is 0 for a wait of 0 started inside the last update", "[GameClock]") {
+  // Arrange
+  Rooftree::GameClock clock;
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  auto waitTwice = [](Rooftree::GameClock& clock, Log& log) -> Rooftree::Task<void> {
+    co_await clock.Wait(10ms);
+    co_await clock.Wait(0ms);
+    log.push_back(At("again", clock));
+  };
+  scope.Spawn(waitTwice(clock, log));
+
+  // Act
+  clock.Update(10ms);
+  std::optional<Milliseconds> next = clock.NextDue();
+
+  // Assert
+  CHECK(log.empty());
+  CHECK(next == 0ms);
+}
+
+TEST_CASE("A paused child's waiters don't make NextDue", "[GameClock]") {
+  // Arrange
+  Rooftree::GameClock root;
+  Rooftree::GameClock boss(root);
+  Rooftree::CoroutineScope scope(nullptr);
+  Log log;
+  scope.Spawn(WaitOn(boss, root, 20ms, log, "boss"));
+
+  // Act
+  boss.Pause();
+  std::optional<Milliseconds> paused = root.NextDue();
+  root.Update(100ms);
+  boss.Resume();
+  std::optional<Milliseconds> resumed = root.NextDue();
+
+  // Assert
+  CHECK_FALSE(paused);
+  CHECK(resumed == 20ms);
 }

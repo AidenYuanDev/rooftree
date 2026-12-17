@@ -73,6 +73,16 @@ Milliseconds GameClock::Now() const {
   return _parent->Now() - _offset;
 }
 
+std::optional<Milliseconds> GameClock::NextDue() const {
+  ASSERT(!_parent, "GameClock::NextDue of a clock under another: its root's covers it");
+  ASSERT(!_updating, "GameClock::NextDue from inside an update");
+  if (!_next.empty())
+    return 0ms;
+  if (_heap.empty())
+    return std::nullopt;
+  return std::max(_heap.front()->_due - _now, 0ms);
+}
+
 Milliseconds GameClock::Until() const {
   if (!_parent)
     return _updating ? _until : _now;
