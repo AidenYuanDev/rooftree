@@ -13,6 +13,7 @@
 #include "Log.h"
 #include "Player.h"
 #include "Random.h"
+#include "ServerSession.h"
 #include "SpellInfo.h"
 #include "Transaction.h"
 #include "Unit.h"
@@ -23,10 +24,6 @@ constexpr float CoinRadius = 10.0f;
 enum WorldEvents : uint32 {
   EVENT_GOLD_RUSH_START = 1,
   EVENT_GOLD_RUSH_END   = 2,
-};
-
-enum WorldTaskGroups : uint32 {
-  GROUP_COINS = 1,
 };
 
 // The client hears the combat core's numbers as they are
@@ -86,30 +83,57 @@ void World::LoadConfigSettings(Config const& config) {
 }
 
 void World::SetInitialWorldSettings() {
-  // Settings are read again every time a task repeats, so a reload applies to the next one
-  _scheduler.Schedule(_settings.CoinSpawnInterval, GROUP_COINS, [this](TaskContext context) {
-    SpawnCoin();
-    // Three times as many coins during a gold rush
-    context.Repeat(_goldRush ? _settings.CoinSpawnInterval / 3 : _settings.CoinSpawnInterval);
-  });
-
-  _scheduler.Schedule(_settings.SaveInterval, [this](TaskContext context) {
-    SavePlayers();
-    context.Repeat(_settings.SaveInterval);
-  });
-
-  // Ping the connections so an idle server's database connections don't time out
-  _scheduler.Schedule(10min, [](TaskContext context) {
-    ArenaDatabase.KeepAlive();
-    context.Repeat();
-  });
-
-  _scheduler.Schedule(10s, [this](TaskContext context) {
-    LogUpdateStats();
-    context.Repeat();
-  });
+  _coroutines.Spawn(SpawnCoins());
+  _coroutines.Spawn(SavePlayersEvery());
+  _coroutines.Spawn(KeepDatabaseAlive());
+  _coroutines.Spawn(LogUpdateStatsEvery());
 
   _events.ScheduleEvent(EVENT_GOLD_RUSH_START, _settings.GoldRushInterval);
+}
+
+Rooftree::Task<void> World::SpawnCoins() {
+  for (;;) {
+    // Three times as many coins during a gold rush, and the first one as soon as it starts
+    Milliseconds interval = _goldRush ? _settings.CoinSpawnInterval / 3
+                                      : _settings.CoinSpawnInterval;
+    _goldRushStarted.Reset();
+    co_await _goldRushStarted.WaitFor(_clock, interval);
+    SpawnCoin();
+  }
+}
+
+Rooftree::Task<void> World::SavePlayersEvery() {
+  for (;;) {
+    co_await _clock.Wait(_settings.SaveInterval);
+    SavePlayers();
+  }
+}
+
+// Pings the connections so an idle server's database connections don't time out
+Rooftree::Task<void> World::KeepDatabaseAlive() {
+  for (;;) {
+    co_await _clock.Wait(10min);
+    ArenaDatabase.KeepAlive();
+  }
+}
+
+Rooftree::Task<void> World::LogUpdateStatsEvery() {
+  for (;;) {
+    co_await _clock.Wait(10s);
+    LogUpdateStats();
+  }
+}
+
+// By account: after a relog it is the new session's, while lingering still the old one
+Rooftree::Task<void> World::RespawnLater(uint32 accountId) {
+  co_await _clock.Wait(_settings.RespawnTime);
+  Respawn(accountId);
+}
+
+// The coroutine that threw is over (a loop of them: that event stops), the world goes on
+void World::OnCoroutineError(std::exception_ptr error) {
+  RT_LOG_ERROR(
+      "arena.world", "A world coroutine threw: {}", Rooftree::Server::DescribeException(error));
 }
 
 void World::AddSession(std::shared_ptr<ArenaSession> session) {
@@ -138,7 +162,7 @@ void World::Update(uint32 diff) {
   UpdateVisibility();
   UpdateCombat(diff);
   UpdateEvents(diff);
-  _scheduler.Update(Milliseconds(diff));
+  _clock.Update(Milliseconds(diff));
   SendFrames();
 
   auto took = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -364,8 +388,7 @@ void World::OnDeath(uint32 victimId, uint32 killerId) {
     SendSystemMessage(Rooftree::StringFormat("{} died", victim->GetName()));
   }
 
-  // By account: after a relog it is the new session's, while lingering still the old one
-  _scheduler.Schedule(_settings.RespawnTime, [this, victimId](TaskContext) { Respawn(victimId); });
+  _coroutines.Spawn(RespawnLater(victimId));
 }
 
 void World::Respawn(uint32 accountId) {
@@ -389,8 +412,8 @@ void World::UpdateEvents(uint32 diff) {
             Rooftree::StringFormat(
                 "Gold rush! New coins are worth {} for {} seconds.", _settings.GoldRushCoinValue,
                 std::chrono::duration_cast<Seconds>(_settings.GoldRushDuration).count()));
-        // Spawn the first rush coin now instead of after the normal interval
-        _scheduler.RescheduleGroup(GROUP_COINS, 0ms);
+        // SpawnCoins spawns the first rush coin now, instead of after the normal interval
+        _goldRushStarted.Set();
         _events.ScheduleEvent(EVENT_GOLD_RUSH_END, _settings.GoldRushDuration);
         break;
       case EVENT_GOLD_RUSH_END:
