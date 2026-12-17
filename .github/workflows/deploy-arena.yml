@@ -1,0 +1,71 @@
+# Ships the arena, by hand only: Actions -> Deploy arena -> Run workflow, on main. Never after CI by
+# itself, unlike the blog's Deploy. It checks that CI passed on the commit, then runs ship.sh like a
+# deploy from a workstation; the image builds the server (its tests run in the build). Docker's layers
+# are kept between runs.
+#
+# The host is the blog's: the production environment's DEPLOY_HOST, DEPLOY_SSH_KEY and
+# DEPLOY_KNOWN_HOSTS (deploy.yml). The host needs /srv/arena and /etc/arena first
+# (apps/arena/deploy/README.md).
+
+name: Deploy arena
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-arena
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -c "$GITHUB_SHA" -s success --json databaseId -q '.[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "::error::no successful CI run on $GITHUB_SHA (a commit of only documentation has none: run CI by hand)"
+            exit 1
+          fi
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/buildx-cache
+          key: arena-docker-layers-${{ github.sha }}
+          restore-keys: arena-docker-layers-
+
+      - name: Docker builder
+        run: docker buildx create --use
+
+      - name: SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Ship
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          ARENA_DOCKER_BUILD: >-
+            docker buildx build --load
+            --cache-from type=local,src=${{ runner.temp }}/buildx-cache
+            --cache-to type=local,dest=${{ runner.temp }}/buildx-new,mode=max
+        run: |
+          apps/arena/deploy/ship.sh "$DEPLOY_HOST"
+          rm -rf "$RUNNER_TEMP/buildx-cache"
+          mv "$RUNNER_TEMP/buildx-new" "$RUNNER_TEMP/buildx-cache"

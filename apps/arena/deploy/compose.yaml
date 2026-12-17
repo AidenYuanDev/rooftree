@@ -1,0 +1,21 @@
+# /srv/arena/compose.yaml: the arena on the host's network, next to the blog. ship.sh copies it there
+# and runs docker compose up -d. Nothing here opens a port to the internet: what the arena listens on
+# is /etc/arena/arena.yaml's, what reaches it is the host's firewall's.
+#   /etc/arena/arena.yaml   from apps/arena/arena.yaml.dist (README.md here says what to change)
+#   /etc/arena/arena.env    the database password (arena.env.example)
+#
+# Its database is the blog's PostgreSQL (127.0.0.1:5433), a database and a user of its own in it.
+services:
+  arena:
+    image: arena:latest
+    restart: unless-stopped
+    network_mode: host
+    # SIGHUP reloads the config, SIGINT/SIGTERM save everyone and stop
+    init: true
+    env_file: /etc/arena/arena.env
+    volumes:
+      - /etc/arena:/etc/arena:ro
+    ulimits:
+      nofile: 65536
+    # Saving everyone online takes a moment
+    stop_grace_period: 30s
