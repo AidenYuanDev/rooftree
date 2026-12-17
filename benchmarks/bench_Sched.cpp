@@ -1,11 +1,17 @@
 /*
- * Per-tick cost of the schedulers a game loop calls every update: EventMap (a creature's AI) and
- * TaskScheduler.
+ * Per-tick cost of the schedulers a game loop calls every update: EventMap (a creature's AI),
+ * TaskScheduler, and GameClock (coroutines waiting for game time).
  */
 
+#include "CoroutineScope.h"
 #include "EventMap.h"
+#include "GameClock.h"
+#include "Signal.h"
 #include "TaskScheduler.h"
 #include "rooftree_benchmark.h"
+
+#include <optional>
+#include <vector>
 
 using namespace std::chrono_literals;
 
@@ -78,5 +84,79 @@ TEST_CASE("TaskScheduler", "[sched]") {
   BENCHMARK("tick with nothing due") {
     idle.Update(100ms);
     return 0;
+  };
+}
+
+namespace {
+// One ability of a boss script, as a coroutine: the same as the EventMap's boss below
+Rooftree::Task<void> Ability(Rooftree::GameClock& clock, Milliseconds every, int& executed) {
+  for (;;) {
+    co_await clock.Wait(every);
+    ++executed;
+  }
+}
+
+Rooftree::Task<void> WaitOnce(Rooftree::GameClock& clock, Milliseconds delay, int& resumed) {
+  co_await clock.Wait(delay);
+  ++resumed;
+}
+
+Rooftree::Task<void> Answer(Rooftree::Signal<int>& signal, Rooftree::GameClock& clock, int& got) {
+  std::optional<int> value = co_await signal.WaitFor(clock, 30s);
+  got += value.value_or(0);
+}
+}  // namespace
+
+TEST_CASE("GameClock", "[sched]") {
+  // The EventMap's boss AI tick, written as 8 coroutines
+  Rooftree::GameClock boss;
+  Rooftree::CoroutineScope bossScripts(nullptr);
+  int bossExecuted = 0;
+  for (int id = 1; id <= 8; ++id)
+    bossScripts.Spawn(Ability(boss, Milliseconds(id * 1500), bossExecuted));
+  BENCHMARK("boss AI tick (8 coroutine loops, 100 ms)") {
+    boss.Update(100ms);
+    return bossExecuted;
+  };
+
+  for (int waiting : {100, 1000, 10000}) {
+    BENCHMARK_ADVANCED(Bench::Name("wait and resume", waiting, "coroutines"))(
+        Catch::Benchmark::Chronometer meter) {
+      meter.measure([&] {
+        Rooftree::GameClock clock;
+        Rooftree::CoroutineScope scope(nullptr);
+        int resumed = 0;
+        for (int i = 0; i < waiting; ++i)
+          scope.Spawn(WaitOnce(clock, Milliseconds(i * 7919 % 5000), resumed));
+        clock.Update(5s);
+        return resumed;
+      });
+    };
+  }
+
+  // Many monsters waiting, their scripts far apart: a tick where nothing is due
+  Rooftree::GameClock quiet;
+  Rooftree::CoroutineScope quietScripts(nullptr);
+  int quietExecuted = 0;
+  for (int i = 0; i < 10000; ++i)
+    quietScripts.Spawn(Ability(quiet, 1h + Milliseconds(i), quietExecuted));
+  BENCHMARK("tick with 10000 waiting, nothing due") {
+    quiet.Update(1ms);
+    return quietExecuted;
+  };
+
+  BENCHMARK_ADVANCED("Signal::WaitFor answered (1000 trades)")(
+      Catch::Benchmark::Chronometer meter) {
+    meter.measure([&] {
+      Rooftree::GameClock clock;
+      Rooftree::CoroutineScope scope(nullptr);
+      std::vector<Rooftree::Signal<int>> answers(1000);
+      int got = 0;
+      for (auto& answer : answers)
+        scope.Spawn(Answer(answer, clock, got));
+      for (auto& answer : answers)
+        answer.Set(1);
+      return got;
+    });
   };
 }
