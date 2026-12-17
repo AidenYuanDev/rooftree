@@ -172,9 +172,10 @@ Arena:
 # GAME SETTINGS
 #
 #    Arena.MinUpdateDiff
-#        Description: Minimum time between two updates of the world's clock in milliseconds. Each
-#                     one moves the clock by the real time since the last; the frames and every
-#                     timed event go on at their own time on it, so this only has to be finer than
+#        Description: Minimum time between two updates of the world's clock in milliseconds. The
+#                     world updates when something on its clock is due (a frame every
+#                     Arena.TickInterval at least) and sleeps in between; each update moves the
+#                     clock by the real time since the last, so this only has to be finer than
 #                     Arena.TickInterval.
 #        Default:     2
 #
@@ -214,6 +215,29 @@ Arena:
 #        Description: Every Interval ms coins spawn 3 times as fast and are worth CoinValue for
 #                     Duration ms. Reloadable, applies from the next rush.
 #        Default:     60000, 10000, 3
+#
+#    Arena.Boss.Enabled, Arena.Boss.Name, Arena.Boss.MaxHealth, Arena.Boss.MaxMana,
+#    Arena.Boss.ManaRegen
+#        Description: A boss in the middle of the field, fought like a player: Enabled at startup
+#                     only, the others when it next spawns. ManaRegen is a second.
+#        Default:     true, "Cinder Warden", 3000, 1000, 20
+#
+#    Arena.Boss.Speed, Arena.Boss.AggroRange
+#        Description: It walks Speed units a second at the nearest living player within AggroRange
+#                     units (and keeps that one while it stays within 1.5 times as far), auto
+#                     attacking it; with nobody near it walks home. Reloadable.
+#        Default:     120, 250
+#
+#    Arena.Boss.FireballInterval, Arena.Boss.PoisonInterval, Arena.Boss.HammerInterval
+#        Description: Milliseconds on the boss's own clock before each of its spells, round and
+#                     round: Fireball, Poison, Hammer. A stun stops that clock, putting them all off
+#                     by as long. Reloadable, from the next wait.
+#        Default:     6000, 8000, 15000
+#
+#    Arena.Boss.RespawnTime, Arena.Boss.Reward
+#        Description: Milliseconds before a slain boss comes back, coins for whoever slew it.
+#                     Reloadable.
+#        Default:     60000, 25
 #
 #    Arena.SaveInterval
 #        Description: Milliseconds between two saves of everyone online. Reloadable.
@@ -261,6 +285,19 @@ Arena:
     Interval: 500
   Combat:
     RespawnTime: 5000
+  Boss:
+    Enabled: true
+    Name: "Cinder Warden"
+    MaxHealth: 3000
+    MaxMana: 1000
+    ManaRegen: 20
+    Speed: 120
+    AggroRange: 250
+    FireballInterval: 6000
+    PoisonInterval: 8000
+    HammerInterval: 15000
+    RespawnTime: 60000
+    Reward: 25
   Motd: "Welcome to the arena! Move with WASD or the arrow keys, collect the coins."
 
 #

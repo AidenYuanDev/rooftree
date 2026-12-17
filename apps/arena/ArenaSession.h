@@ -119,6 +119,7 @@ class ArenaSession {
     uint32 Total = 0;
     uint32 Kills = 0;
     uint32 Deaths = 0;
+    bool Boss = false;
 
     bool operator==(SentUnitInfo const&) const = default;
   };

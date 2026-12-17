@@ -63,6 +63,19 @@ void World::LoadConfigSettings(Config const& config) {
   settings.LingerTime = GetDuration(config, "Arena.LingerTime", settings.LingerTime);
   settings.TickInterval = GetDuration(config, "Arena.TickInterval", settings.TickInterval);
   settings.TickMaxCatchUp = config.Get<uint32>("Arena.TickMaxCatchUp", settings.TickMaxCatchUp);
+  BossSettings& boss = settings.Boss;
+  boss.Enabled = config.Get<bool>("Arena.Boss.Enabled", boss.Enabled);
+  boss.Name = config.Get<std::string>("Arena.Boss.Name", boss.Name);
+  boss.MaxHealth = config.Get<uint32>("Arena.Boss.MaxHealth", boss.MaxHealth);
+  boss.MaxMana = config.Get<uint32>("Arena.Boss.MaxMana", boss.MaxMana);
+  boss.ManaRegen = config.Get<uint32>("Arena.Boss.ManaRegen", boss.ManaRegen);
+  boss.Speed = config.Get<float>("Arena.Boss.Speed", boss.Speed);
+  boss.AggroRange = config.Get<float>("Arena.Boss.AggroRange", boss.AggroRange);
+  boss.FireballInterval = GetDuration(config, "Arena.Boss.FireballInterval", boss.FireballInterval);
+  boss.PoisonInterval = GetDuration(config, "Arena.Boss.PoisonInterval", boss.PoisonInterval);
+  boss.HammerInterval = GetDuration(config, "Arena.Boss.HammerInterval", boss.HammerInterval);
+  boss.RespawnTime = GetDuration(config, "Arena.Boss.RespawnTime", boss.RespawnTime);
+  boss.Reward = config.Get<uint32>("Arena.Boss.Reward", boss.Reward);
   settings.Motd = config.Get<std::string>("Arena.Motd", settings.Motd);
 
   // The field can't shrink under the players while they are on it
@@ -95,11 +108,33 @@ void World::SetInitialWorldSettings() {
   _coroutines.Spawn(LogUpdateStatsEvery());
   _coroutines.Spawn(GoldRushes());
   _coroutines.Spawn(RunFrames());
+  if (_settings.Boss.Enabled)
+    SpawnBoss();
+}
+
+void World::SpawnBoss() {
+  if (!_boss) {
+    _boss = std::make_unique<Boss>(
+        _settings.Boss, _clock, _frames, _frameStart,
+        [this](Boss const& boss, float range) { return FindBossTarget(boss, range); });
+    _combat.AddUnit(*_boss);
+  }
+  _boss->Spawn(_settings.Width / 2, _settings.Height / 2);
+  RT_LOG_INFO(
+      "arena.world", "{} spawned at {}, {}", _boss->GetName(), _boss->GetX(), _boss->GetY());
+}
+
+Rooftree::Task<void> World::RespawnBossLater() {
+  co_await _clock.Wait(_settings.Boss.RespawnTime);
+  SpawnBoss();
+  SendSystemMessage(Rooftree::StringFormat("{} has returned", _boss->GetName()));
 }
 
 Rooftree::Task<void> World::RunFrames() {
   for (;;) {
     co_await _frames.Next();
+    // What waited for this frame first: what it changes goes out in it
+    _frameStart.Fire();
     // One that throws is logged, the next one runs: the world stays up
     try {
       Frame(uint32(_frames.GetInterval().count()));
@@ -322,6 +357,36 @@ Player* World::FindPlayer(uint32 id) const {
   return nullptr;
 }
 
+Unit* World::FindUnit(uint32 id) const {
+  if (_boss && id == Boss::Id)
+    return _boss.get();
+  return FindPlayer(id);
+}
+
+std::string_view World::GetUnitName(uint32 id) const {
+  if (_boss && id == Boss::Id)
+    return _boss->GetName();
+  if (Player* player = FindPlayer(id))
+    return player->GetName();
+  return {};
+}
+
+Unit* World::FindBossTarget(Boss const& boss, float range) const {
+  Unit* nearest = nullptr;
+  float nearestDistance = range;
+  for (auto& [id, session] : _sessions) {
+    Player* player = session->GetPlayer();
+    if (!player || !player->IsAlive() || session->GetStatus() != STATUS_IN_GAME)
+      continue;
+    float distance = boss.GetDistance(*player);
+    if (distance <= nearestDistance) {
+      nearest = player;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
 void World::UpdatePlayers(uint32 diff) {
   for (auto& [id, session] : _sessions) {
     Player* player = session->GetPlayer();
@@ -347,7 +412,10 @@ void World::UpdatePlayers(uint32 diff) {
 
 void World::UpdateVisibility() {
   std::vector<VisibilityPoint> points;
-  points.reserve(_sessions.size() + _lingering.size());
+  points.reserve(_sessions.size() + _lingering.size() + 1);
+  // Sees nothing either, as nobody plays it
+  if (_boss)
+    points.push_back({_boss->GetId(), _boss->GetX(), _boss->GetY()});
   for (auto& [id, session] : _sessions) {
     if (Player* player = session->GetPlayer())
       points.push_back({player->GetId(), player->GetX(), player->GetY()});
@@ -416,15 +484,31 @@ void World::UpdateCombat(uint32 diff) {
 }
 
 void World::OnDeath(uint32 victimId, uint32 killerId) {
+  if (_boss && victimId == Boss::Id) {
+    _boss->OnDeath();
+    if (Player* killer = FindPlayer(killerId)) {
+      killer->AddKill();
+      killer->AddCoins(_settings.Boss.Reward);
+      SendSystemMessage(
+          Rooftree::StringFormat(
+              "{} has slain {} (+{} coins)", killer->GetName(), _boss->GetName(),
+              _settings.Boss.Reward));
+    } else {
+      SendSystemMessage(Rooftree::StringFormat("{} has fallen", _boss->GetName()));
+    }
+    _coroutines.Spawn(RespawnBossLater());
+    return;
+  }
+
   Player* victim = FindPlayer(victimId);
   if (!victim)
     return;
 
   victim->AddDeath();
-  if (Player* killer = FindPlayer(killerId)) {
+  if (Player* killer = FindPlayer(killerId))
     killer->AddKill();
-    SendSystemMessage(
-        Rooftree::StringFormat("{} was slain by {}", victim->GetName(), killer->GetName()));
+  if (std::string_view killer = GetUnitName(killerId); !killer.empty() && killerId != victimId) {
+    SendSystemMessage(Rooftree::StringFormat("{} was slain by {}", victim->GetName(), killer));
   } else {
     SendSystemMessage(Rooftree::StringFormat("{} died", victim->GetName()));
   }
@@ -539,27 +623,33 @@ void World::SendFrames() {
     infos.clear();
     gone.clear();
     for (uint32 visibleId : visible) {
-      Player* player = FindPlayer(visibleId);
-      if (!player)
+      Unit* unit = FindUnit(visibleId);
+      if (!unit)
         continue;
       motions.emplace_back(
-          player->GetId(), player->GetX(), player->GetY(), player->GetFacing(), player->GetHealth(),
-          player->GetMana());
+          unit->GetId(), unit->GetX(), unit->GetY(), unit->GetFacing(), unit->GetHealth(),
+          unit->GetMana());
 
       ArenaSession::SentUnitInfo info{
-          .MaxHealth = player->GetMaxHealth(),
-          .MaxMana = player->GetMaxMana(),
-          .Power = uint8(player->GetClass().Power),
-          .Class = uint8(player->GetClass().Class),
-          .Target = player->GetTargetId(),
-          .AttackTarget = player->GetAttackTargetId(),
-          .ComboPoints = uint8(player->GetComboPoints()),
-          .Speed = _settings.PlayerSpeed * player->GetSpeedMultiplier(),
-          .Score = player->GetScore(),
-          .Total = player->GetTotalCoins(),
-          .Kills = player->GetKills(),
-          .Deaths = player->GetDeaths(),
+          .MaxHealth = unit->GetMaxHealth(),
+          .MaxMana = unit->GetMaxMana(),
+          .Power = uint8(unit->GetClass().Power),
+          .Class = uint8(unit->GetClass().Class),
+          .Target = unit->GetTargetId(),
+          .AttackTarget = unit->GetAttackTargetId(),
+          .ComboPoints = uint8(unit->GetComboPoints()),
       };
+      Player* player = FindPlayer(visibleId);
+      if (player) {
+        info.Speed = _settings.PlayerSpeed * player->GetSpeedMultiplier();
+        info.Score = player->GetScore();
+        info.Total = player->GetTotalCoins();
+        info.Kills = player->GetKills();
+        info.Deaths = player->GetDeaths();
+      } else {
+        info.Speed = _boss->GetSpeed() * unit->GetSpeedMultiplier();
+        info.Boss = true;
+      }
       auto [known, added] = sent.try_emplace(visibleId, info);
       if (!added && known->second == info)
         continue;
@@ -567,8 +657,8 @@ void World::SendFrames() {
       infos.push_back(
           Arena::CreateUnitInfoDirect(
               unitsBuilder,
-              player->GetId(),
-              player->GetName().c_str(),
+              unit->GetId(),
+              std::string(GetUnitName(visibleId)).c_str(),
               info.MaxHealth,
               info.MaxMana,
               Arena::PowerType(info.Power),
@@ -580,7 +670,8 @@ void World::SendFrames() {
               info.Score,
               info.Total,
               info.Kills,
-              info.Deaths));
+              info.Deaths,
+              info.Boss));
     }
 
     // Out of sight, or gone from the world: forgotten, all of it is sent again if it comes back

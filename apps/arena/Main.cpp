@@ -3,7 +3,8 @@
  *
  * arena: a small multiplayer browser game on top of Rooftree.
  *
- *   main thread         World::Update loop (WorldUpdateLoop), everything game related
+ *   main thread         the world's IoContext: World::Update when its clock has something due
+ *                       (WorldUpdateLoop, a ClockPump), everything game related
  *   io thread           acceptors of both services, signals, HTTP session cleanup timer
  *   HTTP network        AuthService's NetworkThreads, plus its worker
  *                       ThreadPool (Argon2, sync queries)
@@ -21,6 +22,7 @@
 #include "ArenaKcp.h"
 #include "ArenaSocket.h"
 #include "AuthService.h"
+#include "ClockPump.h"
 #include "Config.h"
 #include "DatabaseConfig.h"
 #include "IoContext.h"
@@ -100,19 +102,18 @@ void StopDB() {
 
 // Moves the world's clock with the real time since the last update, every minUpdateDiff at least:
 // the frames come at the clock's tick, this only has to be finer than it
-void WorldUpdateLoop(uint32 minUpdateDiff) {
-  uint32 realPrevTime = getMSTime();
-  while (!World::IsStopped()) {
-    uint32 realCurrTime = getMSTime();
-    uint32 diff = getMSTimeDiff(realPrevTime, realCurrTime);
-    if (diff < minUpdateDiff) {
-      std::this_thread::sleep_for(Milliseconds(minUpdateDiff - diff));
-      continue;
-    }
-
-    sWorld->Update(diff);
-    realPrevTime = realCurrTime;
-  }
+// Until World::StopNow: an update whenever the world's clock has something due (a frame every
+// Arena.TickInterval at least), asleep in between
+void WorldUpdateLoop(Milliseconds minUpdateDiff) {
+  Rooftree::Asio::IoContext worldContext(1);
+  Rooftree::Server::ClockPump pump(worldContext, sWorld->GetClock(), [&pump](Milliseconds diff) {
+    sWorld->Update(uint32(diff.count()));
+    if (World::IsStopped())
+      pump.Stop();
+  });
+  pump.SetMinUpdateDiff(minUpdateDiff);
+  pump.Start();
+  worldContext.run();
 }
 
 void WaitForReloadSignal(SignalSet& signals) {
@@ -216,7 +217,7 @@ int main(int argc, char** argv) {
       "arena", "Listening on http://{}:{}/ and ws://{}:{}/arena, Ctrl+C to stop", httpBindIp,
       httpPort, wsBindIp, wsPort);
 
-  WorldUpdateLoop(config->Get<uint32>("Arena.MinUpdateDiff", 2));
+  WorldUpdateLoop(Milliseconds(config->Get<uint32>("Arena.MinUpdateDiff", 2)));
 
   RT_LOG_INFO("arena", "Shutting down");
 

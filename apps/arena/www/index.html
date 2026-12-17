@@ -313,7 +313,8 @@ function infoOf(id) {
 }
 
 function renderOnline(players) {
-  const rows = players.map(p => ({ id: p.id, ...infoOf(p.id) })).sort((a, b) => b.score - a.score);
+  // The boss is no player: it isn't online
+  const rows = players.map(p => ({ id: p.id, ...infoOf(p.id) })).filter(p => !p.boss).sort((a, b) => b.score - a.score);
   renderRows($('online'), rows.map(p => ({ name: p.name, value: p.score, color: colorOf(p.id), isMe: me && p.id === me.id })));
 }
 
@@ -383,9 +384,12 @@ function render(now) {
 
   const text = css('--text');
   for (const p of state.players.values()) {
+    const info = infoOf(p.id);
+    // The boss: bigger, dark red, its health instead of a score
+    const radius = info.boss ? me.playerRadius * 1.6 : me.playerRadius;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, me.playerRadius, 0, Math.PI * 2);
-    ctx.fillStyle = colorOf(p.id);
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = info.boss ? (p.health > 0 ? '#8b1a1a' : '#555') : colorOf(p.id);
     ctx.fill();
     if (p.id === me.id) {
       ctx.lineWidth = 3;
@@ -396,8 +400,8 @@ function render(now) {
     ctx.font = `${p.id === me.id ? '600 ' : ''}13px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    const info = infoOf(p.id);
-    ctx.fillText(`${info.name} · ${info.score}`, p.x, p.y - me.playerRadius - 4);
+    const label = info.boss ? `${info.name} · ${p.health}/${info.maxHealth}` : `${info.name} · ${info.score}`;
+    ctx.fillText(label, p.x, p.y - radius - 4);
   }
 }
 requestAnimationFrame(render);

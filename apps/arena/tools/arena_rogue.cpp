@@ -7,7 +7,8 @@
  * packets, every cast the rules forbid, floods, and logging in again to get out of trouble.
  *
  * Usage: arena_rogue [host] [http port] [prefix]
- * Run it against a server nobody else plays on: other players would walk in and fight. Prints one
+ * Run it against a server nobody else plays on, with the boss off (Arena.Boss.Enabled: false): other
+ * players or the boss would walk in and fight. Prints one
  * line per check, PASS or FAIL with what was seen; the exit code is the number of failures.
  */
 

@@ -198,6 +198,7 @@ table UnitInfo {
   total:uint;         // all time
   kills:uint;         // this session's
   deaths:uint;
+  boss:bool;          // the server's boss (Arena.Boss), not a player: playerClass is the spells it has
 }
 
 // Reliably and in order, before the tick's Frame: all of a unit's UnitInfo when the player starts
