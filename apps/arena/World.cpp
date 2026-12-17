@@ -21,11 +21,6 @@
 namespace {
 constexpr float CoinRadius = 10.0f;
 
-enum WorldEvents : uint32 {
-  EVENT_GOLD_RUSH_START = 1,
-  EVENT_GOLD_RUSH_END   = 2,
-};
-
 // The client hears the combat core's numbers as they are
 static_assert(
     uint8(CombatEventType::Swing) == uint8(Arena::CombatEventType::Swing) &&
@@ -87,8 +82,7 @@ void World::SetInitialWorldSettings() {
   _coroutines.Spawn(SavePlayersEvery());
   _coroutines.Spawn(KeepDatabaseAlive());
   _coroutines.Spawn(LogUpdateStatsEvery());
-
-  _events.ScheduleEvent(EVENT_GOLD_RUSH_START, _settings.GoldRushInterval);
+  _coroutines.Spawn(GoldRushes());
 }
 
 Rooftree::Task<void> World::SpawnCoins() {
@@ -121,6 +115,23 @@ Rooftree::Task<void> World::LogUpdateStatsEvery() {
   for (;;) {
     co_await _clock.Wait(10s);
     LogUpdateStats();
+  }
+}
+
+Rooftree::Task<void> World::GoldRushes() {
+  for (;;) {
+    co_await _clock.Wait(_settings.GoldRushInterval);
+    _goldRush = true;
+    SendSystemMessage(
+        Rooftree::StringFormat(
+            "Gold rush! New coins are worth {} for {} seconds.", _settings.GoldRushCoinValue,
+            std::chrono::duration_cast<Seconds>(_settings.GoldRushDuration).count()));
+    // SpawnCoins spawns the first rush coin now, instead of after the normal interval
+    _goldRushStarted.Set();
+
+    co_await _clock.Wait(_settings.GoldRushDuration);
+    _goldRush = false;
+    SendSystemMessage("The gold rush is over.");
   }
 }
 
@@ -161,7 +172,6 @@ void World::Update(uint32 diff) {
   UpdatePlayers(diff);
   UpdateVisibility();
   UpdateCombat(diff);
-  UpdateEvents(diff);
   _clock.Update(Milliseconds(diff));
   SendFrames();
 
@@ -400,31 +410,6 @@ void World::Respawn(uint32 accountId) {
   player->Relocate(
       frand(Player::Radius, _settings.Width - Player::Radius),
       frand(Player::Radius, _settings.Height - Player::Radius));
-}
-
-void World::UpdateEvents(uint32 diff) {
-  _events.Update(diff);
-  while (uint32 eventId = _events.ExecuteEvent()) {
-    switch (eventId) {
-      case EVENT_GOLD_RUSH_START:
-        _goldRush = true;
-        SendSystemMessage(
-            Rooftree::StringFormat(
-                "Gold rush! New coins are worth {} for {} seconds.", _settings.GoldRushCoinValue,
-                std::chrono::duration_cast<Seconds>(_settings.GoldRushDuration).count()));
-        // SpawnCoins spawns the first rush coin now, instead of after the normal interval
-        _goldRushStarted.Set();
-        _events.ScheduleEvent(EVENT_GOLD_RUSH_END, _settings.GoldRushDuration);
-        break;
-      case EVENT_GOLD_RUSH_END:
-        _goldRush = false;
-        SendSystemMessage("The gold rush is over.");
-        _events.ScheduleEvent(EVENT_GOLD_RUSH_START, _settings.GoldRushInterval);
-        break;
-      default:
-        break;
-    }
-  }
 }
 
 void World::SpawnCoin() {

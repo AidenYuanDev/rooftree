@@ -11,8 +11,8 @@
  *      else runs, so cached settings need no lock)
  *   2. add the sessions the network threads logged in, update every session (run its messages)
  *   3. move the players, collect coins, work out who sees whom (combat/Visibility.h), run the
- *      combat (casts, auras) and send what happened in it, run the EventMap and the GameClock (the
- *      world's coroutines that wait for game time go on: coin spawns, saves, respawns)
+ *      combat (casts, auras) and send what happened in it, advance the GameClock (the world's
+ *      coroutines that wait for game time go on: coin spawns, gold rushes, saves, respawns)
  *   4. send every client its Frame: where what it sees
  *      is now (and before it, Units: what else changed)
  *
@@ -38,7 +38,6 @@
 #include "CoroutineScope.h"
 #include "Define.h"
 #include "Duration.h"
-#include "EventMap.h"
 #include "GameClock.h"
 #include "LockedQueue.h"
 #include "Signal.h"
@@ -131,7 +130,6 @@ class World {
   void UpdateCombat(uint32 diff);
   void OnDeath(uint32 victimId, uint32 killerId);
   void Respawn(uint32 accountId);
-  void UpdateEvents(uint32 diff);
   void SpawnCoin();
   void SavePlayers();
 
@@ -141,6 +139,8 @@ class World {
   Rooftree::Task<void> SavePlayersEvery();
   Rooftree::Task<void> KeepDatabaseAlive();
   Rooftree::Task<void> LogUpdateStatsEvery();
+  // Every GoldRushInterval, for GoldRushDuration
+  Rooftree::Task<void> GoldRushes();
   Rooftree::Task<void> RespawnLater(uint32 accountId);
   static void OnCoroutineError(std::exception_ptr error);
   // Each client its Units, if any, and its Frame
@@ -189,7 +189,6 @@ class World {
     uint64 UnitsBytes = 0;  // Units messages'
   } _updateStats;
 
-  EventMap _events;  // gold rush start/end
   Rooftree::GameClock _clock;
   Rooftree::Signal<> _goldRushStarted;  // the first rush coin comes at once, not after the interval
   // Last: destroyed first, while the clock and the signal its coroutines wait for are still there
