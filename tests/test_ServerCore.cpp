@@ -7,7 +7,6 @@
 
 #include "Appender.h"
 #include "Config.h"
-#include "FixedTicker.h"
 #include "HttpClient.h"
 #include "Log.h"
 #include "LogMessage.h"
@@ -1252,33 +1251,6 @@ TEST_CASE("What throws goes alone: a message, a session's work", "[server]") {
   }
   CHECK_FALSE(done);
   CHECK_FALSE(mgr.FindSession("a"));
-}
-
-TEST_CASE("FixedTicker ticks at its interval, catching up a few at most", "[server]") {
-  FixedTicker ticker;
-  std::vector<uint32> ticks;
-  auto tick = [&ticks](uint32 interval) { ticks.push_back(interval); };
-
-  // Off until it has an interval
-  ticker.Update(1000, tick);
-  CHECK(ticks.empty());
-
-  ticker.SetInterval(50ms);
-  for (int i = 0; i < 5; ++i)
-    ticker.Update(20, tick);
-  // At 60 and 100 ms
-  CHECK(ticks == std::vector<uint32>{50, 50});
-
-  // A long update: 3 ticks, the other 7 dropped, not run later
-  ticks.clear();
-  ticker.Update(500, tick);
-  CHECK(ticks.size() == 3);
-  FixedTickerStats stats = ticker.TakeStats();
-  CHECK(stats.Ticks == 5);
-  CHECK(stats.Dropped == 7);
-  ticks.clear();
-  ticker.Update(20, tick);
-  CHECK(ticks.empty());
 }
 
 TEST_CASE("UpdateLoop updates with the real diff until stopped", "[server]") {

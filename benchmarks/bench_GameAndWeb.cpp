@@ -16,8 +16,10 @@
  * class of its own, served first (docs/29-server-core.md, 3.1.1 and 3.1.2).
  */
 
-#include "FixedTicker.h"
+#include "CoroutineScope.h"
+#include "GameClock.h"
 #include "SessionMgr.h"
+#include "Ticker.h"
 #include "UpdateLoop.h"
 #include "rooftree_benchmark.h"
 
@@ -246,8 +248,9 @@ PhaseResult RunPhase(Mode const& mode, Flood flood) {
 
     UpdateLoop loop(mode.SeparateTick ? 2ms : 50ms);
     loop.SetStatsInterval(0ms);
-    FixedTicker ticker;
-    ticker.SetInterval(50ms);
+    Rooftree::GameClock clock;
+    Rooftree::Ticker ticker(clock, 50ms);
+    Rooftree::CoroutineScope ticks(nullptr);
     TimePoint lastTick;
     auto worldTick = [&](uint32) {
       TimePoint now = TimePoint::clock::now();
@@ -258,6 +261,14 @@ PhaseResult RunPhase(Mode const& mode, Flood flood) {
       lastTick = now;
       Spin(WorldWork);
     };
+    if (mode.SeparateTick) {
+      ticks.Spawn([](Rooftree::Ticker& ticker, auto& worldTick) -> Rooftree::Task<void> {
+        for (;;) {
+          co_await ticker.Next();
+          worldTick(uint32(ticker.GetInterval().count()));
+        }
+      }(ticker, worldTick));
+    }
 
     std::thread stopper([&] {
       std::this_thread::sleep_for(PhaseTime);
@@ -267,7 +278,7 @@ PhaseResult RunPhase(Mode const& mode, Flood flood) {
       TimePoint start = TimePoint::clock::now();
       mgr.Update(diff);
       if (mode.SeparateTick) {
-        ticker.Update(diff, worldTick);
+        clock.Update(Milliseconds(diff));
       } else {
         worldTick(diff);
       }

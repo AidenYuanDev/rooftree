@@ -61,6 +61,8 @@ void World::LoadConfigSettings(Config const& config) {
   settings.ChatInterval = GetDuration(config, "Arena.Chat.Interval", settings.ChatInterval);
   settings.RespawnTime = GetDuration(config, "Arena.Combat.RespawnTime", settings.RespawnTime);
   settings.LingerTime = GetDuration(config, "Arena.LingerTime", settings.LingerTime);
+  settings.TickInterval = GetDuration(config, "Arena.TickInterval", settings.TickInterval);
+  settings.TickMaxCatchUp = config.Get<uint32>("Arena.TickMaxCatchUp", settings.TickMaxCatchUp);
   settings.Motd = config.Get<std::string>("Arena.Motd", settings.Motd);
 
   // The field can't shrink under the players while they are on it
@@ -72,9 +74,18 @@ void World::LoadConfigSettings(Config const& config) {
     settings.Width = _settings.Width;
     settings.Height = _settings.Height;
   }
+  // Nor the clients' tick under them
+  if (!_sessions.empty() && settings.TickInterval != _settings.TickInterval) {
+    RT_LOG_WARN(
+        "arena.world", "Arena.TickInterval can't change while players are online, keeping {} ms",
+        _settings.TickInterval.count());
+    settings.TickInterval = _settings.TickInterval;
+  }
 
   _settings = std::move(settings);
   _combat.SetField(_settings.Width, _settings.Height);
+  _frames.SetInterval(_settings.TickInterval);
+  _frames.SetMaxCatchUp(_settings.TickMaxCatchUp);
 }
 
 void World::SetInitialWorldSettings() {
@@ -83,6 +94,21 @@ void World::SetInitialWorldSettings() {
   _coroutines.Spawn(KeepDatabaseAlive());
   _coroutines.Spawn(LogUpdateStatsEvery());
   _coroutines.Spawn(GoldRushes());
+  _coroutines.Spawn(RunFrames());
+}
+
+Rooftree::Task<void> World::RunFrames() {
+  for (;;) {
+    co_await _frames.Next();
+    // One that throws is logged, the next one runs: the world stays up
+    try {
+      Frame(uint32(_frames.GetInterval().count()));
+    } catch (...) {
+      RT_LOG_ERROR(
+          "arena.world", "A frame threw: {}",
+          Rooftree::Server::DescribeException(std::current_exception()));
+    }
+  }
 }
 
 Rooftree::Task<void> World::SpawnCoins() {
@@ -152,8 +178,6 @@ void World::AddSession(std::shared_ptr<ArenaSession> session) {
 }
 
 void World::Update(uint32 diff) {
-  auto start = std::chrono::steady_clock::now();
-
   // A quiet point: no session or player is being updated, so the settings change all at once
   if (_reloadRequested.exchange(false)) {
     if (Rooftree::Result<> reloaded = sConfigMgr->Reload()) {
@@ -166,13 +190,18 @@ void World::Update(uint32 diff) {
     }
   }
 
+  _clock.Update(Milliseconds(diff));
+}
+
+void World::Frame(uint32 diff) {
+  auto start = std::chrono::steady_clock::now();
+
   AddQueuedSessions();
   UpdateSessions(diff);
   UpdateLingering(diff);
   UpdatePlayers(diff);
   UpdateVisibility();
   UpdateCombat(diff);
-  _clock.Update(Milliseconds(diff));
   SendFrames();
 
   auto took = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -184,14 +213,16 @@ void World::Update(uint32 diff) {
 
 void World::LogUpdateStats() {
   UpdateStats stats = std::exchange(_updateStats, {});
+  Rooftree::Ticker::Stats ticks = _frames.TakeStats();
   if (_sessions.empty() || !stats.Updates)
     return;
 
   RT_LOG_INFO(
       "arena.world",
-      "{} players, {} updates in 10 s: {} us on average, {} us at most, {} combat events",
+      "{} players, {} frames in 10 s: {} us on average, {} us at most, {} combat events, {} "
+      "frames dropped (behind)",
       _sessions.size(), stats.Updates, stats.Total.count() / stats.Updates, stats.Max.count(),
-      stats.CombatEvents);
+      stats.CombatEvents, ticks.Dropped);
   if (stats.Frames) {
     RT_LOG_INFO(
         "arena.world",

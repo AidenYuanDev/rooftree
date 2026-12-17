@@ -171,10 +171,24 @@ Arena:
 ###################################################################################################
 # GAME SETTINGS
 #
+#    Arena.MinUpdateDiff
+#        Description: Minimum time between two updates of the world's clock in milliseconds. Each
+#                     one moves the clock by the real time since the last; the frames and every
+#                     timed event go on at their own time on it, so this only has to be finer than
+#                     Arena.TickInterval.
+#        Default:     2
+#
 #    Arena.TickInterval
-#        Description: Minimum time between two world updates in milliseconds, also how often
-#                     clients get the state.
+#        Description: Milliseconds between two frames of the world: the sessions' messages, the
+#                     movement and the combat, and how often clients get the state. Can't change
+#                     while players are online.
 #        Default:     50
+#
+#    Arena.TickMaxCatchUp
+#        Description: Frames one update runs at most when the world is behind; the rest are dropped
+#                     (logged every 10 s), the world runs behind instead of piling them up.
+#                     Reloadable.
+#        Default:     3
 #
 #    Arena.World.Width, Arena.World.Height
 #        Description: Size of the field. Reloadable only while nobody is online.
@@ -224,7 +238,9 @@ Arena:
 #        Description: Shown when a player enters. Reloadable.
 #        Default:     ""
 
+  MinUpdateDiff: 2
   TickInterval: 50
+  TickMaxCatchUp: 3
   World:
     Width: 1000
     Height: 700

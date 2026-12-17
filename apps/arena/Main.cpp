@@ -98,7 +98,8 @@ void StopDB() {
   ArenaDatabase.Close();
 }
 
-// Update as soon as tick passed, with the real time since the last update
+// Moves the world's clock with the real time since the last update, every minUpdateDiff at least:
+// the frames come at the clock's tick, this only has to be finer than it
 void WorldUpdateLoop(uint32 minUpdateDiff) {
   uint32 realPrevTime = getMSTime();
   while (!World::IsStopped()) {
@@ -215,7 +216,7 @@ int main(int argc, char** argv) {
       "arena", "Listening on http://{}:{}/ and ws://{}:{}/arena, Ctrl+C to stop", httpBindIp,
       httpPort, wsBindIp, wsPort);
 
-  WorldUpdateLoop(config->Get<uint32>("Arena.TickInterval", 50));
+  WorldUpdateLoop(config->Get<uint32>("Arena.MinUpdateDiff", 2));
 
   RT_LOG_INFO("arena", "Shutting down");
 

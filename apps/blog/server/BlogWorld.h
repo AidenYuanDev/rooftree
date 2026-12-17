@@ -28,7 +28,6 @@
 #include "Captcha.h"
 #include "Collab.h"
 #include "CoroutineScope.h"
-#include "FixedTicker.h"
 #include "GameClock.h"
 #include "Mailer.h"
 #include "Newsletter.h"
@@ -40,6 +39,7 @@
 #include "SessionMgr.h"
 #include "StaticSite.h"
 #include "Task.h"
+#include "Ticker.h"
 
 #include <atomic>
 #include <exception>
@@ -97,9 +97,9 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
 
   void Update(uint32 diff);
 
-  // Main thread: called every Server.WorldTick (50 ms) with the tick, after the update's messages:
-  // the game's world (FixedTicker). The loop goes on
-  // answering messages every MinUpdateDiff meanwhile
+  // Main thread: called every Server.WorldTick (50 ms) with the tick, inside the update's GameClock
+  // after its messages: the game's world (a Ticker on the clock). The loop goes on answering messages
+  // every MinUpdateDiff meanwhile
   void AddWorldTick(std::function<void(uint32 tick)> tick) {
     _worldTicks.push_back(std::move(tick));
   }
@@ -256,6 +256,8 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   Rooftree::Task<void> CleanupEvery();
   Rooftree::Task<void> FlushStatsEvery();
   Rooftree::Task<void> PublishScheduledPostsEvery();
+  // Every Server.WorldTick, what AddWorldTick added
+  Rooftree::Task<void> RunWorldTicks();
   static void OnCoroutineError(std::exception_ptr error);
 
   void UpdateRebuild();
@@ -323,11 +325,14 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
 
   std::function<void(Config const&)> _onReloaded;
 
-  Rooftree::Server::FixedTicker _worldTicker;
   std::vector<std::function<void(uint32)>> _worldTicks;
+  // Since _worldTickStatsSince
+  std::chrono::microseconds _worldTickTime{};
+  std::chrono::microseconds _worldTickMaxTime{};
   TimePoint _worldTickStatsSince;
 
   Rooftree::GameClock _clock;
+  Rooftree::Ticker _worldTicker{_clock, 50ms};
   // Last: destroyed first, while the clock its coroutines wait for is still there
   Rooftree::CoroutineScope _coroutines{&BlogWorld::OnCoroutineError};
 };

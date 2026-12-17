@@ -6,15 +6,17 @@
  * (main.cpp's update loop) except AddSession, StopNow and RequestReload, which other
  * threads use to hand work to it.
  *
- * Each Update(diff):
- *   1. reload the config if SIGHUP asked for it (nothing
- *      else runs, so cached settings need no lock)
- *   2. add the sessions the network threads logged in, update every session (run its messages)
- *   3. move the players, collect coins, work out who sees whom (combat/Visibility.h), run the
- *      combat (casts, auras) and send what happened in it, advance the GameClock (the world's
- *      coroutines that wait for game time go on: coin spawns, gold rushes, saves, respawns)
- *   4. send every client its Frame: where what it sees
+ * One clock moves the world: Update(diff), every Arena.MinUpdateDiff of real time, reloads the
+ * config if SIGHUP asked for it (nothing else runs, so cached settings need no lock) and moves the
+ * GameClock by diff. Everything else is a coroutine waiting on that clock, resumed in the order of
+ * its time: the coin spawns, gold rushes, saves and respawns, and every Arena.TickInterval a frame
+ * (a Ticker on the clock, at most Arena.TickMaxCatchUp of them in one update):
+ *   1. add the sessions the network threads logged in, update every session (run its messages)
+ *   2. move the players, collect coins, work out who sees whom (combat/Visibility.h), run the
+ *      combat (casts, auras) and send what happened in it
+ *   3. send every client its Frame: where what it sees
  *      is now (and before it, Units: what else changed)
+ * Whatever is due at a frame's time goes before it (it waited longer).
  *
  * A player whose connection went stays in the world for Arena.LingerTime, standing, still to be
  * hit: a login in that time takes it over as it was (hurt, dead, on cooldown), so a relog heals or
@@ -42,6 +44,7 @@
 #include "LockedQueue.h"
 #include "Signal.h"
 #include "Task.h"
+#include "Ticker.h"
 #include "Visibility.h"
 
 #include <atomic>
@@ -73,7 +76,9 @@ struct WorldSettings {
   uint32 MaxChatLength = 200;         // characters
   Milliseconds ChatInterval = 500ms;  // between two lines of one player
   Milliseconds RespawnTime = 5s;
-  Milliseconds LingerTime = 30s;  // a disconnected player stays in the world
+  Milliseconds LingerTime = 30s;     // a disconnected player stays in the world
+  Milliseconds TickInterval = 50ms;  // between two frames
+  uint32 TickMaxCatchUp = 3;         // frames in one update at most, behind
   std::string Motd;
 };
 
@@ -139,6 +144,9 @@ class World {
   Rooftree::Task<void> SavePlayersEvery();
   Rooftree::Task<void> KeepDatabaseAlive();
   Rooftree::Task<void> LogUpdateStatsEvery();
+  // Every TickInterval: Frame
+  Rooftree::Task<void> RunFrames();
+  void Frame(uint32 diff);
   // Every GoldRushInterval, for GoldRushDuration
   Rooftree::Task<void> GoldRushes();
   Rooftree::Task<void> RespawnLater(uint32 accountId);
@@ -190,6 +198,7 @@ class World {
   } _updateStats;
 
   Rooftree::GameClock _clock;
+  Rooftree::Ticker _frames{_clock, 50ms};
   Rooftree::Signal<> _goldRushStarted;  // the first rush coin comes at once, not after the interval
   // Last: destroyed first, while the clock and the signal its coroutines wait for are still there
   Rooftree::CoroutineScope _coroutines{&World::OnCoroutineError};

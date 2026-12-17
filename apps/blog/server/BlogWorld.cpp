@@ -53,6 +53,7 @@ BlogWorld::BlogWorld(std::size_t workerThreads) : SessionMgr(workerThreads) {
   _coroutines.Spawn(CleanupEvery());
   _coroutines.Spawn(FlushStatsEvery());
   _coroutines.Spawn(PublishScheduledPostsEvery());
+  _coroutines.Spawn(RunWorldTicks());
 }
 
 Rooftree::Task<void> BlogWorld::CleanupEvery() {
@@ -75,6 +76,28 @@ Rooftree::Task<void> BlogWorld::PublishScheduledPostsEvery() {
     co_await _clock.Wait(ScheduledPostsInterval);
     if (!_scheduledPublish.valid())
       _scheduledPublish = std::async(std::launch::async, &PublishDuePostsDirect);
+  }
+}
+
+Rooftree::Task<void> BlogWorld::RunWorldTicks() {
+  for (;;) {
+    co_await _worldTicker.Next();
+    uint32 tick = uint32(_worldTicker.GetInterval().count());
+    TimePoint start = TimePoint::clock::now();
+    for (std::function<void(uint32)> const& worldTick : _worldTicks) {
+      // One that throws doesn't stop the others, nor the next tick
+      try {
+        worldTick(tick);
+      } catch (...) {
+        RT_LOG_ERROR(
+            "server.world", "A world tick threw: {}",
+            Rooftree::Server::DescribeException(std::current_exception()));
+      }
+    }
+    auto took =
+        std::chrono::duration_cast<std::chrono::microseconds>(TimePoint::clock::now() - start);
+    _worldTickTime += took;
+    _worldTickMaxTime = std::max(_worldTickMaxTime, took);
   }
 }
 
@@ -153,7 +176,6 @@ void BlogWorld::Update(uint32 diff) {
 
   TimePoint start = TimePoint::clock::now();
   SessionMgr::Update(diff);
-  _clock.Update(Milliseconds(diff));
   _presence.Update(diff);
   _collab.Update(diff);
   UpdateRebuild();
@@ -162,32 +184,24 @@ void BlogWorld::Update(uint32 diff) {
   UpdateCommentCounts();
   UpdateScheduledPosts();
 
-  // The game's world, at its own tick: the messages above go on every update meanwhile
-  if (!_worldTicks.empty()) {
-    _worldTicker.Update(diff, [this](uint32 tick) {
-      for (std::function<void(uint32)> const& worldTick : _worldTicks) {
-        // One that throws doesn't stop the others, nor the next tick
-        try {
-          worldTick(tick);
-        } catch (...) {
-          RT_LOG_ERROR(
-              "server.world", "A world tick threw: {}",
-              Rooftree::Server::DescribeException(std::current_exception()));
-        }
-      }
-    });
+  // What waits for the world's time: the periodic tasks and the game's world at its own tick (the
+  // messages above go on every update meanwhile)
+  _clock.Update(Milliseconds(diff));
 
+  if (!_worldTicks.empty()) {
     TimePoint now = TimePoint::clock::now();
     if (_worldTickStatsSince == TimePoint()) {
       _worldTickStatsSince = now;
     } else if (now - _worldTickStatsSince >= 1min) {
-      Rooftree::Server::FixedTickerStats stats = _worldTicker.TakeStats();
+      Rooftree::Ticker::Stats stats = _worldTicker.TakeStats();
       RT_LOG_INFO(
           "server.world",
           "{} world ticks of {} ms, tick time avg {} us max {} us, {} dropped (behind)",
           stats.Ticks, _worldTicker.GetInterval().count(),
-          stats.Ticks ? stats.TotalTickTime.count() / stats.Ticks : 0, stats.MaxTickTime.count(),
+          stats.Ticks ? _worldTickTime.count() / stats.Ticks : 0, _worldTickMaxTime.count(),
           stats.Dropped);
+      _worldTickTime = {};
+      _worldTickMaxTime = {};
       _worldTickStatsSince = now;
     }
   }
