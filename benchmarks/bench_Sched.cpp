@@ -1,94 +1,22 @@
 /*
- * Per-tick cost of the schedulers a game loop calls every update: EventMap (a creature's AI),
- * TaskScheduler, and GameClock (coroutines waiting for game time).
+ * Per-tick cost of what a game loop runs every update: GameClock (coroutines waiting for game
+ * time), its clock tree (a clock per boss under the world's), Pulse (waiting for the next frame).
  */
 
 #include "CoroutineScope.h"
-#include "EventMap.h"
 #include "GameClock.h"
+#include "Pulse.h"
 #include "Signal.h"
-#include "TaskScheduler.h"
 #include "rooftree_benchmark.h"
 
+#include <memory>
 #include <optional>
 #include <vector>
 
 using namespace std::chrono_literals;
 
-TEST_CASE("EventMap", "[sched]") {
-  for (int events : {10, 100, 1000}) {
-    BENCHMARK(Bench::Name("schedule and execute", events, "events")) {
-      EventMap map;
-      for (int i = 1; i <= events; ++i)
-        map.ScheduleEvent(uint16(i), Milliseconds(i % 50 * 100));
-      map.Update(5000);
-      int executed = 0;
-      while (map.ExecuteEvent())
-        ++executed;
-      return executed;
-    };
-  }
-
-  // A boss script: a handful of repeating abilities,
-  // Update(100) every tick, nothing due on most ticks
-  EventMap boss;
-  for (uint16 id = 1; id <= 8; ++id)
-    boss.ScheduleEvent(id, Milliseconds(id * 1500));
-  BENCHMARK("boss AI tick (8 repeating events, 100 ms)") {
-    boss.Update(100);
-    int executed = 0;
-    while (uint16 id = boss.ExecuteEvent()) {
-      boss.Repeat(Milliseconds(id * 1500));
-      ++executed;
-    }
-    return executed;
-  };
-
-  EventMap groups;
-  BENCHMARK("CancelEventGroup out of 100 events in 4 groups") {
-    for (uint16 id = 1; id <= 100; ++id)
-      groups.ScheduleEvent(id, 10s, id % 4 + 1);
-    groups.CancelEventGroup(2);
-    groups.Reset();
-    return groups.Empty();
-  };
-}
-
-TEST_CASE("TaskScheduler", "[sched]") {
-  for (int tasks : {10, 100, 1000}) {
-    BENCHMARK(Bench::Name("schedule and run once", tasks, "tasks")) {
-      TaskScheduler scheduler;
-      int ran = 0;
-      for (int i = 0; i < tasks; ++i)
-        scheduler.Schedule(Milliseconds(i % 50 * 100), [&ran](TaskContext) { ++ran; });
-      scheduler.Update(5s);
-      return ran;
-    };
-  }
-
-  TaskScheduler repeating;
-  int ticks = 0;
-  for (int i = 1; i <= 8; ++i) {
-    repeating.Schedule(Milliseconds(i * 1500), [&ticks](TaskContext context) {
-      ++ticks;
-      context.Repeat();
-    });
-  }
-  BENCHMARK("tick (8 repeating tasks, 100 ms)") {
-    repeating.Update(100ms);
-    return ticks;
-  };
-
-  TaskScheduler idle;
-  idle.Schedule(24h * 365, [](TaskContext) {});
-  BENCHMARK("tick with nothing due") {
-    idle.Update(100ms);
-    return 0;
-  };
-}
-
 namespace {
-// One ability of a boss script, as a coroutine: the same as the EventMap's boss below
+// One ability of a boss script, as a coroutine
 Rooftree::Task<void> Ability(Rooftree::GameClock& clock, Milliseconds every, int& executed) {
   for (;;) {
     co_await clock.Wait(every);
@@ -101,6 +29,13 @@ Rooftree::Task<void> WaitOnce(Rooftree::GameClock& clock, Milliseconds delay, in
   ++resumed;
 }
 
+Rooftree::Task<void> EveryFrame(Rooftree::Pulse& frame, int& ran) {
+  for (;;) {
+    co_await frame.Wait();
+    ++ran;
+  }
+}
+
 Rooftree::Task<void> Answer(Rooftree::Signal<int>& signal, Rooftree::GameClock& clock, int& got) {
   std::optional<int> value = co_await signal.WaitFor(clock, 30s);
   got += value.value_or(0);
@@ -108,7 +43,7 @@ Rooftree::Task<void> Answer(Rooftree::Signal<int>& signal, Rooftree::GameClock& 
 }  // namespace
 
 TEST_CASE("GameClock", "[sched]") {
-  // The EventMap's boss AI tick, written as 8 coroutines
+  // A boss AI tick: 8 abilities, each a coroutine
   Rooftree::GameClock boss;
   Rooftree::CoroutineScope bossScripts(nullptr);
   int bossExecuted = 0;
@@ -159,4 +94,37 @@ TEST_CASE("GameClock", "[sched]") {
       return got;
     });
   };
+
+  // 100 bosses, each its 8 abilities on its own clock under the world's
+  Rooftree::GameClock world;
+  std::vector<std::unique_ptr<Rooftree::GameClock>> bossClocks;
+  Rooftree::CoroutineScope bossesScripts(nullptr);
+  int bossesExecuted = 0;
+  for (int b = 0; b < 100; ++b) {
+    bossClocks.push_back(std::make_unique<Rooftree::GameClock>(world));
+    for (int id = 1; id <= 8; ++id)
+      bossesScripts.Spawn(Ability(*bossClocks.back(), Milliseconds(id * 1500 + b), bossesExecuted));
+  }
+  BENCHMARK("world tick (100 bosses on their own clocks, 8 loops each, 100 ms)") {
+    world.Update(100ms);
+    return bossesExecuted;
+  };
+  BENCHMARK("stun a boss (Delay 2 s) and tick") {
+    bossClocks[bossesExecuted % 100]->Delay(2s);
+    world.Update(100ms);
+    return bossesExecuted;
+  };
+
+  Rooftree::Pulse frame;
+  Rooftree::CoroutineScope frameScripts(nullptr);
+  int frameRan = 0;
+  for (int i = 0; i < 1000; ++i)
+    frameScripts.Spawn(EveryFrame(frame, frameRan));
+  BENCHMARK("Pulse::Fire, 1000 waiting for the next frame") {
+    frame.Fire();
+    return frameRan;
+  };
+
+  // Before the clocks they wait on
+  bossesScripts.DestroyAll();
 }

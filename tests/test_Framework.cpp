@@ -18,7 +18,6 @@
 #include "Random.h"
 #include "StringFormat.h"
 #include "TOTP.h"
-#include "TaskScheduler.h"
 #include "ThreadPool.h"
 #include "Util.h"
 #include "rooftree_catch2.h"
@@ -679,69 +678,6 @@ TEST_CASE("TOTP matches RFC 6238's SHA1 vectors", "[crypto]") {
   // The same within a 30 second step: 1234567890 starts one
   CHECK(Rooftree::Crypto::TOTP::GenerateToken(key, 1234567919) == 5924);
   CHECK(Rooftree::Crypto::TOTP::GenerateToken(key, 1234567889) != 5924);
-}
-
-TEST_CASE("TaskScheduler repeats from when a task was due and catches up", "[sched]") {
-  TaskScheduler scheduler;
-  std::vector<uint32> runs;
-  scheduler.Schedule(100ms, 1, [&](TaskContext context) {
-    runs.push_back(context.GetRepeatCounter());
-    context.Repeat();
-  });
-
-  // A single long Update catches up: the task repeats from its own time, 100, 200 and 300 ms
-  scheduler.Update(350ms);
-  CHECK(runs == std::vector<uint32>{0, 1, 2});
-  scheduler.Update(50ms);
-  CHECK(runs.size() == 4);
-
-  scheduler.CancelGroup(1);
-  scheduler.Update(1s);
-  CHECK(runs.size() == 4);
-  CHECK(scheduler.Empty());
-}
-
-TEST_CASE(
-    "TaskScheduler runs in order, moves groups, repeats without a delay at the next update",
-    "[sched]") {
-  TaskScheduler scheduler;
-  std::vector<std::string> order;
-  scheduler.Schedule(300ms, [&](TaskContext) { order.push_back("c"); });
-  scheduler.Schedule(100ms, 2, [&](TaskContext) { order.push_back("a"); });
-  scheduler.Schedule(200ms, [&](TaskContext) { order.push_back("b"); });
-  scheduler.Update(1s);
-  CHECK(order == std::vector<std::string>{"a", "b", "c"});
-
-  // RescheduleGroup: due from now, whenever it was due
-  order.clear();
-  scheduler.Schedule(10s, 2, [&](TaskContext) { order.push_back("moved"); });
-  scheduler.Schedule(1s, [&](TaskContext) { order.push_back("other"); });
-  scheduler.RescheduleGroup(2, 0ms);
-  scheduler.Update(1ms);
-  CHECK(order == std::vector<std::string>{"moved"});
-  scheduler.Update(1s);
-  CHECK(order == std::vector<std::string>{"moved", "other"});
-
-  int again = 0;
-  scheduler.Schedule(0ms, [&](TaskContext context) {
-    if (++again < 3)
-      context.Repeat(0ms);
-  });
-  scheduler.Update(1ms);
-  CHECK(again == 1);
-  scheduler.Update(1ms);
-  CHECK(again == 2);
-  scheduler.Update(1ms);
-  scheduler.Update(1ms);
-  CHECK(again == 3);
-
-  // A task may schedule another, counted from its own time
-  order.clear();
-  scheduler.Schedule(100ms, [&](TaskContext) {
-    scheduler.Schedule(100ms, [&](TaskContext) { order.push_back("inner"); });
-  });
-  scheduler.Update(250ms);
-  CHECK(order == std::vector<std::string>{"inner"});
 }
 
 namespace {

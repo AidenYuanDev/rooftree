@@ -17,7 +17,7 @@ rooftree_add_example(websocket_server rooftree-network)
 rooftree_add_example(arena_kcp_client rooftree-network boost-json flatbuffers)
 # The arena's messages, the header a game client generates from the same schema
 rooftree_add_flatbuffers(arena_kcp_client PRIVATE ${CMAKE_SOURCE_DIR}/apps/arena/schema/Arena.fbs)
-rooftree_add_example(scheduler_demo rooftree-common)
+rooftree_add_example(clock_demo     rooftree)
 rooftree_add_example(db_query       rooftree-database)
 
 # The .dist is always refreshed, rooftree.yaml is only created
