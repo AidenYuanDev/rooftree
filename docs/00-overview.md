@@ -51,7 +51,7 @@ graph LR
 
 几条贯穿全局的约定：
 
-- **调度器不自带线程**：`GameClock` 靠主循环调用 `Update(diff)` 推进，协程在 Update 里按时间顺序继续；子时钟和不同频率的 `Ticker` 都挂在这一个时钟上（[09](09-game-clock.md)）。`TaskScheduler`、`EventMap` 是更早的回调写法（[10](10-event-map.md)、[11](11-task-scheduler.md)）。
+- **调度器不自带线程**：`GameClock` 靠主循环调用 `Update(diff)` 推进，协程在 Update 里按时间顺序继续；子时钟和不同频率的 `Ticker` 都挂在这一个时钟上，`ClockPump` 让世界线程睡到下一个到期时间（[09](09-game-clock.md)）。
 - **等异步查询的协程在"轮询它的线程"上继续**：`co_await WhenReady(AsyncQuery(...))` 挂起协程，主线程调用 `FuturePoller::Poll()` 时它才接着往下执行，所以游戏逻辑无需加锁（[12](12-future-poller.md)、[24](24-async-query-and-holder.md)）。
 - **每个 Socket 只属于一个网络线程**：它的读写缓冲区不是线程安全的（[16](16-socket.md)）。
 - **网络层用协程，不是多线程**：一条连接的读循环是一个协程，运行在它所属的网络线程上（[16](16-socket.md)），语义和回调一样，只是写法变成顺序的。主线程上的协程见 [29](29-server-core.md)。
@@ -70,9 +70,7 @@ graph LR
 | 2 字节缓冲 | [05-message-buffer](05-message-buffer.md) | 网络收发用的读写指针缓冲区 | 80 行 |
 | 3 配置与日志 | [07-config](07-config.md) | YAML 配置、不可变快照、结构化读取、重载通知 | 420 行 |
 | | [08-log](08-log.md) | Appender/Logger 日志：配置快照、YAML 结构化配置 | 900 行 |
-| 4 调度器 | [09-game-clock](09-game-clock.md) | 协程等游戏时间、时钟树（暂停/推迟）、Ticker、Signal | 600 行 |
-| | [10-event-map](10-event-map.md) | 事件 ID + 分组 + 阶段 | 170 行 |
-| | [11-task-scheduler](11-task-scheduler.md) | 基于 lambda 的任务调度、补帧 | 200 行 |
+| 4 调度器 | [09-game-clock](09-game-clock.md) | 协程等游戏时间、时钟树（暂停/推迟）、Ticker、Signal、Pulse、ClockPump | 800 行 |
 | | [12-future-poller](12-future-poller.md) | 等异步结果的协程回到主线程；CoroutineScope | 150 行 |
 | 5 并发 | [13-queues](13-queues.md) | `LockedQueue`（含给游戏分包的过滤取出）、`ProducerConsumerQueue`、`MPSCQueue`（推栈、整批取走） | 330 行 |
 | | [14-thread-pool-and-asio](14-thread-pool-and-asio.md) | `ThreadPool`、`IoContext`、`Strand`、`DeadlineTimer` | 130 行 |
@@ -119,8 +117,8 @@ graph LR
 
 1. **Socket 不支持半关闭**：读到 EOF 就立即 `CloseSocket()`，写队列里还没发出去的数据会被丢弃。`printf hi | nc host 7000` 这种"发完就 shutdown(SHUT_WR)"的客户端收不到回显，需要保持连接的客户端（游戏客户端正是如此）。
 2. **写操作不是立即发出的**：`QueuePacket()` 只是入队，由 `NetworkThread` 每 1ms 调用一次 `Socket::Update()` 统一 flush（非 IOCP 平台）。这是为了合并小包。
-3. **TaskScheduler 会补帧**：一次 `Update(350ms)` 会让周期 100ms 的任务执行 3 次，因为 `Repeat()` 是相对于任务自己的到期时间重新调度的（见 `tests/test_Framework.cpp`）。
-4. **调度器都不自带线程**：GameClock / TaskScheduler / EventMap / FuturePoller 都依赖外部主循环调用 `Update(diff)` 或 `Poll()`，这是"逻辑单线程 + IO/DB 多线程"模型的核心。
+3. **GameClock 会补跑**：一次 `Update(350ms)` 会让每 100ms 等一次的循环跑 3 次，每次在它自己的时刻；Ticker 一次 Update 最多补 `MaxCatchUp` 帧（见 `tests/test_GameClock.cpp`）。
+4. **调度器都不自带线程**：GameClock / FuturePoller 都依赖外部主循环调用 `Update(diff)` 或 `Poll()`（arena 用 ClockPump），这是"逻辑单线程 + IO/DB 多线程"模型的核心。
 5. **数据库的预处理语句在 `PrepareStatements()` 时向服务器预编译**，所以表必须已经存在，写错的语句在启动时就会失败。
 6. **`StopNetwork()` 与 acceptor 所在 io_context 的先后顺序**：如果 `Close()` 不等，就必须先停 io_context 再调用 `StopNetwork()`，否则被取消的 `async_accept` 回调会访问已经销毁的 `AsyncAcceptor`；即使按这个顺序，io_context 析构时仍会销毁一个持有已不存在网络线程 socket 的操作（ASan 发现）。Rooftree 的 `AsyncAcceptor::Close()` 会等这个操作完成，两种顺序现在都安全，见 [15 · 设计取舍](15-async-acceptor.md#5-设计取舍)。
 7. **日志重载和多线程写文件是安全的**（[08](08-log.md)）：运行中 `LoadFromConfig()` 时其他线程照常写日志，同步模式下多个线程写同一个文件，行不会交错。每行立即 `fflush`（崩溃不丢日志）；重载时文件 appender 按配置重新打开（`w` 模式会清空文件）；异步模式下重载前已排队、重载后才执行的消息会被丢弃。

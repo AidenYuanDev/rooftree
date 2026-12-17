@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `echo_server` | `rooftree-network` | Socket / NetworkThread / SocketMgr / 连接的开始（`Start()`） | 用一个保持连接的客户端，见 [00 · 容易踩的坑](00-overview.md#6-容易踩的坑) 第 1 条 |
 | `http_server` | `rooftree-network` | HttpService + 路由 + Session | `curl -i localhost:8080/hello`，`curl -d ping localhost:8080/echo` |
-| `scheduler_demo` | `rooftree-common` | TaskScheduler / EventMap 在固定 tick 主循环里的用法 | 直接运行 |
+| `clock_demo` | `rooftree` | GameClock 上的协程：世界帧、Boss 子时钟和眩晕，ClockPump 驱动 | 直接运行 |
 | `websocket_server` | `rooftree-network` | WebSocket::BaseSocket：握手、`OnHandshake` 拒绝连接、消息回显 | 浏览器打开 `build/bin/websocket.html` |
 | `arena_kcp_client` | `rooftree-network`、flatbuffers | Kcp::Client：arena 的原生客户端，登录、KCP 握手、可靠和不可靠消息，FlatBuffers 包 | arena 运行时 `build/bin/arena_kcp_client <用户名> <密码>` |
 | `db_query` | `rooftree-database` | 定义自己的 DatabaseConnection、同步查询、事务、异步查询 + 回调回到主线程 | 先在 `rooftree.yaml` 的 `Database.Demo` 里填 `Host`、`User`、`Password`、`Name`，每项都可以用环境变量覆盖，例如 `ROOFTREE_DATABASE_DEMO_PASSWORD` |
@@ -27,7 +27,8 @@
 | 游戏连接 | `ArenaSocket` | WebSocket::BaseSocket；在网络线程上读取 JSON 或包，排进 Session 的 MPSCQueue |
 | 原生客户端的连接 | `ArenaKcp` | Kcp::Server：同一个 ticket 加登录返回的密钥，同样的包，每帧的 `Frame` 不可靠发送（[33](33-kcp.md)） |
 | 会话 | `ArenaSession` | 消息类型 → 处理函数 + 允许的状态（相当于 opcode 表）；异步加载角色；空闲超时；防刷屏 |
-| 世界 | `World` | 一个 GameClock 推进一切：世界帧是时钟上的 `Ticker`（`Arena.TickInterval`），刷金币、淘金热、存档、数据库保活、复活都是等时钟的协程；SIGHUP 时在帧间重载配置 |
+| 世界 | `World` | 一个 GameClock 推进一切：世界帧是时钟上的 `Ticker`（`Arena.TickInterval`），刷金币、淘金热、存档、数据库保活、复活都是等时钟的协程；`ClockPump` 在有东西到期时才 Update，其余时间睡；SIGHUP 时在帧间重载配置 |
+| Boss | `Boss` | 场地中央一个服务器控制的单位（`Arena.Boss.*`）：每帧追最近的玩家、普攻，技能在自己的子时钟上循环，被眩晕时子时钟停住；杀死它的人得 `Reward` 金币，`RespawnTime` 后复活。`UnitInfo.boss` 告诉客户端它不是玩家 |
 | 数据库 | `ArenaDatabase`、`sql/arena.sql` | DatabaseWorkerPool、预处理语句、事务；启动时执行建表脚本 |
 | 战斗 | `combat/`（库 `arena-combat`） | 不依赖网络和数据库：Unit（血、蓝、施法、冷却和公共冷却、Buff）、CombatMap（按 id 找单位，收集本帧的战斗事件）、SpellStore（技能表）。规则全在服务端，见下文 |
 
