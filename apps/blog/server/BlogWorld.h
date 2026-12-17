@@ -11,7 +11,8 @@
  *    login failures per login name, mails per address
  *  - the tags, few and read by every post list
  *  - the search index (SearchIndex.h) and the posts' comment counts its results show
- *  - periodic cleanup of expired rows and of the limiters
+ *  - periodic cleanup of expired rows and of the limiters, the stats flush and the scheduled posts:
+ *    coroutines waiting on the world's GameClock
  *  - the status page's samples (ServerStatus.h)
  *
  * The HTTP sessions themselves are per client address (see WorldHttpService.h), a BlogSession runs
@@ -26,7 +27,9 @@
 #include "BlogTypes.h"
 #include "Captcha.h"
 #include "Collab.h"
+#include "CoroutineScope.h"
 #include "FixedTicker.h"
+#include "GameClock.h"
 #include "Mailer.h"
 #include "Newsletter.h"
 #include "Presence.h"
@@ -36,9 +39,10 @@
 #include "ServerStatus.h"
 #include "SessionMgr.h"
 #include "StaticSite.h"
-#include "TaskScheduler.h"
+#include "Task.h"
 
 #include <atomic>
+#include <exception>
 #include <functional>
 #include <future>
 #include <map>
@@ -247,6 +251,13 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
  private:
   void Reload();
   void Cleanup();
+
+  // The world's coroutines, in _coroutines, each waiting for update time on _clock
+  Rooftree::Task<void> CleanupEvery();
+  Rooftree::Task<void> FlushStatsEvery();
+  Rooftree::Task<void> PublishScheduledPostsEvery();
+  static void OnCoroutineError(std::exception_ptr error);
+
   void UpdateRebuild();
   void StartRebuild();
   void UpdateSearch();
@@ -308,7 +319,6 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   Analytics _analytics;
   Newsletter _newsletter;
 
-  TaskScheduler _scheduler;
   ReadCache _readCache;
 
   std::function<void(Config const&)> _onReloaded;
@@ -316,6 +326,10 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   Rooftree::Server::FixedTicker _worldTicker;
   std::vector<std::function<void(uint32)>> _worldTicks;
   TimePoint _worldTickStatsSince;
+
+  Rooftree::GameClock _clock;
+  // Last: destroyed first, while the clock its coroutines wait for is still there
+  Rooftree::CoroutineScope _coroutines{&BlogWorld::OnCoroutineError};
 };
 
 // Visible comments per post, with a blocking query: startup, or the counts' own thread

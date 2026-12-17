@@ -13,6 +13,7 @@
 #include "PreparedStatement.h"
 #include "QueryResult.h"
 #include "SecurityUtils.h"
+#include "ServerSession.h"
 #include "StringFormat.h"
 
 namespace Blog {
@@ -49,19 +50,37 @@ constexpr Seconds ScheduledPostsInterval = 30s;
 }  // namespace
 
 BlogWorld::BlogWorld(std::size_t workerThreads) : SessionMgr(workerThreads) {
-  _scheduler.Schedule(10min, [this](TaskContext context) {
+  _coroutines.Spawn(CleanupEvery());
+  _coroutines.Spawn(FlushStatsEvery());
+  _coroutines.Spawn(PublishScheduledPostsEvery());
+}
+
+Rooftree::Task<void> BlogWorld::CleanupEvery() {
+  for (;;) {
+    co_await _clock.Wait(10min);
     Cleanup();
-    context.Repeat();
-  });
-  _scheduler.Schedule(StatsFlushInterval, [this](TaskContext context) {
+  }
+}
+
+Rooftree::Task<void> BlogWorld::FlushStatsEvery() {
+  for (;;) {
+    co_await _clock.Wait(StatsFlushInterval);
     _analytics.Flush();
-    context.Repeat();
-  });
-  _scheduler.Schedule(ScheduledPostsInterval, [this](TaskContext context) {
+  }
+}
+
+// UpdateScheduledPosts takes what the thread published
+Rooftree::Task<void> BlogWorld::PublishScheduledPostsEvery() {
+  for (;;) {
+    co_await _clock.Wait(ScheduledPostsInterval);
     if (!_scheduledPublish.valid())
       _scheduledPublish = std::async(std::launch::async, &PublishDuePostsDirect);
-    context.Repeat();
-  });
+  }
+}
+
+// The coroutine that threw is over (a loop of them: that task stops), the server goes on
+void BlogWorld::OnCoroutineError(std::exception_ptr error) {
+  RT_LOG_ERROR("blog", "A world coroutine threw: {}", Rooftree::Server::DescribeException(error));
 }
 
 BlogWorld::~BlogWorld() {
@@ -134,7 +153,7 @@ void BlogWorld::Update(uint32 diff) {
 
   TimePoint start = TimePoint::clock::now();
   SessionMgr::Update(diff);
-  _scheduler.Update(Milliseconds(diff));
+  _clock.Update(Milliseconds(diff));
   _presence.Update(diff);
   _collab.Update(diff);
   UpdateRebuild();
