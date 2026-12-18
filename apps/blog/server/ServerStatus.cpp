@@ -90,11 +90,93 @@ uint32 ReadDiskFreePercent(std::string const& directory) {
 double Round1(double value) {
   return std::round(value * 10) / 10;
 }
+
+// Whether no other interface carries name's traffic too: not the loopback, nor bridges (docker0,
+// br0: their ports' traffic) and container veths, nor tunnels (tun, WireGuard, Tailscale: type
+// "none", whose traffic goes out again on a real interface, wrapped)
+bool IsCountedInterface(std::string const& name) {
+  if (name.starts_with("veth"))
+    return false;
+  std::error_code error;
+  std::filesystem::path sys = std::filesystem::path("/sys/class/net") / name;
+  if (std::filesystem::exists(sys / "bridge", error))
+    return false;
+  std::ifstream typeFile(sys / "type");
+  int type = 0;
+  // ARPHRD_LOOPBACK, ARPHRD_NONE
+  return !(typeFile >> type) || (type != 772 && type != 65534);
+}
+
+// The host's network traffic so far, received and sent bytes, of /proc/net/dev: of the
+// interfaces IsCountedInterface counts
+std::pair<uint64, uint64> ReadNetBytes() {
+  std::ifstream dev("/proc/net/dev");
+  std::string line;
+  uint64 received = 0;
+  uint64 sent = 0;
+  // Two lines of headings, then "  eth0: rx_bytes rx_packets ... (8 numbers) tx_bytes ..."
+  for (int i = 0; i < 2 && std::getline(dev, line); ++i) {
+  }
+  while (std::getline(dev, line)) {
+    std::size_t colon = line.find(':');
+    if (colon == std::string::npos)
+      continue;
+    std::string name = line.substr(0, colon);
+    name.erase(0, name.find_first_not_of(' '));
+    if (name == "lo" || !IsCountedInterface(name))
+      continue;
+    std::istringstream fields(line.substr(colon + 1));
+    uint64 values[9] = {};
+    for (uint64& value : values)
+      fields >> value;
+    received += values[0];
+    sent += values[8];
+  }
+  return {received, sent};
+}
+
+// The host's disks' reads and writes so far, bytes, of /proc/diskstats: whole disks only (the ones
+// in /sys/block), not their partitions, nor loop, RAM, device-mapper or RAID devices over them
+std::pair<uint64, uint64> ReadDiskBytes() {
+  std::ifstream stats("/proc/diskstats");
+  std::string line;
+  uint64 read = 0;
+  uint64 written = 0;
+  // major minor name reads merged sectors_read ms writes merged sectors_written ...
+  while (std::getline(stats, line)) {
+    std::istringstream fields(line);
+    uint64 major = 0;
+    uint64 minor = 0;
+    std::string name;
+    uint64 values[7] = {};
+    if (!(fields >> major >> minor >> name))
+      continue;
+    for (uint64& value : values)
+      fields >> value;
+    if (name.starts_with("loop") || name.starts_with("ram") || name.starts_with("zram") ||
+        name.starts_with("dm-") || name.starts_with("md") || name.starts_with("sr"))
+      continue;
+    std::error_code error;
+    if (!std::filesystem::exists("/sys/block/" + name, error))
+      continue;
+    // Sectors of 512 bytes, whatever the disk's own
+    read += values[2] * 512;
+    written += values[6] * 512;
+  }
+  return {read, written};
+}
+
+// Per second over seconds, of a counter that only grows (a wrap or a reset: 0)
+uint64 Rate(uint64 now, uint64 before, double seconds) {
+  return now >= before && seconds > 0 ? uint64(double(now - before) / seconds + 0.5) : 0;
+}
 }  // namespace
 
 ServerStatus::ServerStatus() : _start(TimePoint::clock::now()), _minuteStart(_start) {
   _requestsBefore = Rooftree::Server::WorldHttpService::GetRequestCount();
   _cpuTicksBefore = ReadCpuTicks();
+  TakeLive();
+  _live = {};
 }
 
 Seconds ServerStatus::GetUptime() const {
@@ -108,6 +190,9 @@ void ServerStatus::Update(
   ++_updates;
   _updateTotal += updateTime;
   _updateMax = std::max(_updateMax, updateTime);
+  ++_liveUpdates;
+  _liveUpdateTotal += updateTime;
+  _liveUpdateMax = std::max(_liveUpdateMax, updateTime);
   _readersPeak = std::max(_readersPeak, uint32(presence.GetReaderCount()));
 
   _sinceSample += Milliseconds(diff);
@@ -158,6 +243,59 @@ StatusSample ServerStatus::Probe(Presence const& presence) const {
   return sample;
 }
 
+void ServerStatus::TakeLive() {
+  TimePoint now = TimePoint::clock::now();
+  auto [netReceived, netSent] = ReadNetBytes();
+  auto [diskRead, diskWritten] = ReadDiskBytes();
+  Counters counters = {
+      .Requests = Rooftree::Server::WorldHttpService::GetRequestCount(),
+      .CpuTicks = ReadCpuTicks(),
+      .NetReceived = netReceived,
+      .NetSent = netSent,
+      .DiskRead = diskRead,
+      .DiskWritten = diskWritten};
+
+  double seconds = std::chrono::duration<double>(now - _liveStart).count();
+  if (_liveStart != TimePoint() && seconds > 0) {
+    double cores = double(std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN)));
+    _live = {
+        .Taken = now,
+        .Requests = uint32(Rate(counters.Requests, _liveBefore.Requests, seconds / 60)),
+        .CpuPercent = counters.CpuTicks >= _liveBefore.CpuTicks
+                          ? Round1(
+                                double(counters.CpuTicks - _liveBefore.CpuTicks) /
+                                double(sysconf(_SC_CLK_TCK)) / seconds / cores * 100)
+                          : 0,
+        .UpdateAvgUs = _liveUpdates ? uint32(_liveUpdateTotal.count() / _liveUpdates) : 0,
+        .UpdateMaxUs = uint32(_liveUpdateMax.count()),
+        .NetReceivedBps = Rate(counters.NetReceived, _liveBefore.NetReceived, seconds),
+        .NetSentBps = Rate(counters.NetSent, _liveBefore.NetSent, seconds),
+        .DiskReadBps = Rate(counters.DiskRead, _liveBefore.DiskRead, seconds),
+        .DiskWrittenBps = Rate(counters.DiskWritten, _liveBefore.DiskWritten, seconds)};
+  }
+  _liveStart = now;
+  _liveBefore = counters;
+  _liveUpdates = 0;
+  _liveUpdateTotal = {};
+  _liveUpdateMax = {};
+}
+
+bool ServerStatus::IsLiveRecent() const {
+  // A few windows at most; the pushes stopped long ago otherwise
+  return _live.Taken != TimePoint() && TimePoint::clock::now() - _live.Taken < 10s;
+}
+
+StatusSample ServerStatus::ProbeLive(Presence const& presence) const {
+  StatusSample sample = Probe(presence);
+  if (IsLiveRecent()) {
+    sample.Requests = _live.Requests;
+    sample.CpuPercent = _live.CpuPercent;
+    sample.UpdateAvgUs = _live.UpdateAvgUs;
+    sample.UpdateMaxUs = _live.UpdateMaxUs;
+  }
+  return sample;
+}
+
 void ServerStatus::TakeSample(Presence const& presence) {
   StatusSample sample = Probe(presence);
   sample.Readers = std::max(sample.Readers, _readersPeak);
@@ -175,7 +313,8 @@ void ServerStatus::TakeSample(Presence const& presence) {
 }
 
 boost::json::object ServerStatus::ToJson(int64 since, Presence const& presence) const {
-  StatusSample now = Probe(presence);
+  StatusSample now = ProbeLive(presence);
+  StatusLive live = IsLiveRecent() ? _live : StatusLive();
   boost::json::object current = {
       {"at", now.At},
       {"uptime", GetUptime().count()},
@@ -192,6 +331,10 @@ boost::json::object ServerStatus::ToJson(int64 since, Presence const& presence) 
       {"cores", std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN))},
       {"chatMessagesTotal", _chatMessagesTotal},
       {"chatChannelsCount", _chatChannelsCount},
+      {"netReceivedBps", live.NetReceivedBps},
+      {"netSentBps", live.NetSentBps},
+      {"diskReadBps", live.DiskReadBps},
+      {"diskWrittenBps", live.DiskWrittenBps},
   };
 
   // By column: a day of samples is one array per number, not 1440 objects with their keys
@@ -237,7 +380,8 @@ flatbuffers::Offset<Blog::Admin::Status> ServerStatus::BuildTable(
     flatbuffers::FlatBufferBuilder& builder,
     int64 since,
     Presence const& presence) const {
-  StatusSample now = Probe(presence);
+  StatusSample now = ProbeLive(presence);
+  StatusLive live = IsLiveRecent() ? _live : StatusLive();
   auto current = Admin::CreateStatusNow(
       builder,
       now.At,
@@ -254,7 +398,11 @@ flatbuffers::Offset<Blog::Admin::Status> ServerStatus::BuildTable(
       now.DiskFreePercent,
       uint32(std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN))),
       _chatMessagesTotal,
-      _chatChannelsCount);
+      _chatChannelsCount,
+      live.NetReceivedBps,
+      live.NetSentBps,
+      live.DiskReadBps,
+      live.DiskWrittenBps);
 
   std::vector<int64> at;
   std::vector<uint32> readers, pages, requests, updateAvg, updateMax, memory, hostMemory, diskFree;

@@ -389,6 +389,11 @@ export const ServerStatus = z.object({
     cores: z.number(),
     chatMessagesTotal: z.number().default(0),
     chatChannelsCount: z.number().default(0),
+    // The host's, bytes a second over the last few seconds
+    netReceivedBps: z.number().default(0),
+    netSentBps: z.number().default(0),
+    diskReadBps: z.number().default(0),
+    diskWrittenBps: z.number().default(0),
   }),
   interval: z.number(),
   series: measures(z.array(z.number())).extend({ at: z.array(z.number()) }),

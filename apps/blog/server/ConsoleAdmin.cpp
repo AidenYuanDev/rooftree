@@ -1731,7 +1731,8 @@ bool HandleStatus(CommandHandler& handler, std::string_view /*args*/) {
         handler.PSendSysMessage(
             "Up {}d {}h {}m, {} readers on {} pages, {} requests a minute\n"
             "Update {} us on average, {} us at most; {} MiB, CPU {}% of {} cores, load {}, "
-            "host memory {}%, disk {}% free",
+            "host memory {}%, disk {}% free\n"
+            "Network {} B/s in, {} B/s out; disks {} B/s read, {} B/s written",
             uptime / 86400,
             uptime / 3600 % 24,
             uptime / 60 % 60,
@@ -1745,7 +1746,11 @@ bool HandleStatus(CommandHandler& handler, std::string_view /*args*/) {
             Str(now, "cores"),
             Str(now, "load"),
             Str(now, "hostMemoryPercent"),
-            Str(now, "diskFreePercent"));
+            Str(now, "diskFreePercent"),
+            Str(now, "netReceivedBps"),
+            Str(now, "netSentBps"),
+            Str(now, "diskReadBps"),
+            Str(now, "diskWrittenBps"));
       });
   return true;
 }

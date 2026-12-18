@@ -1,5 +1,5 @@
 import type { ServerStatus } from './schemas'
-import { formatUptime, mergeStatus, runs, statusWindow } from './status'
+import { formatRate, formatUptime, mergeStatus, runs, statusWindow } from './status'
 
 function status(uptime: number, at: number[]): ServerStatus {
   const column = at.map(() => 1)
@@ -17,7 +17,18 @@ function status(uptime: number, at: number[]): ServerStatus {
   }
   const series = Object.fromEntries(Object.keys(now).map((key) => [key, column])) as Omit<ServerStatus['series'], 'at'>
   return {
-    now: { ...now, at: at.at(-1) ?? 0, uptime, cores: 2, chatMessagesTotal: 0, chatChannelsCount: 0 },
+    now: {
+      ...now,
+      at: at.at(-1) ?? 0,
+      uptime,
+      cores: 2,
+      chatMessagesTotal: 0,
+      chatChannelsCount: 0,
+      netReceivedBps: 0,
+      netSentBps: 0,
+      diskReadBps: 0,
+      diskWrittenBps: 0,
+    },
     interval: 60,
     series: { ...series, at },
   }
@@ -60,6 +71,11 @@ test('uptime in its two biggest units', () => {
   expect(formatUptime(3 * 86400 + 4 * 3600 + 5 * 60, 'zh')).toBe('3 天 4 小时')
   expect(formatUptime(2 * 3600 + 5 * 60 + 9, 'en')).toBe('2 h 5 min')
   expect(formatUptime(86400 + 30, 'en')).toBe('1 d')
+  // Three for the page: the seconds tick on, a 0 in the middle stays
+  expect(formatUptime(5 * 3600 + 28 * 60 + 12, 'en', 3)).toBe('5 h 28 min 12 s')
+  expect(formatUptime(2 * 3600 + 9, 'en', 3)).toBe('2 h 0 min 9 s')
+  expect(formatUptime(86400, 'zh', 3)).toBe('1 天')
+  expect(formatUptime(42, 'en', 3)).toBe('42 s')
 })
 
 test('a gap breaks the line', () => {
@@ -68,4 +84,12 @@ test('a gap breaks the line', () => {
     [0, 3],
     [3, 5],
   ])
+})
+
+test('a rate in bytes a second', () => {
+  expect(formatRate(0)).toBe('0 B/s')
+  expect(formatRate(512)).toBe('512 B/s')
+  expect(formatRate(1536)).toBe('1.5 KiB/s')
+  expect(formatRate(12 * 1024 * 1024)).toBe('12 MiB/s')
+  expect(formatRate(-5)).toBe('0 B/s')
 })

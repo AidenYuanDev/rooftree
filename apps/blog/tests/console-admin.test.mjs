@@ -172,6 +172,7 @@ describe('accounts and numbers', () => {
     assert.match(server.console('online'), /\d+ pages open, \d+ accounts logged in/)
     assert.match(server.console('stats 3'), /\d+ views, \d+ visitors a day added up:\n.*\n.*\n .*\(today\) +\d+ views/)
     assert.match(server.console('status'), /Up \d+d \d+h \d+m, .* requests a minute\nUpdate .* CPU \d+\.\d% of \d+ cores, load \d+\.\d,/)
+    assert.match(server.console('status'), /\nNetwork \d+ B\/s in, \d+ B\/s out; disks \d+ B\/s read, \d+ B\/s written\n?$/)
   })
 
   test('help lists them', () => {

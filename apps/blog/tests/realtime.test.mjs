@@ -245,6 +245,14 @@ describe('status', () => {
     const later = await author.next((m) => m.type === 'status' && m !== first && m.series.at.length > 0)
     assert.ok(later.series.at.every((at) => at > newest))
 
+    // Now is over the last push's window, not the minute: a burst of requests shows in the next one,
+    // and the host's network and disk traffic come with it
+    const before = author.received.length
+    await Promise.all(Array.from({ length: 30 }, () => new Client().get('/api/site?lang=en')))
+    const busy = await author.next((m) => m.type === 'status' && author.received.indexOf(m) >= before && m.now.requests >= 60)
+    for (const key of ['netReceivedBps', 'netSentBps', 'diskReadBps', 'diskWrittenBps'])
+      assert.ok(Number.isInteger(busy.now[key]) && busy.now[key] >= 0, key)
+
     // Not to a reader who isn't the admin, nor to nobody
     await new Promise((resolve) => setTimeout(resolve, 1500))
     assert.ok(!someone.received.some((m) => m.type === 'status'))

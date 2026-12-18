@@ -639,6 +639,11 @@ table StatusNow {
   cores:uint;
   chatMessagesTotal:ulong;
   chatChannelsCount:uint;
+  // Over the last few seconds (the live window), the host's: bytes a second
+  netReceivedBps:ulong;
+  netSentBps:ulong;
+  diskReadBps:ulong;
+  diskWrittenBps:ulong;
 }
 
 // By column, a day of samples

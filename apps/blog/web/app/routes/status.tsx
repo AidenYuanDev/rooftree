@@ -7,9 +7,9 @@ import { Skeleton } from '~/components/ui/skeleton'
 import { useLang } from '~/lib/lang'
 import { privateMeta } from '~/lib/page'
 import { useServerStatus } from '~/lib/queries'
-import { useWatch } from '~/stores/live'
 import type { ServerStatus, StatusMeasure } from '~/lib/schemas'
-import { formatTime, formatUptime } from '~/lib/status'
+import { formatRate, formatTime, formatUptime } from '~/lib/status'
+import { useLiveStore, useWatch } from '~/stores/live'
 
 // 看云: how the server under the site is doing, for the admin. The page is a prerendered shell, the
 // numbers come from /api/status once the reader is known (a login link otherwise), then pushed over the
@@ -35,6 +35,8 @@ function Numbers({ status }: { status: ServerStatus }) {
   const { t } = useTranslation()
   const lang = useLang()
   const { now, series, interval } = status
+  // The page's WebSocket is up: the numbers come pushed every few seconds
+  const connected = useLiveStore((state) => state.site !== null)
 
   const charts: { measure: StatusMeasure; title: string; format: (value: number) => string }[] = [
     { measure: 'readers', title: t('status.readers'), format: number },
@@ -48,7 +50,7 @@ function Numbers({ status }: { status: ServerStatus }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label={t('status.uptime')} value={formatUptime(now.uptime, lang)} />
+        <Tile label={t('status.uptime')} value={formatUptime(now.uptime, lang, 3)} />
         <Tile label={t('status.readers')} value={number(now.readers)} detail={t('status.pages', { count: now.pages })} />
         <Tile label={t('status.requests')} value={number(now.requests)} />
         <Tile
@@ -60,6 +62,16 @@ function Numbers({ status }: { status: ServerStatus }) {
         <Tile label={t('status.memory')} value={`${now.memoryMiB} MiB`} detail={t('status.hostMemory', { value: now.hostMemoryPercent })} />
         <Tile label={t('status.load')} value={now.load.toFixed(1)} detail={t('status.cores', { count: now.cores })} />
         <Tile label={t('status.disk')} value={percent(now.diskFreePercent)} />
+        <Tile
+          label={t('status.network')}
+          value={`↓ ${formatRate(now.netReceivedBps)}`}
+          detail={t('status.networkSent', { value: formatRate(now.netSentBps) })}
+        />
+        <Tile
+          label={t('status.diskIo')}
+          value={formatRate(now.diskReadBps)}
+          detail={t('status.diskWritten', { value: formatRate(now.diskWrittenBps) })}
+        />
         <Tile
           label={t('status.chatMessages')}
           value={number(now.chatMessagesTotal ?? 0)}
@@ -77,7 +89,15 @@ function Numbers({ status }: { status: ServerStatus }) {
           ))}
         </div>
       )}
-      <p className="mt-6 text-xs text-muted-foreground">{t('status.updated', { time: formatTime(now.at, lang) })}</p>
+      <p className="mt-6 text-xs text-muted-foreground">
+        <span
+          role="img"
+          aria-label={connected ? t('status.live') : t('status.offline')}
+          title={connected ? t('status.live') : t('status.offline')}
+          className={`mr-1.5 inline-block size-1.5 rounded-full align-middle ${connected ? 'animate-pulse bg-emerald-400' : 'bg-muted-foreground'}`}
+        />
+        {t('status.updated', { time: formatTime(now.at, lang, true) })}
+      </p>
     </>
   )
 }

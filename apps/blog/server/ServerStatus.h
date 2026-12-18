@@ -11,8 +11,14 @@
  * memory, free disk. The numbers come from /proc and the file system, read on the main thread once
  * a minute and per status request (a few small files); elsewhere than Linux those numbers stay 0.
  *
- * For the admin only (/api/status, and the pushes of StatusFeed.h), and even so nothing that says where or what
- * the server is: no addresses, paths, versions or settings.
+ * Now is livelier than a sample: its requests, CPU and update times are over the last live window
+ * (TakeLive, every Blog.Status.PushInterval: two seconds), as a panel like x-ui shows them, not the
+ * minute's average, which hardly moves late in the minute. With them the host's network and disk
+ * traffic over that window, bytes a second (not kept in the samples). Before the first window, or
+ * when it is old, now is the minute's.
+ *
+ * For the admin only (/api/status, and the pushes of StatusFeed.h), and even so nothing that says
+ * where or what the server is: no addresses, paths, versions or settings.
  *
  * Main thread only, like everything in BlogWorld.
  */
@@ -45,6 +51,19 @@ struct StatusSample {
   uint32 DiskFreePercent = 0;    // of the data's file system
 };
 
+// Over the last live window: TakeLive
+struct StatusLive {
+  TimePoint Taken;      // its end; none yet: TimePoint()
+  uint32 Requests = 0;  // a minute, at the window's rate
+  double CpuPercent = 0;
+  uint32 UpdateAvgUs = 0;
+  uint32 UpdateMaxUs = 0;
+  uint64 NetReceivedBps = 0;  // the host's, bytes a second, the loopback and bridges left out
+  uint64 NetSentBps = 0;
+  uint64 DiskReadBps = 0;  // the host's disks, bytes a second
+  uint64 DiskWrittenBps = 0;
+};
+
 class ServerStatus {
  public:
   ServerStatus();
@@ -62,6 +81,9 @@ class ServerStatus {
 
   // Every update, with how long its work took
   void Update(uint32 diff, std::chrono::microseconds updateTime, Presence const& presence);
+  // Ends the live window and starts the next: every Blog.Status.PushInterval
+  void TakeLive();
+  StatusLive const& GetLive() const { return _live; }
 
   // Now, and the samples after since (unix seconds, 0: all); "requests" is per minute either way
   boost::json::object ToJson(int64 since, Presence const& presence) const;
@@ -75,9 +97,12 @@ class ServerStatus {
   std::deque<StatusSample> const& GetSamples() const { return _samples; }
   // Now: what the minute so far makes of it
   StatusSample Probe(Presence const& presence) const;
+  // Now as the page shows it: Probe, with the last live window's rates if it is recent
+  StatusSample ProbeLive(Presence const& presence) const;
 
  private:
   void TakeSample(Presence const& presence);
+  bool IsLiveRecent() const;
 
   std::string _dataDirectory;
   Milliseconds _sampleInterval = 1min;
@@ -95,5 +120,21 @@ class ServerStatus {
   uint32 _readersPeak = 0;
   uint64 _chatMessagesTotal = 0;
   uint32 _chatChannelsCount = 0;
+
+  // The live window being counted, and the last one
+  struct Counters {
+    uint64 Requests = 0;
+    uint64 CpuTicks = 0;
+    uint64 NetReceived = 0;
+    uint64 NetSent = 0;
+    uint64 DiskRead = 0;
+    uint64 DiskWritten = 0;
+  };
+  TimePoint _liveStart;
+  Counters _liveBefore;
+  uint32 _liveUpdates = 0;
+  std::chrono::microseconds _liveUpdateTotal{};
+  std::chrono::microseconds _liveUpdateMax{};
+  StatusLive _live;
 };
 }  // namespace Blog

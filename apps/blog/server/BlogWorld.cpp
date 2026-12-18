@@ -80,10 +80,12 @@ Rooftree::Task<void> BlogWorld::PublishScheduledPostsEvery() {
   }
 }
 
-// To the admin's status pages open now (StatusFeed.h); nothing to do without one
+// The status's live window ends (ServerStatus::TakeLive), and goes to the admin's status pages open
+// now (StatusFeed.h)
 Rooftree::Task<void> BlogWorld::PushStatusEvery() {
   for (;;) {
     co_await _clock.Wait(_settings.StatusPushInterval);
+    _status.TakeLive();
     if (_statusFeed.GetWatcherCount())
       _statusFeed.Push(_status, _presence);
   }

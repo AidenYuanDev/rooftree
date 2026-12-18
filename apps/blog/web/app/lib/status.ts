@@ -24,8 +24,9 @@ export function mergeStatus(before: ServerStatus | undefined, next: ServerStatus
   return { ...next, series }
 }
 
-// "3 天 4 小时", "2 h 5 min", "1 d": the biggest unit, and the one after it unless that is 0
-export function formatUptime(seconds: number, lang: 'zh' | 'en'): string {
+// "3 天 4 小时", "2 h 5 min", "1 d": the biggest unit and the ones after it, parts in all, the 0s at
+// the end left out ("2 h 0 min 9 s" keeps its minutes)
+export function formatUptime(seconds: number, lang: 'zh' | 'en', parts = 2): string {
   const units: [number, string, string][] = [
     [86400, ' 天', ' d'],
     [3600, ' 小时', ' h'],
@@ -38,18 +39,34 @@ export function formatUptime(seconds: number, lang: 'zh' | 'en'): string {
   const index = found === -1 ? units.length - 1 : found
   const name = (unit: [number, string, string]) => (lang === 'zh' ? unit[1] : unit[2])
   const unit = units[index]!
-  const parts = [`${Math.floor(total / unit[0])}${name(unit)}`]
-  const next = units[index + 1]
-  const rest = next ? Math.floor((total % unit[0]) / next[0]) : 0
-  if (next && rest) parts.push(`${rest}${name(next)}`)
-  return parts.join(' ')
+  const counts = [Math.floor(total / unit[0])]
+  for (let i = index + 1; i < units.length && counts.length < parts; i++) counts.push(Math.floor((total % units[i - 1]![0]) / units[i]![0]))
+  while (counts.length > 1 && counts.at(-1) === 0) counts.pop()
+  return counts.map((count, i) => `${count}${name(units[index + i]!)}`).join(' ')
 }
 
-// A sample's time of day, in the reader's zone (the page renders in the browser only)
-export function formatTime(at: number, lang: string) {
-  return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false }).format(
-    new Date(at * 1000),
-  )
+// "0 B/s", "512 B/s", "1.5 KiB/s", "12 MiB/s": a rate in bytes a second
+export function formatRate(bytes: number): string {
+  const units = ['B/s', 'KiB/s', 'MiB/s', 'GiB/s']
+  let value = Math.max(0, bytes)
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  const digits = unit === 0 || value >= 10 ? 0 : 1
+  return `${value.toFixed(digits)} ${units[unit]}`
+}
+
+// A sample's time of day, in the reader's zone (the page renders in the browser only); with the seconds
+// for the numbers now, which change every few
+export function formatTime(at: number, lang: string, seconds = false) {
+  return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(seconds ? { second: '2-digit' } : {}),
+    hour12: false,
+  }).format(new Date(at * 1000))
 }
 
 // The runs of samples without a gap: a restart, or a hang, breaks the line instead of bridging it
