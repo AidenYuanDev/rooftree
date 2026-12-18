@@ -5,13 +5,10 @@
  * shouldn't pull Boost.Asio into everything that includes them.
  */
 
-#ifndef ROOFTREE_ASIO_FWD_H
-#define ROOFTREE_ASIO_FWD_H
+#pragma once
 
 namespace Rooftree::Asio {
 class DeadlineTimer;
 class IoContext;
 class Strand;
 }  // namespace Rooftree::Asio
-
-#endif  // ROOFTREE_ASIO_FWD_H

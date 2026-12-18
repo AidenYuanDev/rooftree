@@ -4,8 +4,7 @@
  * The integer names everything uses (uint32 for std::uint32_t and the like).
  */
 
-#ifndef ROOFTREE_DEFINE_H
-#define ROOFTREE_DEFINE_H
+#pragma once
 
 // valgrind --tool=helgrind (cmake -DHELGRIND=ON): libstdc++ marks where its shared_ptr and the like
 // synchronize; these send the marks to helgrind. Before any standard header
@@ -33,5 +32,3 @@ using uint64 = std::uint64_t;
 // the compiler checks them
 #define ROOFTREE_PRINTF(formatIndex, firstIndex) \
   __attribute__((format(printf, formatIndex, firstIndex)))
-
-#endif  // ROOFTREE_DEFINE_H

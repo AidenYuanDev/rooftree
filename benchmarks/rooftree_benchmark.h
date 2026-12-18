@@ -5,8 +5,7 @@
  * values alive so the optimizer can't drop the measured code.
  */
 
-#ifndef ROOFTREE_BENCHMARK_H
-#define ROOFTREE_BENCHMARK_H
+#pragma once
 
 #include "Define.h"
 
@@ -50,5 +49,3 @@ inline std::string Name(std::string_view name, int count, std::string_view unit)
   return std::string(name) + " (" + std::to_string(count) + " " + std::string(unit) + ")";
 }
 }  // namespace Bench
-
-#endif

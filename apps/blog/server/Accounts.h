@@ -6,8 +6,7 @@
  * the database, for OnWorker.
  */
 
-#ifndef BLOG_ACCOUNTS_H
-#define BLOG_ACCOUNTS_H
+#pragma once
 
 #include "BlogTypes.h"
 #include "Mailer.h"
@@ -51,5 +50,3 @@ NewAuthSession WorkerCreateAuthSession(
     std::string const& userAgent);
 bool WorkerSetPassword(uint32 userId, std::string const& password, HashSettings hashSettings);
 }  // namespace Blog
-
-#endif  // BLOG_ACCOUNTS_H

@@ -11,8 +11,7 @@
  * Kept in memory: a restart only forces clients to log in again. Thread safe.
  */
 
-#ifndef ARENA_TICKET_MGR_H
-#define ARENA_TICKET_MGR_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -59,5 +58,3 @@ class TicketMgr {
 };
 
 #define sTicketMgr TicketMgr::instance()
-
-#endif  // ARENA_TICKET_MGR_H

@@ -28,8 +28,7 @@
  * Worker* functions block on the database and the disk, for OnWorker.
  */
 
-#ifndef BLOG_DRIVE_H
-#define BLOG_DRIVE_H
+#pragma once
 
 #include "BlogTypes.h"
 #include "Duration.h"
@@ -177,5 +176,3 @@ void WorkerDeleteAccountDrive(uint32 userId, std::string const& directory);
 void WorkerRemoveStaleUploads(std::string const& directory);
 }  // namespace Drive
 }  // namespace Blog
-
-#endif  // BLOG_DRIVE_H

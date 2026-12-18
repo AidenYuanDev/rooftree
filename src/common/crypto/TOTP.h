@@ -5,8 +5,7 @@
  * steps, 6 digits.
  */
 
-#ifndef ROOFTREE_TOTP_H
-#define ROOFTREE_TOTP_H
+#pragma once
 
 #include "Define.h"
 
@@ -20,5 +19,3 @@ constexpr std::size_t SecretSize = 20;
 // The code for the step time falls in
 uint32 GenerateToken(std::span<uint8 const> secret, time_t time);
 }  // namespace Rooftree::Crypto::TOTP
-
-#endif  // ROOFTREE_TOTP_H

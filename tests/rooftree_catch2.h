@@ -5,8 +5,7 @@
  * for values that print themselves, the rest shows as {?}.
  */
 
-#ifndef ROOFTREE_CATCH2_H
-#define ROOFTREE_CATCH2_H
+#pragma once
 
 #include "Optional.h"
 
@@ -25,5 +24,3 @@ inline std::ostream& operator<<(std::ostream& out, std::nullopt_t) {
 }
 
 #include <catch2/catch_all.hpp>
-
-#endif  // ROOFTREE_CATCH2_H

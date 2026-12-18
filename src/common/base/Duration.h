@@ -6,8 +6,7 @@
  * for what is stored or shown.
  */
 
-#ifndef ROOFTREE_DURATION_H
-#define ROOFTREE_DURATION_H
+#pragma once
 
 #include <chrono>
 
@@ -20,5 +19,3 @@ using TimePoint = std::chrono::steady_clock::time_point;
 using SystemTimePoint = std::chrono::system_clock::time_point;
 
 using namespace std::chrono_literals;
-
-#endif  // ROOFTREE_DURATION_H

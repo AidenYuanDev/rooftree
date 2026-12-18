@@ -9,8 +9,7 @@
  *   bool      1 true yes on y, 0 false no off n, in any case
  */
 
-#ifndef ROOFTREE_STRING_CONVERT_H
-#define ROOFTREE_STRING_CONVERT_H
+#pragma once
 
 #include "Optional.h"
 #include "Util.h"
@@ -63,5 +62,3 @@ Optional<T> StringTo(std::string_view text, int base = 10) {
   }
 }
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_STRING_CONVERT_H

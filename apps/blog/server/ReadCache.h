@@ -18,8 +18,7 @@
  * (GetGeneration before it, Store with it): its rows may be older than the change.
  */
 
-#ifndef BLOG_READ_CACHE_H
-#define BLOG_READ_CACHE_H
+#pragma once
 
 #include "BlogTypes.h"
 
@@ -69,5 +68,3 @@ class ReadCache {
   Optional<SiteCounts> _siteCounts;
 };
 }  // namespace Blog
-
-#endif  // BLOG_READ_CACHE_H

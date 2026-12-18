@@ -37,8 +37,7 @@
  * a client sends, and so would the lines. AntiDOS violations, see AntiDos.h.
  */
 
-#ifndef ROOFTREE_SESSION_MGR_H
-#define ROOFTREE_SESSION_MGR_H
+#pragma once
 
 #include "AddressBlocklist.h"
 #include "AntiDos.h"
@@ -227,5 +226,3 @@ class SessionMgr {
   TimePoint _lastRejectionsLog;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_SESSION_MGR_H

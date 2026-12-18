@@ -19,8 +19,7 @@
  * the requests of everyone behind one address and finds out per request who is logged in.
  */
 
-#ifndef BLOG_WORLD_H
-#define BLOG_WORLD_H
+#pragma once
 
 #include "Analytics.h"
 #include "BlogSettings.h"
@@ -347,5 +346,3 @@ std::vector<ScheduledPost> PublishDuePostsDirect();
 // Set up by main, lives until shutdown
 extern BlogWorld* sWorld;
 }  // namespace Blog
-
-#endif  // BLOG_WORLD_H

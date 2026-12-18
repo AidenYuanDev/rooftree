@@ -6,8 +6,7 @@
  * accepted(socket). A coroutine on the acceptor's own io_context does it.
  */
 
-#ifndef ROOFTREE_ASYNC_ACCEPTOR_H
-#define ROOFTREE_ASYNC_ACCEPTOR_H
+#pragma once
 
 #include "Concepts.h"
 #include "IoContext.h"
@@ -116,5 +115,3 @@ class AsyncAcceptor {
   std::atomic<uint32> _loops = 0;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_ASYNC_ACCEPTOR_H

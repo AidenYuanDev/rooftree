@@ -24,8 +24,7 @@
  * clock.
  */
 
-#ifndef ROOFTREE_TICKER_H
-#define ROOFTREE_TICKER_H
+#pragma once
 
 #include "GameClock.h"
 
@@ -99,5 +98,3 @@ inline auto Ticker::Next() {
   return Awaiter(*this);
 }
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_TICKER_H

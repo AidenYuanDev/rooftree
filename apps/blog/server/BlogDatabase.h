@@ -9,8 +9,7 @@
  * in, save a post) run them on SessionMgr's workers, which may block, never on the main thread.
  */
 
-#ifndef BLOG_DATABASE_H
-#define BLOG_DATABASE_H
+#pragma once
 
 #include "DatabaseConnection.h"
 #include "DatabaseWorkerPool.h"
@@ -356,5 +355,3 @@ namespace Blog {
 bool OpenDatabase(Config const& config);
 void CloseDatabase();
 }  // namespace Blog
-
-#endif  // BLOG_DATABASE_H

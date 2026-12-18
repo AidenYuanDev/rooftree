@@ -4,8 +4,7 @@
  * What is posted to a strand runs one at a time, in order, on whichever thread runs the IoContext.
  */
 
-#ifndef ROOFTREE_STRAND_H
-#define ROOFTREE_STRAND_H
+#pragma once
 
 #include "IoContext.h"
 
@@ -22,5 +21,3 @@ void post(Strand& strand, Handler&& handler) {
   boost::asio::post(strand, std::forward<Handler>(handler));
 }
 }  // namespace Rooftree::Asio
-
-#endif  // ROOFTREE_STRAND_H

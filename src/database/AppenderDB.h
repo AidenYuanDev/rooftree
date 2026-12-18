@@ -13,8 +13,7 @@
  * left out: writing one would log another.
  */
 
-#ifndef ROOFTREE_APPENDER_DB_H
-#define ROOFTREE_APPENDER_DB_H
+#pragma once
 
 #include "Appender.h"
 #include "DatabaseWorkerPool.h"
@@ -67,5 +66,3 @@ class AppenderDB : public Appender {
   static inline DatabaseWorkerPool<Connection>* Database = nullptr;
   static inline typename Connection::Statements Insert{};
 };
-
-#endif  // ROOFTREE_APPENDER_DB_H

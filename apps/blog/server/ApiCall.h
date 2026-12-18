@@ -23,8 +23,7 @@
  * admin. An operation anyone may call has a login or not (GetLogin).
  */
 
-#ifndef BLOG_API_CALL_H
-#define BLOG_API_CALL_H
+#pragma once
 
 #include "Admin_generated.h"
 #include "BlogTypes.h"
@@ -354,5 +353,3 @@ Rooftree::Task<void> AdminModerateComment(Rooftree::Server::Session& session, Ap
 // DriveHandlers.cpp
 Rooftree::Task<void> AdminDrives(Rooftree::Server::Session& session, ApiRequest request);
 }  // namespace Blog
-
-#endif  // BLOG_API_CALL_H

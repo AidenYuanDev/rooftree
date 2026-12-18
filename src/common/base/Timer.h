@@ -5,8 +5,7 @@
  * them by their difference (getMSTimeDiff, or int32(a - b) < 0 for "a is before b"), never with <.
  */
 
-#ifndef ROOFTREE_TIMER_H
-#define ROOFTREE_TIMER_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -20,5 +19,3 @@ inline uint32 getMSTime() {
 inline uint32 getMSTimeDiff(uint32 earlier, uint32 later) {
   return later - earlier;
 }
-
-#endif  // ROOFTREE_TIMER_H

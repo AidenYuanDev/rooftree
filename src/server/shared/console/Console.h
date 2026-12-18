@@ -23,8 +23,7 @@
  *    is /dev/null. The end of the input (Ctrl+D) only ends the console, never the server
  */
 
-#ifndef ROOFTREE_CONSOLE_H
-#define ROOFTREE_CONSOLE_H
+#pragma once
 
 #include "ConsoleCommand.h"
 #include "ServerSession.h"
@@ -121,5 +120,3 @@ class ConsoleThread {
   std::thread _thread;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_CONSOLE_H

@@ -6,8 +6,7 @@
  * which PostgreSQL parses as the type it inferred for that place, bytes as binary.
  */
 
-#ifndef ROOFTREE_DATABASE_PREPARED_STATEMENT_H
-#define ROOFTREE_DATABASE_PREPARED_STATEMENT_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -62,5 +61,3 @@ class PreparedStatement : public PreparedStatementBase {
  public:
   using PreparedStatementBase::PreparedStatementBase;
 };
-
-#endif  // ROOFTREE_DATABASE_PREPARED_STATEMENT_H

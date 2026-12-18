@@ -34,8 +34,7 @@
  *              the one other field's value, or an object of the others ({"/a.png": {"width": 1}})
  */
 
-#ifndef ROOFTREE_FLAT_JSON_H
-#define ROOFTREE_FLAT_JSON_H
+#pragma once
 
 #include "Define.h"
 #include "Optional.h"
@@ -95,5 +94,3 @@ class FlatJsonSchema {
   reflection::Schema const* _schema;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_FLAT_JSON_H

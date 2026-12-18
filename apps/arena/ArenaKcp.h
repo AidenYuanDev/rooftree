@@ -8,8 +8,7 @@
  * replaced by the next.
  */
 
-#ifndef ARENA_KCP_H
-#define ARENA_KCP_H
+#pragma once
 
 #include "ArenaConnection.h"
 #include "KcpServer.h"
@@ -49,5 +48,3 @@ class ArenaKcpServer final : public Rooftree::Net::Kcp::Server {
 };
 
 #define sArenaKcpServer ArenaKcpServer::Instance()
-
-#endif  // ARENA_KCP_H

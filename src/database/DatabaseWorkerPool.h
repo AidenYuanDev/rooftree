@@ -13,8 +13,7 @@
  * it is passed to, which destroys it; a transaction owns the ones appended to it.
  */
 
-#ifndef ROOFTREE_DATABASE_WORKER_POOL_H
-#define ROOFTREE_DATABASE_WORKER_POOL_H
+#pragma once
 
 #include "DatabaseConnection.h"
 #include "DatabaseEnvFwd.h"
@@ -169,5 +168,3 @@ class DatabaseWorkerPool : public DatabasePool {
     return RunHolder(std::move(holder));
   }
 };
-
-#endif  // ROOFTREE_DATABASE_WORKER_POOL_H

@@ -6,8 +6,7 @@
  * not do) and when it was online.
  */
 
-#ifndef BLOG_ADMIN_USERS_H
-#define BLOG_ADMIN_USERS_H
+#pragma once
 
 #include "Admin_generated.h"
 #include "BlogTypes.h"
@@ -56,5 +55,3 @@ struct AdminUserRow {
       Details const* details = nullptr) const;
 };
 }  // namespace Blog
-
-#endif  // BLOG_ADMIN_USERS_H

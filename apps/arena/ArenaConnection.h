@@ -6,8 +6,7 @@
  * send ServerPackets; the connection sends the packet or, to the page, its JSON (ArenaPackets.h).
  */
 
-#ifndef ARENA_CONNECTION_H
-#define ARENA_CONNECTION_H
+#pragma once
 
 #include "WebSocketFrame.h"
 
@@ -30,5 +29,3 @@ class ArenaConnection {
   // For logs
   virtual std::string GetConnectionInfo() const = 0;
 };
-
-#endif  // ARENA_CONNECTION_H

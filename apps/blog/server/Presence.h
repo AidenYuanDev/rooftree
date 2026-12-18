@@ -24,8 +24,7 @@
  * Main thread only, like everything in BlogWorld; the sends go out on the network threads.
  */
 
-#ifndef BLOG_PRESENCE_H
-#define BLOG_PRESENCE_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -125,5 +124,3 @@ class Presence {
   Milliseconds _sinceSave = 0ms;
 };
 }  // namespace Blog
-
-#endif  // BLOG_PRESENCE_H

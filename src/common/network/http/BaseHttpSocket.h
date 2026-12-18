@@ -19,8 +19,7 @@
  * SetMaxRequestBodySize 413, and the connection closes.
  */
 
-#ifndef ROOFTREE_BASE_HTTP_SOCKET_H
-#define ROOFTREE_BASE_HTTP_SOCKET_H
+#pragma once
 
 #include "HttpCommon.h"
 #include "Optional.h"
@@ -387,5 +386,3 @@ class BaseSocket : public Net::Socket<Stream>,
   std::shared_ptr<WebSocket::Connection> _webSocket;
 };
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_BASE_HTTP_SOCKET_H

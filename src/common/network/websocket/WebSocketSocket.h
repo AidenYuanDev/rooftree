@@ -25,8 +25,7 @@
  * with TLS upgrades its own connections (wss://), see WorldHttpService::WebSocketRoute.
  */
 
-#ifndef ROOFTREE_WEBSOCKET_SOCKET_H
-#define ROOFTREE_WEBSOCKET_SOCKET_H
+#pragma once
 
 #include "BaseHttpSocket.h"
 #include "Socket.h"
@@ -173,5 +172,3 @@ class BaseSocket : public Rooftree::Net::Socket<Stream>,
   Milliseconds _idleTimeout = 0ms;
 };
 }  // namespace Rooftree::Net::WebSocket
-
-#endif  // ROOFTREE_WEBSOCKET_SOCKET_H

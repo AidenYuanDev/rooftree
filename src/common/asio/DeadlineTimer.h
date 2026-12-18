@@ -4,8 +4,7 @@
  * A steady clock timer on an IoContext's executor (see IoContext.h for why not steady_timer).
  */
 
-#ifndef ROOFTREE_DEADLINE_TIMER_H
-#define ROOFTREE_DEADLINE_TIMER_H
+#pragma once
 
 #include "IoContext.h"
 
@@ -22,5 +21,3 @@ class DeadlineTimer : public boost::asio::basic_waitable_timer<
   using basic_waitable_timer::basic_waitable_timer;
 };
 }  // namespace Rooftree::Asio
-
-#endif  // ROOFTREE_DEADLINE_TIMER_H

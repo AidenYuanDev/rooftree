@@ -12,8 +12,7 @@
  *    views into it, nothing is copied
  */
 
-#ifndef ROOFTREE_HTTP_REQUEST_UTILS_H
-#define ROOFTREE_HTTP_REQUEST_UTILS_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -80,5 +79,3 @@ Optional<std::vector<MultipartPart>> ParseMultipartFormData(
     std::string_view contentType,
     std::string_view body);
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_HTTP_REQUEST_UTILS_H

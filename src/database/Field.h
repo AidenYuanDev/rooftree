@@ -7,8 +7,7 @@
  * the *OrNull ones tell it apart.
  */
 
-#ifndef ROOFTREE_DATABASE_FIELD_H
-#define ROOFTREE_DATABASE_FIELD_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -94,5 +93,3 @@ class Field {
   char const* _value = nullptr;
   uint32 _length = 0;
 };
-
-#endif  // ROOFTREE_DATABASE_FIELD_H

@@ -31,8 +31,7 @@
  * sessions.
  */
 
-#ifndef BLOG_CONSOLE_COMMANDS_H
-#define BLOG_CONSOLE_COMMANDS_H
+#pragma once
 
 #include "ConsoleCommand.h"
 
@@ -46,5 +45,3 @@ Rooftree::Server::CommandTable const& GetConsoleCommands();
 // The loop the server commands report on and stop, set by main before the console starts
 void SetConsoleUpdateLoop(Rooftree::Server::UpdateLoop* loop);
 }  // namespace Blog
-
-#endif  // BLOG_CONSOLE_COMMANDS_H

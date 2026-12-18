@@ -6,8 +6,7 @@
  * operations (PostHandlers.cpp) and its editors' documents (Collab.h) ask the same.
  */
 
-#ifndef BLOG_POST_ACCESS_H
-#define BLOG_POST_ACCESS_H
+#pragma once
 
 #include "BlogTypes.h"
 
@@ -50,5 +49,3 @@ struct PostAccess {
 // Worker: none when the post doesn't exist
 Optional<PostAccess> WorkerPostAccess(uint32 postId, UserRow const& user);
 }  // namespace Blog
-
-#endif  // BLOG_POST_ACCESS_H

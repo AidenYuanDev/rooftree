@@ -4,8 +4,7 @@
  * The numbers of the log config (examples/rooftree.yaml.dist): levels, appender types and flags.
  */
 
-#ifndef ROOFTREE_LOG_COMMON_H
-#define ROOFTREE_LOG_COMMON_H
+#pragma once
 
 #include "Define.h"
 
@@ -41,5 +40,3 @@ enum AppenderFlags : uint8 {
 
 // "INFO", "ERROR", ...
 std::string_view LogLevelName(LogLevel level);
-
-#endif  // ROOFTREE_LOG_COMMON_H

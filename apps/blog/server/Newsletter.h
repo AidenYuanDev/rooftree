@@ -10,8 +10,7 @@
  * mailed once; a mailing cut short by a restart isn't resumed.
  */
 
-#ifndef BLOG_NEWSLETTER_H
-#define BLOG_NEWSLETTER_H
+#pragma once
 
 #include "Define.h"
 #include "Mailer.h"
@@ -62,5 +61,3 @@ void DeliverMail(
     std::string const& outbox,
     Rooftree::Server::MailMessage const& message);
 }  // namespace Blog
-
-#endif  // BLOG_NEWSLETTER_H

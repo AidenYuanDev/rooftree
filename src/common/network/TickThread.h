@@ -21,8 +21,7 @@
  * posts it and waits for it first.
  */
 
-#ifndef ROOFTREE_TICK_THREAD_H
-#define ROOFTREE_TICK_THREAD_H
+#pragma once
 
 #include "DeadlineTimer.h"
 #include "Duration.h"
@@ -111,5 +110,3 @@ class TickThread {
   Asio::DeadlineTimer _tickTimer;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_TICK_THREAD_H

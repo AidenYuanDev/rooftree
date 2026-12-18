@@ -4,8 +4,7 @@
  * Addresses in a format, as to_string() writes them: StringFormat("{}", address).
  */
 
-#ifndef ROOFTREE_IP_ADDRESS_H
-#define ROOFTREE_IP_ADDRESS_H
+#pragma once
 
 #include <boost/asio/ip/address.hpp>
 
@@ -25,5 +24,3 @@ struct std::formatter<Address> : std::formatter<std::string_view> {
     return std::formatter<std::string_view>::format(address.to_string(), context);
   }
 };
-
-#endif  // ROOFTREE_IP_ADDRESS_H

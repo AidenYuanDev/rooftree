@@ -24,8 +24,7 @@
  * a transaction runs again once.
  */
 
-#ifndef ROOFTREE_DATABASE_CONNECTION_H
-#define ROOFTREE_DATABASE_CONNECTION_H
+#pragma once
 
 #include "DatabaseEnvFwd.h"
 #include "Define.h"
@@ -104,5 +103,3 @@ class DatabaseConnection {
   std::vector<Statement> _statements;
   bool _prepareError = false;
 };
-
-#endif  // ROOFTREE_DATABASE_CONNECTION_H

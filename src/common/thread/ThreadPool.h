@@ -5,8 +5,7 @@
  * the arena's. Boost.Asio's thread_pool under a name of ours.
  */
 
-#ifndef ROOFTREE_THREAD_POOL_H
-#define ROOFTREE_THREAD_POOL_H
+#pragma once
 
 #include <boost/asio/post.hpp>
 #include <boost/asio/thread_pool.hpp>
@@ -33,5 +32,3 @@ class ThreadPool {
   boost::asio::thread_pool _pool;
 };
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_THREAD_POOL_H

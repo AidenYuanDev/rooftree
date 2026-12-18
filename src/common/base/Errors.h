@@ -11,8 +11,7 @@
  * assert.
  */
 
-#ifndef ROOFTREE_ERRORS_H
-#define ROOFTREE_ERRORS_H
+#pragma once
 
 #include "Define.h"
 
@@ -43,5 +42,3 @@ Aborted(char const* file, int line, char const* function, char const* format, ..
   } while (0)
 #define ABORT() ::Rooftree::Aborted(__FILE__, __LINE__, __func__)
 #define ABORT_MSG(...) ::Rooftree::Aborted(__FILE__, __LINE__, __func__, __VA_ARGS__)
-
-#endif  // ROOFTREE_ERRORS_H

@@ -6,8 +6,7 @@
  * with other parameters before still verify. Slow on purpose: on a worker, never the main thread.
  */
 
-#ifndef ROOFTREE_ARGON2_HASH_H
-#define ROOFTREE_ARGON2_HASH_H
+#pragma once
 
 #include "Define.h"
 #include "Optional.h"
@@ -19,5 +18,3 @@ namespace Rooftree::Crypto::Argon2 {
 Optional<std::string> Hash(std::string const& password, uint32 iterations, uint32 memoryCost);
 bool Verify(std::string const& password, std::string const& hash);
 }  // namespace Rooftree::Crypto::Argon2
-
-#endif  // ROOFTREE_ARGON2_HASH_H

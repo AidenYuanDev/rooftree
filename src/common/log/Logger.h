@@ -2,8 +2,7 @@
  * This file is part of Rooftree, under the GNU GPL, version 3 or later: see COPYING.
  */
 
-#ifndef ROOFTREE_LOGGER_H
-#define ROOFTREE_LOGGER_H
+#pragma once
 
 #include "Appender.h"
 #include "LogMessage.h"
@@ -37,5 +36,3 @@ class Logger {
   std::atomic<LogLevel> _level;
   std::vector<Appender*> _appenders;
 };
-
-#endif  // ROOFTREE_LOGGER_H

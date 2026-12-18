@@ -21,8 +21,7 @@
  * AdminHandlers.cpp (also uploads), DriveHandlers.cpp (accounts' drives and their links).
  */
 
-#ifndef BLOG_SESSION_H
-#define BLOG_SESSION_H
+#pragma once
 
 #include "ApiCall.h"
 #include "BlogTypes.h"
@@ -142,5 +141,3 @@ void RespondValidation(BlogSession::Request const& request, boost::json::object 
 void RespondNotFound(BlogSession::Request const& request);
 void RespondInternalError(BlogSession::Request const& request);
 }  // namespace Blog
-
-#endif  // BLOG_SESSION_H

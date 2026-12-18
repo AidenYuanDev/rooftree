@@ -10,8 +10,7 @@
  * NextRow(), the copies its getters give for good.
  */
 
-#ifndef ROOFTREE_DATABASE_QUERY_RESULT_H
-#define ROOFTREE_DATABASE_QUERY_RESULT_H
+#pragma once
 
 #include "DatabaseEnvFwd.h"
 #include "Define.h"
@@ -53,5 +52,3 @@ class ResultSet {
   std::vector<bool> _isBinary;  // bytea columns, decoded row by row
   std::vector<std::unique_ptr<unsigned char, PQFree>> _decoded;
 };
-
-#endif  // ROOFTREE_DATABASE_QUERY_RESULT_H

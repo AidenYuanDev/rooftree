@@ -13,8 +13,7 @@
  *                                 (SessionMgr's inbox, one message after another)
  */
 
-#ifndef ROOFTREE_MPSC_QUEUE_H
-#define ROOFTREE_MPSC_QUEUE_H
+#pragma once
 
 #include <atomic>
 #include <type_traits>
@@ -130,5 +129,3 @@ using MPSCQueue = std::conditional_t<
     Link == nullptr,
     Rooftree::Impl::MPSCQueueNodes<T>,
     Rooftree::Impl::MPSCQueueIntrusive<T, Link>>;
-
-#endif  // ROOFTREE_MPSC_QUEUE_H

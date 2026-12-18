@@ -39,8 +39,7 @@
  * told (ArenaSession::GetSentUnits) to know what changed.
  */
 
-#ifndef ARENA_WORLD_H
-#define ARENA_WORLD_H
+#pragma once
 
 #include "Boss.h"
 #include "CombatMap.h"
@@ -230,5 +229,3 @@ class World {
 };
 
 #define sWorld World::instance()
-
-#endif  // ARENA_WORLD_H

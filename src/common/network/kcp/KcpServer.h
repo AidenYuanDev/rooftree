@@ -35,8 +35,7 @@
  * (a world thread), they are queued and the thread sends them within a millisecond.
  */
 
-#ifndef ROOFTREE_KCP_SERVER_H
-#define ROOFTREE_KCP_SERVER_H
+#pragma once
 
 #include "AddressBlocklist.h"
 #include "ConnectionLimiter.h"
@@ -234,5 +233,3 @@ class Server {
   std::array<uint8, MaxDatagramSize + 1> _receiveBuffer;  // one more to tell a datagram too large
 };
 }  // namespace Rooftree::Net::Kcp
-
-#endif  // ROOFTREE_KCP_SERVER_H

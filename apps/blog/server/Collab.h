@@ -32,8 +32,7 @@
  * Main thread only, like everything in BlogWorld.
  */
 
-#ifndef BLOG_COLLAB_H
-#define BLOG_COLLAB_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -160,5 +159,3 @@ class Collab {
   Milliseconds _sinceSave = 0ms;
 };
 }  // namespace Blog
-
-#endif  // BLOG_COLLAB_H

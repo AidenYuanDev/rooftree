@@ -17,8 +17,7 @@
  * A class says which spells a unit knows, its power and its auto attack.
  */
 
-#ifndef ARENA_SPELL_INFO_H
-#define ARENA_SPELL_INFO_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -111,5 +110,3 @@ ClassInfo const& GetClass(UnitClass unitClass);
 
 constexpr uint32 MaxComboPoints = 5;
 }  // namespace SpellStore
-
-#endif  // ARENA_SPELL_INFO_H

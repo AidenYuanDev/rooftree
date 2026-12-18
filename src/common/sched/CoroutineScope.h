@@ -10,8 +10,7 @@
  * owner's.
  */
 
-#ifndef ROOFTREE_COROUTINE_SCOPE_H
-#define ROOFTREE_COROUTINE_SCOPE_H
+#pragma once
 
 #include "Task.h"
 
@@ -51,5 +50,3 @@ class CoroutineScope {
   Link _spawned;
 };
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_COROUTINE_SCOPE_H

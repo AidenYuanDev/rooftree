@@ -22,8 +22,7 @@
  * as big as an HTTP request's body, the others 4 KiB.
  */
 
-#ifndef BLOG_WEB_SOCKET_H
-#define BLOG_WEB_SOCKET_H
+#pragma once
 
 #include "WorldWebSocket.h"
 
@@ -72,5 +71,3 @@ void RegisterWebSocketRoute(
 // The message handlers and the API's packets, on the router
 void RegisterWebSocketRoutes(Rooftree::Server::WebSocketRouter& router);
 }  // namespace Blog
-
-#endif  // BLOG_WEB_SOCKET_H

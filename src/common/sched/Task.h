@@ -25,8 +25,7 @@
  * away, later or never: a Task waits on it too, and goes on with nothing for never.
  */
 
-#ifndef ROOFTREE_TASK_H
-#define ROOFTREE_TASK_H
+#pragma once
 
 #include <coroutine>
 #include <exception>
@@ -277,5 +276,3 @@ auto WhenCalled(Initiate initiate) {
   return Awaiter(std::move(initiate));
 }
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_TASK_H

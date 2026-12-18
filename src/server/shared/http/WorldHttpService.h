@@ -27,8 +27,7 @@
  * the same TLS, the same origin as the pages.
  */
 
-#ifndef ROOFTREE_WORLD_HTTP_SERVICE_H
-#define ROOFTREE_WORLD_HTTP_SERVICE_H
+#pragma once
 
 #include "BaseHttpSocket.h"
 #include "HttpService.h"
@@ -284,5 +283,3 @@ class WorldHttpService : public Net::Http::HttpService<WorldHttpSocket> {
   std::vector<RouteInfo> _routes;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_WORLD_HTTP_SERVICE_H

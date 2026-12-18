@@ -10,8 +10,7 @@
  * holds; a plain one never handshakes.
  */
 
-#ifndef ROOFTREE_OPTIONAL_SSL_STREAM_H
-#define ROOFTREE_OPTIONAL_SSL_STREAM_H
+#pragma once
 
 #include "Errors.h"
 #include "SslStream.h"
@@ -98,5 +97,3 @@ class OptionalSslStream {
   Variant _stream;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_OPTIONAL_SSL_STREAM_H

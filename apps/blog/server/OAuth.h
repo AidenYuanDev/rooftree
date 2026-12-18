@@ -10,8 +10,7 @@
  * defaults and are only set for tests, against a fake provider.
  */
 
-#ifndef BLOG_OAUTH_H
-#define BLOG_OAUTH_H
+#pragma once
 
 #include "Optional.h"
 #include "Result.h"
@@ -71,5 +70,3 @@ Rooftree::Result<OAuthIdentity> WorkerFetchOAuthIdentity(
 // A user name for a new account from the provider's login or name: letters, digits and _, 3 to 20
 std::string SuggestUsername(OAuthIdentity const& identity);
 }  // namespace Blog
-
-#endif  // BLOG_OAUTH_H

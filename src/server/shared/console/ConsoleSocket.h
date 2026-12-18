@@ -20,8 +20,7 @@
  * {"ready": "RT> "} waits for the next command.
  */
 
-#ifndef ROOFTREE_CONSOLE_SOCKET_H
-#define ROOFTREE_CONSOLE_SOCKET_H
+#pragma once
 
 #include "Console.h"
 #include "Result.h"
@@ -76,5 +75,3 @@ class ConsoleSocketServer {
 // with Tab (the client's own copy of the server's table), may be null. The exit code for main
 int RunConsoleClient(std::string const& path, CommandTable const* completion);
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_CONSOLE_SOCKET_H

@@ -14,8 +14,7 @@
  *    scan as QR codes
  */
 
-#ifndef ROOFTREE_SECURITY_UTILS_H
-#define ROOFTREE_SECURITY_UTILS_H
+#pragma once
 
 #include "Define.h"
 #include "HttpCommon.h"
@@ -61,5 +60,3 @@ std::string BuildTotpUri(
     std::string_view account,
     std::span<uint8 const> secret);
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_SECURITY_UTILS_H

@@ -17,8 +17,7 @@
  * suspended for good, their owner destroys them. One thread.
  */
 
-#ifndef ROOFTREE_PULSE_H
-#define ROOFTREE_PULSE_H
+#pragma once
 
 #include <coroutine>
 #include <cstddef>
@@ -125,5 +124,3 @@ class Pulse {
   Link _waiting;
 };
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_PULSE_H

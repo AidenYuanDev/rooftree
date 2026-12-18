@@ -16,8 +16,7 @@
  * answers are compared without case and spaces.
  */
 
-#ifndef ROOFTREE_CAPTCHA_H
-#define ROOFTREE_CAPTCHA_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -76,5 +75,3 @@ class CaptchaStore {
   std::deque<std::string> _order;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_CAPTCHA_H

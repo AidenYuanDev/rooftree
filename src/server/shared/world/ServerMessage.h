@@ -11,8 +11,7 @@
  * counters are indexed by the type's id.
  */
 
-#ifndef ROOFTREE_SERVER_MESSAGE_H
-#define ROOFTREE_SERVER_MESSAGE_H
+#pragma once
 
 #include "Define.h"
 
@@ -92,5 +91,3 @@ class Message {
   boost::asio::ip::address _remoteAddress;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_SERVER_MESSAGE_H

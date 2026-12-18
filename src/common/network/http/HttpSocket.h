@@ -2,8 +2,7 @@
  * This file is part of Rooftree, under the GNU GPL, version 3 or later: see COPYING.
  */
 
-#ifndef ROOFTREE_HTTP_SOCKET_H
-#define ROOFTREE_HTTP_SOCKET_H
+#pragma once
 
 #include "BaseHttpSocket.h"
 
@@ -14,5 +13,3 @@ class Socket : public BaseSocket<Impl::BoostBeastSocketWrapper> {
   explicit Socket(IoContextTcpSocket&& socket) : BaseSocket(std::move(socket)) {}
 };
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_HTTP_SOCKET_H

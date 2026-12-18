@@ -9,8 +9,7 @@
  * DerivedThread is the class deriving from it, for SocketAdded and SocketRemoved.
  */
 
-#ifndef ROOFTREE_NETWORK_THREAD_H
-#define ROOFTREE_NETWORK_THREAD_H
+#pragma once
 
 #include "Define.h"
 #include "IoContext.h"
@@ -100,5 +99,3 @@ class NetworkThread {
   TickThread _thread;  // last: its io_context goes first, after Exit let go of the sockets on it
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_NETWORK_THREAD_H

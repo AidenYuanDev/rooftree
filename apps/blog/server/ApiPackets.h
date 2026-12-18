@@ -18,8 +18,7 @@
  * socket with the admin's cookie, so a client of our own sends our Origin as a browser would.
  */
 
-#ifndef BLOG_API_PACKETS_H
-#define BLOG_API_PACKETS_H
+#pragma once
 
 namespace Rooftree::Server {
 class WebSocketRouter;
@@ -29,5 +28,3 @@ namespace Blog {
 // Before the network starts, with the other routes of the router
 void RegisterApiPackets(Rooftree::Server::WebSocketRouter& router);
 }  // namespace Blog
-
-#endif  // BLOG_API_PACKETS_H

@@ -6,8 +6,7 @@
  * Parsed into a Config of its own, sConfigMgr is left alone: tests load their own configs into it.
  */
 
-#ifndef ROOFTREE_TESTDATABASECONFIG_H
-#define ROOFTREE_TESTDATABASECONFIG_H
+#pragma once
 
 #include "Config.h"
 #include "DatabaseConfig.h"
@@ -41,5 +40,3 @@ inline std::optional<DatabaseConfig> GetTestDatabaseConfig(std::string& why) {
   return database;
 }
 }  // namespace Rooftree::Test
-
-#endif  // ROOFTREE_TESTDATABASECONFIG_H

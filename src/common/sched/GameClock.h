@@ -43,8 +43,7 @@
  * One thread: Wait, Update and the rest on the one that updates the world.
  */
 
-#ifndef ROOFTREE_GAME_CLOCK_H
-#define ROOFTREE_GAME_CLOCK_H
+#pragma once
 
 #include "Duration.h"
 
@@ -221,5 +220,3 @@ inline auto GameClock::Wait(Milliseconds delay) {
   return Awaiter(*this, delay);
 }
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_GAME_CLOCK_H

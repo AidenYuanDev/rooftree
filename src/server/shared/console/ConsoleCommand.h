@@ -14,8 +14,7 @@
  * No permissions: the console may run everything.
  */
 
-#ifndef ROOFTREE_CONSOLE_COMMAND_H
-#define ROOFTREE_CONSOLE_COMMAND_H
+#pragma once
 
 #include "Define.h"
 #include "StringFormat.h"
@@ -117,5 +116,3 @@ class CommandHandler : public std::enable_shared_from_this<CommandHandler> {
 // The words of args, separated by spaces; "double quotes" keep spaces in a word
 std::vector<std::string> SplitCommandArgs(std::string_view args);
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_CONSOLE_COMMAND_H

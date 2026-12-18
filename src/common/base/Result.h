@@ -13,8 +13,7 @@
  * Failing: return std::unexpected("why"). The monadic and_then, transform and or_else chain steps.
  */
 
-#ifndef ROOFTREE_RESULT_H
-#define ROOFTREE_RESULT_H
+#pragma once
 
 #include <expected>
 #include <string>
@@ -23,5 +22,3 @@ namespace Rooftree {
 template <typename T = void>
 using Result = std::expected<T, std::string>;
 }
-
-#endif  // ROOFTREE_RESULT_H

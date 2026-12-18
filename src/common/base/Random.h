@@ -6,8 +6,7 @@
  * Crypto::GetRandomBytes (CryptoRandom.h).
  */
 
-#ifndef ROOFTREE_RANDOM_H
-#define ROOFTREE_RANDOM_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -18,5 +17,3 @@ uint32 urand(uint32 min, uint32 max);
 float frand(float min, float max);
 Milliseconds randtime(Milliseconds min, Milliseconds max);
 uint32 rand32();
-
-#endif  // ROOFTREE_RANDOM_H

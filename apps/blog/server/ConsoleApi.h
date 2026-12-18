@@ -25,8 +25,7 @@
  * Files are read by the server, so their paths are the server's (in the container with Docker).
  */
 
-#ifndef BLOG_CONSOLE_API_H
-#define BLOG_CONSOLE_API_H
+#pragma once
 
 #include "ConsoleCommand.h"
 
@@ -44,5 +43,3 @@ void SetConsoleApi(
 // The "api" command of GetConsoleCommands()
 Rooftree::Server::Command GetConsoleApiCommand();
 }  // namespace Blog
-
-#endif  // BLOG_CONSOLE_API_H

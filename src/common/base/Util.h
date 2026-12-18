@@ -4,8 +4,7 @@
  * Small text helpers: splitting, hex, UTF-8 lengths, durations as people type them.
  */
 
-#ifndef ROOFTREE_UTIL_H
-#define ROOFTREE_UTIL_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -49,5 +48,3 @@ Optional<Seconds> ParseDuration(std::string_view text);
 // The other way: 1d2h3m4s, units that are 0 left out ("0s" for none)
 std::string FormatDuration(Seconds duration);
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_UTIL_H

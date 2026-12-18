@@ -16,8 +16,7 @@
  * registered (they all are before StartNetwork).
  */
 
-#ifndef ROOFTREE_HTTP_ROUTER_H
-#define ROOFTREE_HTTP_ROUTER_H
+#pragma once
 
 #include "Define.h"
 #include "Optional.h"
@@ -199,5 +198,3 @@ class Router {
   Node _root;
 };
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_HTTP_ROUTER_H

@@ -5,8 +5,7 @@
  * through the pool: all of them happen or none.
  */
 
-#ifndef ROOFTREE_DATABASE_TRANSACTION_H
-#define ROOFTREE_DATABASE_TRANSACTION_H
+#pragma once
 
 #include "DatabaseEnvFwd.h"
 #include "Define.h"
@@ -50,5 +49,3 @@ class Transaction : public TransactionBase {
 
   void Append(PreparedStatement<T>* statement) { AppendStatement(statement); }
 };
-
-#endif  // ROOFTREE_DATABASE_TRANSACTION_H

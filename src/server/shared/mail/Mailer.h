@@ -13,8 +13,7 @@
  * RFC 2047 encoded subject, so Chinese text survives every relay.
  */
 
-#ifndef ROOFTREE_MAILER_H
-#define ROOFTREE_MAILER_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -70,5 +69,3 @@ class Mailer {
   MailSettings _settings;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_MAILER_H

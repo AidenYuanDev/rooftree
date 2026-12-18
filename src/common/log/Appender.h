@@ -10,8 +10,7 @@
  * config then has no such appender.
  */
 
-#ifndef ROOFTREE_APPENDER_H
-#define ROOFTREE_APPENDER_H
+#pragma once
 
 #include "LogCommon.h"
 
@@ -62,5 +61,3 @@ class InvalidAppenderArgs : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
 };
-
-#endif  // ROOFTREE_APPENDER_H

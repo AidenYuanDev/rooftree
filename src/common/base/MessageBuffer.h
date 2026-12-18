@@ -12,8 +12,7 @@
  * space read already; EnsureFreeSpace() grows a buffer that is full.
  */
 
-#ifndef ROOFTREE_MESSAGE_BUFFER_H
-#define ROOFTREE_MESSAGE_BUFFER_H
+#pragma once
 
 #include "Define.h"
 
@@ -76,5 +75,3 @@ class MessageBuffer {
   std::size_t _read = 0;
   std::size_t _written = 0;
 };
-
-#endif  // ROOFTREE_MESSAGE_BUFFER_H

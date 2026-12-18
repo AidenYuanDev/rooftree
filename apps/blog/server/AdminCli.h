@@ -6,8 +6,7 @@
  * account has two-step login and its secret is printed.
  */
 
-#ifndef BLOG_ADMIN_CLI_H
-#define BLOG_ADMIN_CLI_H
+#pragma once
 
 #include <string>
 
@@ -24,5 +23,3 @@ struct CreateAdminArguments {
 // With the database open. The process' exit code: 0 created, 1 refused (printed on stderr)
 int CreateAdmin(CreateAdminArguments const& arguments, BlogSettings const& settings);
 }  // namespace Blog
-
-#endif  // BLOG_ADMIN_CLI_H

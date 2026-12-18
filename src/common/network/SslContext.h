@@ -10,8 +10,7 @@
  * get it and the open ones keep theirs (each holds its shared_ptr).
  */
 
-#ifndef ROOFTREE_SSL_CONTEXT_H
-#define ROOFTREE_SSL_CONTEXT_H
+#pragma once
 
 #include "Define.h"
 #include "Result.h"
@@ -28,5 +27,3 @@ Result<std::shared_ptr<boost::asio::ssl::context>> CreateServerSslContext(
     std::string const& certificateChainFile,
     std::string const& privateKeyFile);
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_SSL_CONTEXT_H

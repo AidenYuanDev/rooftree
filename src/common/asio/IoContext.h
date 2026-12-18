@@ -6,8 +6,7 @@
  * the type-erased any_io_executor, so no call goes through a function pointer.
  */
 
-#ifndef ROOFTREE_IO_CONTEXT_H
-#define ROOFTREE_IO_CONTEXT_H
+#pragma once
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/post.hpp>
@@ -20,5 +19,3 @@ class IoContext : public boost::asio::io_context {
 
 using IoContextExecutor = boost::asio::io_context::executor_type;
 }  // namespace Rooftree::Asio
-
-#endif  // ROOFTREE_IO_CONTEXT_H

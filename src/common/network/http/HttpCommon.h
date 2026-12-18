@@ -5,8 +5,7 @@
  * route handler answers with.
  */
 
-#ifndef ROOFTREE_HTTP_COMMON_H
-#define ROOFTREE_HTTP_COMMON_H
+#pragma once
 
 #include "Define.h"
 #include "HttpRouter.h"
@@ -68,5 +67,3 @@ enum class RequestHandlerResult {
   Async,    // answered later, through the socket's SendResponse on its network thread
 };
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_HTTP_COMMON_H

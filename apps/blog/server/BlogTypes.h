@@ -6,8 +6,7 @@
  * them in the reader's time zone.
  */
 
-#ifndef BLOG_TYPES_H
-#define BLOG_TYPES_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -122,5 +121,3 @@ std::vector<std::string> SplitList(std::string_view list);
 // {"a", "b"} -> "a,b", what a SET column takes
 std::string JoinList(std::vector<std::string> const& values);
 }  // namespace Blog
-
-#endif  // BLOG_TYPES_H

@@ -16,8 +16,7 @@
  * in place without bounds checks, an unverified buffer could make it read anywhere.
  */
 
-#ifndef ROOFTREE_PACKET_H
-#define ROOFTREE_PACKET_H
+#pragma once
 
 #include "Define.h"
 #include "Optional.h"
@@ -78,5 +77,3 @@ std::string WriteErrorPacket(
     std::string_view message = {},
     std::vector<std::pair<std::string, std::string>> const& fields = {});
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_PACKET_H

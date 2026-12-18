@@ -18,8 +18,7 @@
  * next wait. World thread only.
  */
 
-#ifndef ARENA_BOSS_H
-#define ARENA_BOSS_H
+#pragma once
 
 #include "CoroutineScope.h"
 #include "Duration.h"
@@ -94,5 +93,3 @@ class Boss : public Unit {
   // Last: destroyed first, while the clock they wait on is still there
   Rooftree::CoroutineScope _scripts;
 };
-
-#endif  // ARENA_BOSS_H

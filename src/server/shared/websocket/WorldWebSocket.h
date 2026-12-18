@@ -26,8 +26,7 @@
  * HTTP route doing the same thing count against one AntiDOS limit.
  */
 
-#ifndef ROOFTREE_WORLD_WEB_SOCKET_H
-#define ROOFTREE_WORLD_WEB_SOCKET_H
+#pragma once
 
 #include "Packet.h"
 #include "ServerMessage.h"
@@ -221,5 +220,3 @@ class WorldWebSocket : public Net::WebSocket::Connection,
   std::string _sessionKey;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_WORLD_WEB_SOCKET_H

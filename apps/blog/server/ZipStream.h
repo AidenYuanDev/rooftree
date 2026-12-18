@@ -11,8 +11,7 @@
  * early (the connection is closed, the download fails rather than holds wrong bytes).
  */
 
-#ifndef BLOG_ZIP_STREAM_H
-#define BLOG_ZIP_STREAM_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -33,5 +32,3 @@ struct ZipEntry {
 // The zip of entries, and its length in bytes
 std::pair<std::shared_ptr<std::istream>, uint64> MakeZipStream(std::vector<ZipEntry> entries);
 }  // namespace Blog
-
-#endif  // BLOG_ZIP_STREAM_H

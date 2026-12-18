@@ -15,8 +15,7 @@
  * FlatBuffers table of an admin operation (ApiCall.h).
  */
 
-#ifndef BLOG_VALIDATION_H
-#define BLOG_VALIDATION_H
+#pragma once
 
 #include "Define.h"
 #include "Optional.h"
@@ -181,5 +180,3 @@ class TableFields : public FieldChecks {
       std::size_t maxLength);
 };
 }  // namespace Blog
-
-#endif  // BLOG_VALIDATION_H

@@ -16,8 +16,7 @@
  * One thread: WhenReady and Poll on the one that owns the poller.
  */
 
-#ifndef ROOFTREE_FUTURE_POLLER_H
-#define ROOFTREE_FUTURE_POLLER_H
+#pragma once
 
 #include <chrono>
 #include <coroutine>
@@ -113,5 +112,3 @@ auto FuturePoller::WhenReady(std::future<T> future) {
   return Awaiter(*this, std::move(future));
 }
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_FUTURE_POLLER_H

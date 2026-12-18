@@ -13,8 +13,7 @@
  * subprotocols (OnHandshake may still pick one and set Sec-WebSocket-Protocol itself).
  */
 
-#ifndef ROOFTREE_WEBSOCKET_FRAME_H
-#define ROOFTREE_WEBSOCKET_FRAME_H
+#pragma once
 
 #include "Define.h"
 #include "HttpCommon.h"
@@ -86,5 +85,3 @@ bool IsValidUtf8(std::string_view text);
 // error status to answer with (400, or 426 with Sec-WebSocket-Version for an unsupported version)
 bool AcceptHandshake(Http::Request const& request, Http::Response& response);
 }  // namespace Rooftree::Net::WebSocket
-
-#endif  // ROOFTREE_WEBSOCKET_FRAME_H

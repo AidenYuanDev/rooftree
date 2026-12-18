@@ -17,8 +17,7 @@
  * Main thread only, like everything in BlogWorld.
  */
 
-#ifndef BLOG_SERVER_STATUS_H
-#define BLOG_SERVER_STATUS_H
+#pragma once
 
 #include "Admin_generated.h"
 #include "Define.h"
@@ -98,5 +97,3 @@ class ServerStatus {
   uint32 _chatChannelsCount = 0;
 };
 }  // namespace Blog
-
-#endif  // BLOG_SERVER_STATUS_H

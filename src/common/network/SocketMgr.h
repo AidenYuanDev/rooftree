@@ -12,8 +12,7 @@
  * connections each (ConnectionLimiter.h); those are refused before anything is made for them.
  */
 
-#ifndef ROOFTREE_SOCKET_MGR_H
-#define ROOFTREE_SOCKET_MGR_H
+#pragma once
 
 #include "AsyncAcceptor.h"
 #include "ConnectionLimiter.h"
@@ -168,5 +167,3 @@ class SocketMgr {
   ConnectionLimiter _connectionLimiter;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_SOCKET_MGR_H

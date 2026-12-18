@@ -6,8 +6,7 @@
  * network settings (addresses, ports, threads) are only read at startup, by Main.cpp.
  */
 
-#ifndef BLOG_SETTINGS_H
-#define BLOG_SETTINGS_H
+#pragma once
 
 #include "AntiDos.h"
 #include "Duration.h"
@@ -120,5 +119,3 @@ struct BlogSettings {
 // still read, with a warning once
 std::string ServerKey(Config const& config, std::string_view key);
 }  // namespace Blog
-
-#endif  // BLOG_SETTINGS_H

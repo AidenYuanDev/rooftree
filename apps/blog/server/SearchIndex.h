@@ -24,8 +24,7 @@
  * all: each found in the version that matched best.
  */
 
-#ifndef BLOG_SEARCH_INDEX_H
-#define BLOG_SEARCH_INDEX_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -137,5 +136,3 @@ class SearchIndex {
   float _averageLength = 1;
 };
 }  // namespace Blog
-
-#endif  // BLOG_SEARCH_INDEX_H

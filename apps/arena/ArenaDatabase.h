@@ -9,8 +9,7 @@
  * must never block on the database.
  */
 
-#ifndef ARENA_DATABASE_H
-#define ARENA_DATABASE_H
+#pragma once
 
 #include "DatabaseConnection.h"
 #include "DatabaseWorkerPool.h"
@@ -42,5 +41,3 @@ using ArenaDatabasePreparedStatement = PreparedStatement<ArenaDatabaseConnection
 using ArenaDatabaseTransaction = SQLTransaction<ArenaDatabaseConnection>;
 
 extern ArenaDatabaseWorkerPool ArenaDatabase;
-
-#endif  // ARENA_DATABASE_H

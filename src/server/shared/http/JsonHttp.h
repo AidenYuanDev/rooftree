@@ -11,8 +11,7 @@
  * described with BOOST_DESCRIBE_STRUCT is filled field by field.
  */
 
-#ifndef ROOFTREE_JSON_HTTP_H
-#define ROOFTREE_JSON_HTTP_H
+#pragma once
 
 #include "Define.h"
 #include "HttpCommon.h"
@@ -62,5 +61,3 @@ Optional<std::string_view> GetJsonString(boost::json::object const& object, std:
 Optional<int64> GetJsonInt(boost::json::object const& object, std::string_view key);
 Optional<bool> GetJsonBool(boost::json::object const& object, std::string_view key);
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_JSON_HTTP_H

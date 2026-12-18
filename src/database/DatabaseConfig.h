@@ -19,8 +19,7 @@
  * Get returns nullopt when Host, User or Name is missing or empty, or a value does not convert.
  */
 
-#ifndef ROOFTREE_DATABASECONFIG_H
-#define ROOFTREE_DATABASECONFIG_H
+#pragma once
 
 #include "DatabaseConnection.h"
 
@@ -91,5 +90,3 @@ struct YAML::convert<DatabaseConfig> {
     return true;
   }
 };
-
-#endif  // ROOFTREE_DATABASECONFIG_H

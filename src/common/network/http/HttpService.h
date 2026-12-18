@@ -15,8 +15,7 @@
  * 405 with Allow, one that can't be decoded 400. Routes are added before the network starts.
  */
 
-#ifndef ROOFTREE_HTTP_SERVICE_H
-#define ROOFTREE_HTTP_SERVICE_H
+#pragma once
 
 #include "Concepts.h"
 #include "HttpCommon.h"
@@ -126,5 +125,3 @@ class HttpService : public SocketMgr<HttpServiceTraits<SessionImpl>>, public Dis
   }
 };
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_HTTP_SERVICE_H

@@ -10,8 +10,7 @@
  * grid of ViewDistance cells, so a viewer only looks through the 3x3 cells round it.
  */
 
-#ifndef ARENA_VISIBILITY_H
-#define ARENA_VISIBILITY_H
+#pragma once
 
 #include "Define.h"
 
@@ -40,5 +39,3 @@ class Visibility {
   // Points by cell; a cell stays while someone is in it, its vector reused
   std::unordered_map<uint64, std::vector<VisibilityPoint>> _grid;
 };
-
-#endif

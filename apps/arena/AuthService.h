@@ -19,8 +19,7 @@
  * no login, a right one neither, until the oldest of them leaves the window.
  */
 
-#ifndef ARENA_AUTH_SERVICE_H
-#define ARENA_AUTH_SERVICE_H
+#pragma once
 
 #include "HttpService.h"
 #include "HttpSocket.h"
@@ -99,5 +98,3 @@ class ArenaHttpSession final : public Rooftree::Net::Http::Socket {
   Rooftree::Net::Http::RequestHandlerResult RequestHandler(
       Rooftree::Net::Http::RequestContext& context) override;
 };
-
-#endif  // ARENA_AUTH_SERVICE_H

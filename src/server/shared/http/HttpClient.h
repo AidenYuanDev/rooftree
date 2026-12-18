@@ -9,8 +9,7 @@
  * larger than the request's MaxResponseSize is an error rather than kept.
  */
 
-#ifndef ROOFTREE_HTTP_CLIENT_H
-#define ROOFTREE_HTTP_CLIENT_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -41,5 +40,3 @@ HttpClientResponse HttpFetch(HttpClientRequest const& request);
 // application/x-www-form-urlencoded: "a=1&b=x%20y"
 std::string FormUrlEncode(std::vector<std::pair<std::string, std::string>> const& fields);
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_HTTP_CLIENT_H

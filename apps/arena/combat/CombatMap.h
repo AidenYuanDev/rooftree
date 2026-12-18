@@ -9,8 +9,7 @@
  * events go to the clients. Casts started by messages in between add their events as they happen.
  */
 
-#ifndef ARENA_COMBAT_MAP_H
-#define ARENA_COMBAT_MAP_H
+#pragma once
 
 #include "Define.h"
 
@@ -82,5 +81,3 @@ class CombatMap {
   float _width = 0.0f;
   float _height = 0.0f;
 };
-
-#endif  // ARENA_COMBAT_MAP_H

@@ -10,8 +10,7 @@
  *   an enum        std::to_underlying(value): its number
  */
 
-#ifndef ROOFTREE_STRING_FORMAT_H
-#define ROOFTREE_STRING_FORMAT_H
+#pragma once
 
 #include "Optional.h"
 
@@ -67,5 +66,3 @@ struct std::formatter<Rooftree::NoneOr<T>> : std::formatter<T> {
     return std::formatter<T>::format(*value.Value, context);
   }
 };
-
-#endif  // ROOFTREE_STRING_FORMAT_H

@@ -5,8 +5,7 @@
  * on a connection, their results kept by position.
  */
 
-#ifndef ROOFTREE_DATABASE_QUERY_HOLDER_H
-#define ROOFTREE_DATABASE_QUERY_HOLDER_H
+#pragma once
 
 #include "DatabaseEnvFwd.h"
 #include "Define.h"
@@ -42,5 +41,3 @@ class SQLQueryHolder : public SQLQueryHolderBase {
     return SetStatement(index, statement);
   }
 };
-
-#endif  // ROOFTREE_DATABASE_QUERY_HOLDER_H

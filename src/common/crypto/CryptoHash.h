@@ -9,8 +9,7 @@
  * A part is text (anything that converts to std::string_view) or bytes (a span of uint8).
  */
 
-#ifndef ROOFTREE_CRYPTO_HASH_H
-#define ROOFTREE_CRYPTO_HASH_H
+#pragma once
 
 #include "Define.h"
 
@@ -63,5 +62,3 @@ struct Hash {
 using SHA1 = Hash<HashAlgorithm::SHA1, 20>;
 using SHA256 = Hash<HashAlgorithm::SHA256, 32>;
 }  // namespace Rooftree::Crypto
-
-#endif  // ROOFTREE_CRYPTO_HASH_H

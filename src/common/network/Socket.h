@@ -16,8 +16,7 @@
  * a deadline, an idle timeout and a largest write queue; Update() closes it past them.
  */
 
-#ifndef ROOFTREE_SOCKET_H
-#define ROOFTREE_SOCKET_H
+#pragma once
 
 #include "Duration.h"
 #include "IoContext.h"
@@ -254,5 +253,3 @@ class Socket : public std::enable_shared_from_this<Socket<Stream>> {
   std::shared_ptr<void> _ticket;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_SOCKET_H

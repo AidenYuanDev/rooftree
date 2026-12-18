@@ -11,8 +11,7 @@
  * std::unique_ptr.
  */
 
-#ifndef ROOFTREE_PRODUCER_CONSUMER_QUEUE_H
-#define ROOFTREE_PRODUCER_CONSUMER_QUEUE_H
+#pragma once
 
 #include <condition_variable>
 #include <deque>
@@ -79,5 +78,3 @@ class ProducerConsumerQueue {
   std::deque<T> _items;
   bool _cancelled = false;
 };
-
-#endif  // ROOFTREE_PRODUCER_CONSUMER_QUEUE_H

@@ -33,8 +33,7 @@
  * <post> is a slug or an id, <account> a user name or an address, <file> a path on the server.
  */
 
-#ifndef BLOG_CONSOLE_ADMIN_H
-#define BLOG_CONSOLE_ADMIN_H
+#pragma once
 
 #include "ConsoleCommand.h"
 #include "Result.h"
@@ -47,5 +46,3 @@ std::vector<Rooftree::Server::Command> GetConsoleAccountAdminCommands();
 // Worker: a file the console names, or why it can't be read (or is too large)
 Rooftree::Result<std::string> ReadConsoleFile(std::string const& path);
 }  // namespace Blog
-
-#endif  // BLOG_CONSOLE_ADMIN_H

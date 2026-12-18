@@ -18,8 +18,7 @@
  * player kicked: a handler stopped halfway may have left the player as no rule allows.
  */
 
-#ifndef ARENA_SESSION_H
-#define ARENA_SESSION_H
+#pragma once
 
 #include "ArenaPackets.h"
 #include "CoroutineScope.h"
@@ -150,5 +149,3 @@ class ArenaSession {
   // Last: destroyed first, while what its coroutines use is still there
   Rooftree::CoroutineScope _coroutines;
 };
-
-#endif  // ARENA_SESSION_H

@@ -10,8 +10,7 @@
  * counted that day: readers who come back after it count as visitors again.
  */
 
-#ifndef BLOG_ANALYTICS_H
-#define BLOG_ANALYTICS_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -60,5 +59,3 @@ class Analytics {
   Pending _pending;                  // today's, not written yet
 };
 }  // namespace Blog
-
-#endif  // BLOG_ANALYTICS_H

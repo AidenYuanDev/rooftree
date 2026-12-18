@@ -13,8 +13,7 @@
  * tests); a reader's, a row and its tables in Reader.fbs.
  */
 
-#ifndef BLOG_API_OPERATIONS_H
-#define BLOG_API_OPERATIONS_H
+#pragma once
 
 #include "Admin_generated.h"
 #include "ApiCall.h"
@@ -71,5 +70,3 @@ ApiOperation const* FindApiOperation(uint16 opcode);
 // The operation of op, which is one (asserted)
 ApiOperation const& GetApiOperation(ApiOp op);
 }  // namespace Blog
-
-#endif  // BLOG_API_OPERATIONS_H

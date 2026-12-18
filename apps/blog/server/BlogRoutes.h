@@ -2,8 +2,7 @@
  * This file is part of Rooftree, under the GNU GPL, version 3 or later: see COPYING.
  */
 
-#ifndef BLOG_ROUTES_H
-#define BLOG_ROUTES_H
+#pragma once
 
 #include <string>
 
@@ -24,5 +23,3 @@ void RegisterStaticRoutes(
     std::string uploadDirectory,
     std::string acmeDirectory);
 }  // namespace Blog
-
-#endif  // BLOG_ROUTES_H

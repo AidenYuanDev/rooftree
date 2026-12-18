@@ -10,8 +10,7 @@
  * An IPv4 client of a dual stack listener (::ffff:a.b.c.d) counts as its IPv4 address.
  */
 
-#ifndef ROOFTREE_ADDRESS_BLOCKLIST_H
-#define ROOFTREE_ADDRESS_BLOCKLIST_H
+#pragma once
 
 #include "Duration.h"
 
@@ -75,5 +74,3 @@ class AddressBlocklist {
   std::atomic<std::size_t> _count = 0;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_ADDRESS_BLOCKLIST_H

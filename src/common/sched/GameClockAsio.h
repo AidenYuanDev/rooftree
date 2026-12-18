@@ -23,8 +23,7 @@
  * against asio.
  */
 
-#ifndef ROOFTREE_GAME_CLOCK_ASIO_H
-#define ROOFTREE_GAME_CLOCK_ASIO_H
+#pragma once
 
 #include "GameClock.h"
 #include "Pulse.h"
@@ -179,5 +178,3 @@ auto AsyncNextFire(Pulse& pulse, CompletionToken&& token) {
       token, &pulse);
 }
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_GAME_CLOCK_ASIO_H

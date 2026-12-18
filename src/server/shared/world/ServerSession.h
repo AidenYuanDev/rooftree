@@ -35,8 +35,7 @@
  * on: one process serves them all.
  */
 
-#ifndef ROOFTREE_SERVER_SESSION_H
-#define ROOFTREE_SERVER_SESSION_H
+#pragma once
 
 #include "AntiDos.h"
 #include "CoroutineScope.h"
@@ -188,5 +187,3 @@ auto Session::OnWorker(Work work) {
   return Awaiter(*this, std::move(work));
 }
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_SERVER_SESSION_H

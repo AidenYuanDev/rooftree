@@ -16,8 +16,7 @@
  * queue on its network thread.
  */
 
-#ifndef ROOFTREE_WEBSOCKET_CONNECTION_H
-#define ROOFTREE_WEBSOCKET_CONNECTION_H
+#pragma once
 
 #include "MPSCQueue.h"
 #include "Socket.h"
@@ -106,5 +105,3 @@ class Connection {
   MPSCQueue<QueuedFrame> _sendQueue;
 };
 }  // namespace Rooftree::Net::WebSocket
-
-#endif  // ROOFTREE_WEBSOCKET_CONNECTION_H

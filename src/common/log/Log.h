@@ -15,8 +15,7 @@
  * go through that io_context, in order (a strand): then logging never waits for a disk.
  */
 
-#ifndef ROOFTREE_LOG_H
-#define ROOFTREE_LOG_H
+#pragma once
 
 #include "AsioHacksFwd.h"
 #include "LogCommon.h"
@@ -163,5 +162,3 @@ class Log {
 #define RT_LOG_WARN(type, ...) RT_LOG_MESSAGE_BODY(type, LOG_LEVEL_WARN, __VA_ARGS__)
 #define RT_LOG_ERROR(type, ...) RT_LOG_MESSAGE_BODY(type, LOG_LEVEL_ERROR, __VA_ARGS__)
 #define RT_LOG_FATAL(type, ...) RT_LOG_MESSAGE_BODY(type, LOG_LEVEL_FATAL, __VA_ARGS__)
-
-#endif  // ROOFTREE_LOG_H

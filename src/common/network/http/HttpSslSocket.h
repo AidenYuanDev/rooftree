@@ -2,8 +2,7 @@
  * This file is part of Rooftree, under the GNU GPL, version 3 or later: see COPYING.
  */
 
-#ifndef ROOFTREE_HTTP_SSL_SOCKET_H
-#define ROOFTREE_HTTP_SSL_SOCKET_H
+#pragma once
 
 #include "BaseHttpSocket.h"
 #include "SslStream.h"
@@ -20,5 +19,3 @@ class SslSocket : public BaseSocket<SslStream<Impl::BoostBeastSocketWrapper>> {
   }
 };
 }  // namespace Rooftree::Net::Http
-
-#endif  // ROOFTREE_HTTP_SSL_SOCKET_H

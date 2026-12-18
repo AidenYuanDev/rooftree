@@ -13,8 +13,7 @@
  * proxy's clients are blocked by the address it forwards, request by request.
  */
 
-#ifndef ROOFTREE_CONNECTION_LIMITER_H
-#define ROOFTREE_CONNECTION_LIMITER_H
+#pragma once
 
 #include "AddressBlocklist.h"
 #include "Define.h"
@@ -111,5 +110,3 @@ class ConnectionLimiter {
   std::shared_ptr<State> _state;
 };
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_CONNECTION_LIMITER_H

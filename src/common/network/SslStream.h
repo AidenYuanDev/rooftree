@@ -9,8 +9,7 @@
  * The certificate is the context's (SslContext.h); clients aren't asked for one.
  */
 
-#ifndef ROOFTREE_SSL_STREAM_H
-#define ROOFTREE_SSL_STREAM_H
+#pragma once
 
 #include "Log.h"
 #include "Socket.h"
@@ -102,5 +101,3 @@ Rooftree::Detached AcceptTls(SocketType& socket, Then then) {
   then(*self);
 }
 }  // namespace Rooftree::Net
-
-#endif  // ROOFTREE_SSL_STREAM_H

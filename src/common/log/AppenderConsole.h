@@ -9,8 +9,7 @@
  * warn, info, debug and trace, from the list in examples/rooftree.yaml.dist (9 is light red).
  */
 
-#ifndef ROOFTREE_APPENDER_CONSOLE_H
-#define ROOFTREE_APPENDER_CONSOLE_H
+#pragma once
 
 #include "Appender.h"
 #include "Optional.h"
@@ -38,5 +37,3 @@ class AppenderConsole : public Appender {
   // Its ANSI escape by level, fatal first
   Optional<std::array<std::string, 6>> _colors;
 };
-
-#endif  // ROOFTREE_APPENDER_CONSOLE_H

@@ -21,8 +21,7 @@
  * One thread: the coroutines', Set's and the clock's.
  */
 
-#ifndef ROOFTREE_SIGNAL_H
-#define ROOFTREE_SIGNAL_H
+#pragma once
 
 #include "GameClock.h"
 
@@ -192,5 +191,3 @@ class Signal {
   Link _waiting;
 };
 }  // namespace Rooftree
-
-#endif  // ROOFTREE_SIGNAL_H

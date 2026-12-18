@@ -7,8 +7,7 @@
  * by one thread only, theirs.
  */
 
-#ifndef ROOFTREE_KCP_LINK_H
-#define ROOFTREE_KCP_LINK_H
+#pragma once
 
 #include "Duration.h"
 #include "KcpProtocol.h"
@@ -112,5 +111,3 @@ class Link {
   bool _updated = false;         // ikcp_flush does nothing before the first ikcp_update
 };
 }  // namespace Rooftree::Net::Kcp
-
-#endif  // ROOFTREE_KCP_LINK_H

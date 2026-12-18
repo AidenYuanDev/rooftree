@@ -8,8 +8,7 @@
  * Server_2026-11-07_19-31-48.log.
  */
 
-#ifndef ROOFTREE_APPENDER_FILE_H
-#define ROOFTREE_APPENDER_FILE_H
+#pragma once
 
 #include "Appender.h"
 
@@ -44,5 +43,3 @@ class AppenderFile : public Appender {
   uint64 _size = 0;
   FILE* _file = nullptr;
 };
-
-#endif  // ROOFTREE_APPENDER_FILE_H

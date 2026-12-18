@@ -7,8 +7,7 @@
  * again (and racing the old session's save).
  */
 
-#ifndef ARENA_PLAYER_H
-#define ARENA_PLAYER_H
+#pragma once
 
 #include "ArenaDatabase.h"
 #include "Define.h"
@@ -63,5 +62,3 @@ class Player : public Unit {
   uint32 _playTimeMs;
   bool _saveNeeded = false;
 };
-
-#endif  // ARENA_PLAYER_H

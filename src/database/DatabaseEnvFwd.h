@@ -2,8 +2,7 @@
  * This file is part of Rooftree, under the GNU GPL, version 3 or later: see COPYING.
  */
 
-#ifndef ROOFTREE_DATABASE_ENV_FWD_H
-#define ROOFTREE_DATABASE_ENV_FWD_H
+#pragma once
 
 #include <future>
 #include <memory>
@@ -34,5 +33,3 @@ class Transaction;
 
 template <typename T>
 using SQLTransaction = std::shared_ptr<Transaction<T>>;
-
-#endif  // ROOFTREE_DATABASE_ENV_FWD_H

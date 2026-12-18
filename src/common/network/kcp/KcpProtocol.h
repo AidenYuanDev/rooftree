@@ -32,8 +32,7 @@
  *   Close       both               body: code u16 + reason, the connection is gone
  */
 
-#ifndef ROOFTREE_KCP_PROTOCOL_H
-#define ROOFTREE_KCP_PROTOCOL_H
+#pragma once
 
 #include "Define.h"
 
@@ -173,5 +172,3 @@ class ReplayWindow {
   bool _any = false;
 };
 }  // namespace Rooftree::Net::Kcp
-
-#endif  // ROOFTREE_KCP_PROTOCOL_H

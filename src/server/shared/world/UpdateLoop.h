@@ -15,8 +15,7 @@
  *    average and at most ("server.world"), the numbers to tune the per-update message budget with
  */
 
-#ifndef ROOFTREE_UPDATE_LOOP_H
-#define ROOFTREE_UPDATE_LOOP_H
+#pragma once
 
 #include "DeadlineTimer.h"
 #include "Define.h"
@@ -102,5 +101,3 @@ class FreezeDetector {
   uint32 _maxCoreStuckTimeInMs;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_UPDATE_LOOP_H

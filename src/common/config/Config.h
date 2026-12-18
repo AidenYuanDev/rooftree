@@ -27,8 +27,7 @@
  * loaded: "Database.Login.Host" -> ROOFTREE_DATABASE_LOGIN_HOST
  */
 
-#ifndef ROOFTREE_CONFIG_H
-#define ROOFTREE_CONFIG_H
+#pragma once
 
 #include "Define.h"
 #include "Result.h"
@@ -151,5 +150,3 @@ class ConfigMgr {
 };
 
 #define sConfigMgr ConfigMgr::instance()
-
-#endif  // ROOFTREE_CONFIG_H

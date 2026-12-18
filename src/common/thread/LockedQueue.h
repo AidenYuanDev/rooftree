@@ -11,8 +11,7 @@
  * back in front, in their order.
  */
 
-#ifndef ROOFTREE_LOCKED_QUEUE_H
-#define ROOFTREE_LOCKED_QUEUE_H
+#pragma once
 
 #include <concepts>
 #include <deque>
@@ -62,5 +61,3 @@ class LockedQueue {
   mutable std::mutex _mutex;
   std::deque<T> _items;
 };
-
-#endif  // ROOFTREE_LOCKED_QUEUE_H

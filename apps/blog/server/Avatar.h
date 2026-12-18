@@ -11,8 +11,7 @@
  * pictures from GitHub or Google.
  */
 
-#ifndef BLOG_AVATAR_H
-#define BLOG_AVATAR_H
+#pragma once
 
 #include "Define.h"
 #include "Optional.h"
@@ -52,5 +51,3 @@ Rooftree::Result<std::string> WorkerFetchProviderAvatar(
     std::string_view provider,
     std::string const& url);
 }  // namespace Blog
-
-#endif  // BLOG_AVATAR_H

@@ -9,8 +9,7 @@
  * World dropped stops receiving at once.
  */
 
-#ifndef ARENA_SOCKET_H
-#define ARENA_SOCKET_H
+#pragma once
 
 #include "ArenaConnection.h"
 #include "NetworkThread.h"
@@ -63,5 +62,3 @@ class ArenaSocketMgr final : public Rooftree::Net::SocketMgr<ArenaSocketMgrTrait
 };
 
 #define sArenaSocketMgr ArenaSocketMgr::Instance()
-
-#endif  // ARENA_SOCKET_H

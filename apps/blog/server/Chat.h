@@ -9,8 +9,7 @@
  * id}, by those who may read the chat, nobody else.
  */
 
-#ifndef BLOG_CHAT_H
-#define BLOG_CHAT_H
+#pragma once
 
 #include "Define.h"
 
@@ -22,5 +21,3 @@ std::string ChatFileDirectory(std::string const& uploadDirectory);
 // Worker: the files userId sent, from the disk, before its account (and so its messages) is purged
 void WorkerDeleteUserChatFiles(uint32 userId, std::string const& uploadDirectory);
 }  // namespace Blog
-
-#endif  // BLOG_CHAT_H

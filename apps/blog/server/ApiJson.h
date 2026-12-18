@@ -17,8 +17,7 @@
  * out of range or an unknown key.
  */
 
-#ifndef BLOG_API_JSON_H
-#define BLOG_API_JSON_H
+#pragma once
 
 #include "Validation.h"
 
@@ -68,5 +67,3 @@ boost::json::object ErrorToJson(Rooftree::Server::PacketError const& error);
 // Api.fbs (every operation's tables), loaded
 Rooftree::Server::FlatJsonSchema const& GetApiSchema();
 }  // namespace Blog
-
-#endif  // BLOG_API_JSON_H

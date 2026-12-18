@@ -21,8 +21,7 @@
  * in range. The attack stops when its target dies or leaves the map, or the attacker dies.
  */
 
-#ifndef ARENA_UNIT_H
-#define ARENA_UNIT_H
+#pragma once
 
 #include "Define.h"
 
@@ -208,5 +207,3 @@ class Unit {
   uint32 _attackTargetId = 0;
   uint32 _swingTimer = 0;  // ms until the next swing may land
 };
-
-#endif  // ARENA_UNIT_H

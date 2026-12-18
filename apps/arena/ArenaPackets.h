@@ -14,8 +14,7 @@
  * thread only gets valid tables.
  */
 
-#ifndef ARENA_PACKETS_H
-#define ARENA_PACKETS_H
+#pragma once
 
 #include "Arena_generated.h"
 #include "Define.h"
@@ -85,5 +84,3 @@ ClientMessageResult ReadClientJson(std::string_view text, std::unique_ptr<Client
 
 // For logs: "Ping", "0x0123" if none
 std::string GetOpcodeName(Arena::Opcode opcode);
-
-#endif  // ARENA_PACKETS_H

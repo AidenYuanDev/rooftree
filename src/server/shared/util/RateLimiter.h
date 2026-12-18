@@ -10,8 +10,7 @@
  * Cleanup() drops keys whose events all left the window.
  */
 
-#ifndef ROOFTREE_RATE_LIMITER_H
-#define ROOFTREE_RATE_LIMITER_H
+#pragma once
 
 #include "Duration.h"
 
@@ -77,5 +76,3 @@ class RateLimiter {
   std::unordered_map<Key, std::deque<TimePoint>, Hash> _events;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_RATE_LIMITER_H

@@ -5,8 +5,7 @@
  * out of them is a broken system, not an error to handle: it asserts.
  */
 
-#ifndef ROOFTREE_CRYPTO_RANDOM_H
-#define ROOFTREE_CRYPTO_RANDOM_H
+#pragma once
 
 #include "Define.h"
 
@@ -27,5 +26,3 @@ std::array<uint8, Size> GetRandomBytes() {
   return bytes;
 }
 }  // namespace Rooftree::Crypto
-
-#endif  // ROOFTREE_CRYPTO_RANDOM_H

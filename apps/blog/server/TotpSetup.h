@@ -6,8 +6,7 @@
  * and the secret to enter by hand.
  */
 
-#ifndef BLOG_TOTP_SETUP_H
-#define BLOG_TOTP_SETUP_H
+#pragma once
 
 #include "Define.h"
 
@@ -24,5 +23,3 @@ std::string FormatTotpSetup(
     std::span<uint8 const> secret,
     bool terminal);
 }  // namespace Blog
-
-#endif  // BLOG_TOTP_SETUP_H

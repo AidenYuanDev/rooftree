@@ -14,8 +14,7 @@
  * nothing is compressed while serving), answered to clients that accept gzip.
  */
 
-#ifndef ROOFTREE_STATIC_SITE_H
-#define ROOFTREE_STATIC_SITE_H
+#pragma once
 
 #include "Define.h"
 #include "HttpCommon.h"
@@ -84,5 +83,3 @@ void SetStaticResponse(
 // while it reads, keep such files small. Empty if it can't be read
 Optional<std::string> ReadWholeFile(std::filesystem::path const& path);
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_STATIC_SITE_H

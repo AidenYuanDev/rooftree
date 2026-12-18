@@ -22,8 +22,7 @@
  * awaits from elsewhere (asio completions, GameClockAsio.h) comes back to it there.
  */
 
-#ifndef ROOFTREE_CLOCK_PUMP_H
-#define ROOFTREE_CLOCK_PUMP_H
+#pragma once
 
 #include "DeadlineTimer.h"
 #include "Duration.h"
@@ -78,5 +77,3 @@ class ClockPump {
   bool _stopped = false;
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_CLOCK_PUMP_H

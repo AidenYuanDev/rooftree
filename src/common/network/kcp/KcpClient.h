@@ -13,8 +13,7 @@
  * Send, SendUnreliable and Close may be called from any thread.
  */
 
-#ifndef ROOFTREE_KCP_CLIENT_H
-#define ROOFTREE_KCP_CLIENT_H
+#pragma once
 
 #include "DeadlineTimer.h"
 #include "IoContext.h"
@@ -107,5 +106,3 @@ class Client : public std::enable_shared_from_this<Client> {
   std::array<uint8, MaxDatagramSize + 1> _receiveBuffer;
 };
 }  // namespace Rooftree::Net::Kcp
-
-#endif  // ROOFTREE_KCP_CLIENT_H

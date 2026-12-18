@@ -3,8 +3,7 @@
  * timeout, waiting for a condition, and the io_context that owns a server's acceptor.
  */
 
-#ifndef ROOFTREE_NETWORK_TEST_HELPERS_H
-#define ROOFTREE_NETWORK_TEST_HELPERS_H
+#pragma once
 
 #include "Define.h"
 #include "IoContext.h"
@@ -88,5 +87,3 @@ struct StopNetworkGuard {
 };
 
 }  // namespace NetworkTest
-
-#endif  // ROOFTREE_NETWORK_TEST_HELPERS_H

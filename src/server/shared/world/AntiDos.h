@@ -25,8 +25,7 @@
  * everything else out of the log.
  */
 
-#ifndef ROOFTREE_ANTI_DOS_H
-#define ROOFTREE_ANTI_DOS_H
+#pragma once
 
 #include "Define.h"
 #include "Duration.h"
@@ -151,5 +150,3 @@ class AntiDosCounter {
   std::unordered_map<uint32, ViolationRun> _runs;  // by type id
 };
 }  // namespace Rooftree::Server
-
-#endif  // ROOFTREE_ANTI_DOS_H
