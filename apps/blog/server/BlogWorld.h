@@ -37,6 +37,7 @@
 #include "ServerStatus.h"
 #include "SessionMgr.h"
 #include "StaticSite.h"
+#include "StatusFeed.h"
 #include "Task.h"
 #include "Ticker.h"
 
@@ -186,6 +187,7 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   // The status page's numbers
   ServerStatus const& GetServerStatus() const { return _status; }
   ServerStatus& GetServerStatus() { return _status; }
+  StatusFeed& GetStatusFeed() { return _statusFeed; }
 
   // Reads of the site's pages
   Analytics& GetAnalytics() { return _analytics; }
@@ -255,6 +257,7 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   Rooftree::Task<void> CleanupEvery();
   Rooftree::Task<void> FlushStatsEvery();
   Rooftree::Task<void> PublishScheduledPostsEvery();
+  Rooftree::Task<void> PushStatusEvery();
   // Every Server.WorldTick, what AddWorldTick added
   Rooftree::Task<void> RunWorldTicks();
   static void OnCoroutineError(std::exception_ptr error);
@@ -317,6 +320,7 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   Presence _presence;
   Collab _collab;
   ServerStatus _status;
+  StatusFeed _statusFeed;
   Analytics _analytics;
   Newsletter _newsletter;
 

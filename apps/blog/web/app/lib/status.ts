@@ -1,7 +1,9 @@
 import type { ServerStatus } from './schemas'
 
-// The status page asks for the day once, then every few seconds only for the samples after the last
-// one it has (?since=): those are added to it, and what is more than a day older than the newest goes
+// The status page asks for the day once, then gets the samples after the last one it has: pushed over
+// its WebSocket, and asked for (?since=) now and then in case that is down. Those are added to it, the
+// ones it has already left out (both ways may bring one, and the first push repeats a few), and what is
+// more than a day older than the newest goes
 export const statusWindow = 24 * 60 * 60
 
 export function mergeStatus(before: ServerStatus | undefined, next: ServerStatus): ServerStatus {
@@ -10,11 +12,14 @@ export function mergeStatus(before: ServerStatus | undefined, next: ServerStatus
   if (next.now.uptime < before.now.uptime) return next
 
   const keys = Object.keys(next.series) as (keyof ServerStatus['series'])[]
-  const at = [...before.series.at, ...next.series.at]
+  const had = before.series.at.at(-1) ?? -Infinity
+  const fresh = next.series.at.findIndex((time) => time > had)
+  const from = fresh === -1 ? next.series.at.length : fresh
+  const at = [...before.series.at, ...next.series.at.slice(from)]
   const newest = at.at(-1) ?? 0
   const first = at.findIndex((time) => time > newest - statusWindow)
   const series = Object.fromEntries(
-    keys.map((key) => [key, [...before.series[key], ...next.series[key]].slice(first)]),
+    keys.map((key) => [key, [...before.series[key], ...next.series[key].slice(from)].slice(first)]),
   ) as ServerStatus['series']
   return { ...next, series }
 }

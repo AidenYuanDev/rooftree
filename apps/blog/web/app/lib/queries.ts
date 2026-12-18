@@ -889,7 +889,9 @@ export function useServerStatus() {
       const since = before?.series.at.at(-1)
       return mergeStatus(before, await api(`/api/status${since ? `?since=${since}` : ''}`, ServerStatus))
     },
-    refetchInterval: 10_000,
+    // The numbers come pushed over the page's WebSocket (components/live.tsx); this only covers a
+    // connection that is down
+    refetchInterval: 60_000,
   })
 }
 

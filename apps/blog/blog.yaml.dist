@@ -575,6 +575,11 @@ Blog:
 #                     last 1440 of them: a day with the default.
 #        Default:     60
 #
+#    Blog.Status.PushInterval
+#        Description: Milliseconds between two pushes of the status page's numbers to the admin's
+#                     open status pages, over their WebSocket (at least 100).
+#        Default:     2000
+#
 #    Blog.Stats.DayOffset
 #        Description: Where the statistics' day begins (the admin's Statistics page), in minutes east
 #                     of UTC: 480 is China's midnight, 0 UTC's.
@@ -613,6 +618,7 @@ Blog:
     Debounce: 10
   Status:
     SampleInterval: 60
+    PushInterval: 2000
 
   Stats:
     DayOffset: 480

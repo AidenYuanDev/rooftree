@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { localePath, useLang } from '~/lib/lang'
 import { addChatMessage, queryKeys, removeChatMessages, replaceChatMessage, useMe } from '~/lib/queries'
-import { type ChatChannelsList, ChatMessageItem } from '~/lib/schemas'
+import { type ChatChannelsList, ChatMessageItem, ServerStatus } from '~/lib/schemas'
+import { mergeStatus } from '~/lib/status'
 import { useChatStore } from '~/stores/chat'
 import { useLiveStore } from '~/stores/live'
 
@@ -133,6 +134,11 @@ export function Live() {
           if (removed.success) removeChatMessages(queryClient, removed.data.channelId, removed.data.id)
         } else if (message.type === 'chat_channels_changed') {
           void queryClient.invalidateQueries({ queryKey: ['chat', 'channels'] })
+        } else if (message.type === 'status') {
+          // The status page's numbers (the admin's, while it watches "status"): onto what it loaded
+          const parsed = ServerStatus.safeParse(message)
+          if (parsed.success)
+            queryClient.setQueryData<ServerStatus>(['status'], (before) => (before ? mergeStatus(before, parsed.data) : before))
         } else if (message.type === 'published' && message.path) {
           const { t: translate, lang: current } = latest.current
           toast(translate('live.published'), {

@@ -7,11 +7,13 @@ import { Skeleton } from '~/components/ui/skeleton'
 import { useLang } from '~/lib/lang'
 import { privateMeta } from '~/lib/page'
 import { useServerStatus } from '~/lib/queries'
+import { useWatch } from '~/stores/live'
 import type { ServerStatus, StatusMeasure } from '~/lib/schemas'
 import { formatTime, formatUptime } from '~/lib/status'
 
-// 看云: how the server under the site is doing, for logged in readers. The page is a prerendered shell,
-// the numbers come from /api/status once the reader is known (a login link otherwise)
+// 看云: how the server under the site is doing, for the admin. The page is a prerendered shell, the
+// numbers come from /api/status once the reader is known (a login link otherwise), then pushed over the
+// page's WebSocket every few seconds while it is open (it watches "status": StatusFeed.h on the server)
 
 export const meta = ({ params }: Route.MetaArgs) => privateMeta(params.lang, 'status.title')
 
@@ -83,6 +85,8 @@ function Numbers({ status }: { status: ServerStatus }) {
 function Status() {
   const { t } = useTranslation()
   const status = useServerStatus()
+  // The server pushes the numbers while this watches them
+  useWatch('status')
   if (status.data) return <Numbers status={status.data} />
   if (status.isError) return <p className="py-16 text-center text-muted-foreground">{t('status.error')}</p>
   return <Skeleton className="h-48 w-full" />

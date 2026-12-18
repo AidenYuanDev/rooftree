@@ -131,7 +131,7 @@ export const zh = {
     now: '现在',
     empty: '刚刚启动，第一份记录一分钟后就到。',
     error: '暂时看不到云，稍后会再试。',
-    updated: '{{time}} 更新，每 10 秒刷新',
+    updated: '{{time}} 更新，实时推送',
   },
   drive: {
     title: '网盘',

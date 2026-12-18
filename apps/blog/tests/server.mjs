@@ -71,6 +71,8 @@ function writeConfig(dir, { origins, captcha, mailInterval, oauth }) {
     [/Command: ""\n    Debounce: 10/, `Command: "echo built >> ${join(dir, 'rebuilds')}"\n    Debounce: 1`],
     // A status sample a second, not a minute
     [/SampleInterval: 60/, 'SampleInterval: 1'],
+    // Pushed to the status page twice a second, not every two
+    [/PushInterval: 2000/, 'PushInterval: 500'],
     [/Level: 3\n    Appenders: \[Console\]/, 'Level: 4\n    Appenders: [Console]'],
     [/auth\.oauth: \{ Window: 60, MaxCount: 20 \}/, 'auth.oauth: { Window: 60, MaxCount: 1000 }'],
     // GitHub and Google: a fake provider's endpoints (oauth.test.mjs), else off

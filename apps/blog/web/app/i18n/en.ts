@@ -132,7 +132,7 @@ export const en: Resources = {
     now: 'now',
     empty: 'Just started: the first sample comes within a minute.',
     error: "Can't see the clouds right now, trying again soon.",
-    updated: 'Updated {{time}}, every 10 seconds',
+    updated: 'Updated {{time}}, live',
   },
   drive: {
     title: 'Drive',

@@ -457,7 +457,12 @@ test("the status page is the admin's", async ({ page }) => {
   await expect(page.getByText('Up for')).toBeVisible()
   // A sample a second in the tests: the day's charts are there
   await expect(page.getByRole('img', { name: /^Requests per minute: now/ })).toBeVisible()
-  await expect(page.getByText(/^Updated \d\d:\d\d, every 10 seconds$/)).toBeVisible()
+  await expect(page.getByText(/^Updated \d\d:\d\d, live$/)).toBeVisible()
+  // Pushed over the page's WebSocket (twice a second in the tests): the uptime moves on by itself,
+  // long before the page would ask again
+  const uptime = page.getByText('Up for').locator('xpath=following-sibling::p[1]')
+  const shown = await uptime.textContent()
+  await expect(uptime).not.toHaveText(shown ?? '', { timeout: 5000 })
 })
 
 test('the site settings', async ({ page }) => {

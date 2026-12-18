@@ -53,6 +53,7 @@ BlogWorld::BlogWorld(std::size_t workerThreads) : SessionMgr(workerThreads) {
   _coroutines.Spawn(CleanupEvery());
   _coroutines.Spawn(FlushStatsEvery());
   _coroutines.Spawn(PublishScheduledPostsEvery());
+  _coroutines.Spawn(PushStatusEvery());
   _coroutines.Spawn(RunWorldTicks());
 }
 
@@ -76,6 +77,15 @@ Rooftree::Task<void> BlogWorld::PublishScheduledPostsEvery() {
     co_await _clock.Wait(ScheduledPostsInterval);
     if (!_scheduledPublish.valid())
       _scheduledPublish = std::async(std::launch::async, &PublishDuePostsDirect);
+  }
+}
+
+// To the admin's status pages open now (StatusFeed.h); nothing to do without one
+Rooftree::Task<void> BlogWorld::PushStatusEvery() {
+  for (;;) {
+    co_await _clock.Wait(_settings.StatusPushInterval);
+    if (_statusFeed.GetWatcherCount())
+      _statusFeed.Push(_status, _presence);
   }
 }
 

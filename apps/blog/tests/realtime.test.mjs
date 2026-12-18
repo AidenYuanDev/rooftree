@@ -220,6 +220,45 @@ describe('status', () => {
     assert.ok(later.json.series.at.every((at) => at > last))
     page.socket.close()
   })
+
+  test('pushed to the admin\'s page while it watches, to nobody else', async () => {
+    const cookieOf = (client) => [...client.cookies].map(([k, v]) => `${k}=${v}`).join('; ')
+    const reader = new Client()
+    await reader.post('/api/auth/register', { username: 'reader_push', displayName: 'P', email: 'reader-push@example.com', password: 'password reader' })
+    assert.equal((await reader.post('/api/auth/login', { login: 'reader_push', password: 'password reader' })).status, 200)
+
+    const author = connect({ Origin: origin, Cookie: cookieOf(admin) })
+    const someone = connect({ Origin: origin, Cookie: cookieOf(reader) })
+    const nobody = connect()
+    await Promise.all([author.opened, someone.opened, nobody.opened])
+    for (const page of [author, someone, nobody]) page.send({ type: 'page', path: '/en/status', watch: ['status'] })
+
+    // The admin's: the numbers now, and a few samples it may have already (one a second in the tests)
+    const first = await author.next((m) => m.type === 'status')
+    assert.equal(first.interval, 1)
+    assert.ok(first.now.uptime >= 1 && first.now.cores >= 1)
+    assert.ok(first.series.at.length >= 1 && first.series.at.length <= 5)
+    for (const values of Object.values(first.series)) assert.equal(values.length, first.series.at.length)
+
+    // Then only the samples after the ones sent
+    const newest = first.series.at.at(-1)
+    const later = await author.next((m) => m.type === 'status' && m !== first && m.series.at.length > 0)
+    assert.ok(later.series.at.every((at) => at > newest))
+
+    // Not to a reader who isn't the admin, nor to nobody
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    assert.ok(!someone.received.some((m) => m.type === 'status'))
+    assert.ok(!nobody.received.some((m) => m.type === 'status'))
+
+    // Off the status page: no more
+    author.send({ type: 'page', path: '/en/posts', watch: [] })
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    const count = author.received.filter((m) => m.type === 'status').length
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    assert.equal(author.received.filter((m) => m.type === 'status').length, count)
+
+    for (const page of [author, someone, nobody]) page.socket.close()
+  })
 })
 
 // Every mail to address, decoded

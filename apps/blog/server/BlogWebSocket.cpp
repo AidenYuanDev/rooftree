@@ -16,7 +16,10 @@
 #include "PreparedStatement.h"
 #include "QueryResult.h"
 #include "SecurityUtils.h"
+#include "StatusFeed.h"
 #include "WorldHttpService.h"
+
+#include <algorithm>
 
 namespace Blog {
 namespace {
@@ -73,7 +76,12 @@ Rooftree::Task<void> VisitPage(
     std::string loginHash,
     std::string page,
     std::vector<std::string> watch) {
-  Optional<AuthInfo> auth = co_await session.FindLogin(std::move(loginHash));
+  Optional<AuthInfo> auth = co_await session.FindLogin(loginHash);
+  // The status page's numbers, pushed: the admin's only
+  if (auth && auth->User.IsAdmin() && std::ranges::find(watch, StatusFeed::Target) != watch.end())
+    sWorld->GetStatusFeed().Watch(socket, std::move(loginHash));
+  else
+    sWorld->GetStatusFeed().Unwatch(socket.get());
   sWorld->GetPresence().Visit(socket, std::move(page), auth ? auth->User.Id : 0, std::move(watch));
 }
 }  // namespace
@@ -103,8 +111,10 @@ void BlogSession::HandleWsPage(Rooftree::Server::WebSocketJsonMessage& message) 
   // Who reads it: the login of the handshake's cookie, while it lasts
   std::shared_ptr<Rooftree::Server::WorldWebSocket> socket = message.GetSocket();
   std::string const& loginHash = static_cast<BlogWebSocket const&>(*socket).GetLoginHash();
-  if (loginHash.empty())
+  if (loginHash.empty()) {
+    sWorld->GetStatusFeed().Unwatch(socket.get());
     return sWorld->GetPresence().Visit(socket, std::move(page), 0, std::move(watch));
+  }
 
   Spawn(VisitPage(*this, socket, loginHash, std::move(page), std::move(watch)));
 }

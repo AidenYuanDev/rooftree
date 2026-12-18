@@ -17,6 +17,8 @@
  *   server  -> {"type": "presence", "page": 2, "site": 9}          when the counts change
  *   server  -> {"type": "published", "kind": "post", "path": "/posts/hello", "title": "..."}
  *   server  -> {"type": "changed", "target": "post:12", "what": "comments"}   (Presence.h)
+ *   server  -> {"type": "status", "now": {...}, "series": {...}}   to the admin's page watching
+ *              "status", every Blog.Status.PushInterval (StatusFeed.h)
  *
  * Binary messages are the API's packets (ApiPackets.h). A connection with a login may send messages
  * as big as an HTTP request's body, the others 4 KiB.

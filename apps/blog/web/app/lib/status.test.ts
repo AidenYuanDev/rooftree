@@ -34,6 +34,21 @@ test('new samples are added, a day is kept', () => {
   expect(later.series.load).toEqual([1])
 })
 
+test('samples it already has are left out, the columns stay in step', () => {
+  const before = status(100, [60, 120, 180])
+  // A push repeating the newest ones it was sent, then one new: each sample's own value
+  const next = status(200, [120, 180, 240])
+  next.series.load = [12, 18, 24]
+  const merged = mergeStatus(before, next)
+  expect(merged.series.at).toEqual([60, 120, 180, 240])
+  expect(merged.series.load).toEqual([1, 1, 1, 24])
+  expect(merged.series.readers).toHaveLength(4)
+  // Nothing new: the numbers now still come, the series stays
+  const same = mergeStatus(merged, status(210, [180, 240]))
+  expect(same.series.at).toEqual([60, 120, 180, 240])
+  expect(same.now.uptime).toBe(210)
+})
+
 test('after a restart the page starts over', () => {
   expect(mergeStatus(status(5000, [60, 120]), status(10, [180])).series.at).toEqual([180])
   expect(mergeStatus(undefined, status(10, [180])).series.at).toEqual([180])

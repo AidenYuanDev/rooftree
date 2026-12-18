@@ -123,6 +123,10 @@ bool BlogSettings::LoadFromConfig(Config const& config) {
       std::max(
           1u, config.Get<uint32>(
                   "Blog.Status.SampleInterval", uint32(settings.StatusSampleInterval.count()))));
+  settings.StatusPushInterval = Milliseconds(
+      std::max(
+          100u, config.Get<uint32>(
+                    "Blog.Status.PushInterval", uint32(settings.StatusPushInterval.count()))));
 
   settings.Mail = Rooftree::Server::MailSettings::FromConfig(config, "Blog.Mail");
   settings.MailOutboxDirectory = config.Get<std::string>("Blog.Mail.OutboxDirectory", "");

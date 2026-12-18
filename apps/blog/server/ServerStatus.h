@@ -11,7 +11,7 @@
  * memory, free disk. The numbers come from /proc and the file system, read on the main thread once
  * a minute and per status request (a few small files); elsewhere than Linux those numbers stay 0.
  *
- * For logged in users only (/api/status takes a login), and even so nothing that says where or what
+ * For the admin only (/api/status, and the pushes of StatusFeed.h), and even so nothing that says where or what
  * the server is: no addresses, paths, versions or settings.
  *
  * Main thread only, like everything in BlogWorld.

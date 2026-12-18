@@ -82,8 +82,10 @@ struct BlogSettings {
   std::string RebuildCommand;  // empty: never
   Seconds RebuildDebounce = 10s;
 
-  // The status page (ServerStatus.h): a sample this often
+  // The status page (ServerStatus.h): a sample this often, and its numbers pushed to an open one
+  // this often (StatusFeed.h)
   Seconds StatusSampleInterval = 60s;
+  Milliseconds StatusPushInterval = 2s;
   // Where the statistics' day begins: minutes east of UTC (China's by default)
   Minutes StatsDayOffset = 480min;
 
