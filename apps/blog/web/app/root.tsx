@@ -44,12 +44,22 @@ function ThemeSync() {
   return null
 }
 
+// <html data-hydrated> once React has the page: what the e2e tests wait for before clicking, the
+// prerendered page's layout being settled by then
+function HydratedMark() {
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = ''
+  }, [])
+  return null
+}
+
 export default function App() {
   // One client per app: the prerender build renders pages one after another, each gets its own
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }))
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
+      <HydratedMark />
       <Outlet />
       <Toaster position="top-center" />
     </QueryClientProvider>

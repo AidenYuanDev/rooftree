@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { loginAsAdmin, mailTo } from './helpers'
+import { loginAsAdmin, mailTo, settled } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -39,6 +39,7 @@ test('the admin writes, publishes and renames a post', async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/admin\/posts\/\d+$/)
 
   await page.goto('/en')
+  await settled(page)
   await page.getByRole('link', { name: 'Hello from the browser' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Hello from the browser' })).toBeVisible()
   await expect(page.locator('article strong')).toHaveText('bold')
@@ -52,6 +53,7 @@ test('the admin writes, publishes and renames a post', async ({ page }) => {
 
   // A new address keeps the old one working
   await page.goto('/en/admin')
+  await settled(page)
   await page.getByRole('link', { name: 'Hello from the browser' }).click()
   await page.getByLabel('Address').fill('hello-renamed')
   await page.getByRole('button', { name: 'Save the settings' }).click()
@@ -95,6 +97,7 @@ test('a reader registers, confirms the address and logs in', async ({ page }) =>
 
 test('the language switch keeps the page', async ({ page }) => {
   await page.goto('/zh/posts/hello-renamed')
+  await settled(page)
   await page.getByRole('button', { name: '语言' }).click()
   await page.getByRole('menuitem', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en\/posts\/hello-renamed$/)
@@ -269,6 +272,7 @@ test('a passage of the other language’s page: no marker here, its quote below 
 test('the post loses a passage: the admin is told, its readers see what it was, the comment moves to another', async ({ page }) => {
   await loginAsAdmin(page)
   await page.goto('/en/admin')
+  await settled(page)
   await page.getByRole('link', { name: 'Hello from the browser' }).click()
   // Its text is written live, published apart
   await replaceText(page, 'Text (Markdown)', '# Heading\n\nSomething else entirely.\n\n```cpp\nint main() {}\n```')
@@ -283,11 +287,13 @@ test('the post loses a passage: the admin is told, its readers see what it was, 
 
   // Readers find it below the post, with what it was on
   await page.goto('/en/posts/hello-renamed')
+  await settled(page)
   await page.getByText('A comment whose text changed').click()
   await expect(page.locator('mark', { hasText: 'bold text' })).toBeVisible()
 
   // The admin moves it to another passage
   await page.goto('/en/admin/comments?passage=orphaned')
+  await settled(page)
   await item.getByRole('link', { name: 'Choose in the post' }).click()
   await expect(page.getByText('Select the passage this comment is on in the post')).toBeVisible()
   await selectInPost(page, 'Something else', 'Something else')
@@ -298,6 +304,7 @@ test('the post loses a passage: the admin is told, its readers see what it was, 
 
   // Its versions: as published, and as changed (a new address alone isn't one)
   await page.goto('/en/admin')
+  await settled(page)
   await page.getByRole('link', { name: 'Hello from the browser' }).click()
   await page.getByRole('button', { name: 'Versions' }).click()
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(2)
@@ -306,6 +313,7 @@ test('the post loses a passage: the admin is told, its readers see what it was, 
 test('the admin invites an editor to a post and lets a reader write', async ({ page }) => {
   await loginAsAdmin(page)
   await page.goto('/en/admin')
+  await settled(page)
   await page.getByRole('link', { name: 'Hello from the browser' }).click()
   await page.getByRole('button', { name: 'Editors' }).click()
   const dialog = page.getByRole('dialog')
@@ -323,6 +331,7 @@ test('the admin invites an editor to a post and lets a reader write', async ({ p
   await page.keyboard.press('Escape')
 
   await page.goto('/en/admin/users')
+  await settled(page)
   await page.getByRole('link', { name: '读者' }).first().click()
   await page.getByLabel('Writes posts').click()
   await expect(page.getByText('It writes posts now')).toBeVisible()
@@ -332,6 +341,7 @@ test('the admin invites an editor to a post and lets a reader write', async ({ p
 test('two pages edit a post together, live', async ({ page, browser }) => {
   await loginAsAdmin(page)
   await page.goto('/en/admin')
+  await settled(page)
   await page.getByRole('link', { name: 'Hello from the browser' }).click()
   await expect(page).toHaveURL(/\/en\/admin\/posts\/\d+$/)
   const url = page.url()
@@ -409,6 +419,7 @@ test('a reader the admin lets write publishes a post of its own, which names it'
   await expect(page.getByRole('button', { name: 'Editors' })).toBeVisible()
 
   await page.goto('/en/posts/by-a-reader')
+  await settled(page)
   await page.getByRole('link', { name: '读者' }).last().click()
   await expect(page).toHaveURL(/\/en\/u\/reader$/)
   await expect(page.getByRole('heading', { level: 1, name: '读者' })).toBeVisible()
@@ -429,6 +440,7 @@ test('search finds posts', async ({ page }) => {
 
 test("the footer's RSS and sitemap are pages for readers", async ({ page }) => {
   await page.goto('/en')
+  await settled(page)
   await page.locator('footer').getByRole('link', { name: 'RSS' }).click()
   await expect(page).toHaveURL(/\/en\/rss$/)
   await expect(page.getByRole('main').locator('code').first()).toHaveText(/^https?:\/\/[^/]+\/en\/feed\.xml$/)
@@ -451,6 +463,7 @@ test("the status page is the admin's", async ({ page }) => {
   // The admin's menu has it
   await loginAsAdmin(page)
   await page.goto('/en')
+  await settled(page)
   await page.getByRole('button', { name: 'The Author' }).click()
   await page.getByRole('menuitem', { name: 'Status' }).click()
   await expect(page).toHaveURL(/\/en\/status$/)
@@ -576,6 +589,7 @@ test('the admin makes a moderator, takes a permission and sees them online', asy
   test.setTimeout(60_000)
   await loginAsAdmin(page)
   await page.goto('/en/admin/users')
+  await settled(page)
   await page.getByRole('button', { name: 'New user' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Username').fill('modmo')
@@ -624,6 +638,7 @@ test('the admin gives a reader a drive; they upload, share, and the link opens w
   test.setTimeout(90_000)
   await loginAsAdmin(page)
   await page.goto('/en/admin/users')
+  await settled(page)
   await page.getByRole('button', { name: 'New user' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Username').fill('dana')
@@ -707,6 +722,7 @@ test('the admin gives a reader a drive; they upload, share, and the link opens w
 
   // The admin looks into Dana's drive and deletes a file of it
   await page.goto(danaAdminPage)
+  await settled(page)
   await page.getByRole('link', { name: 'Files and links' }).click()
   await expect(page.getByRole('heading', { name: "Dana Drive's drive" })).toBeVisible()
   await page.getByRole('link', { name: 'Photos' }).click()
@@ -788,6 +804,7 @@ test('an open post shows new comments, reactions and republished text without re
   await expect(reader.locator('article').getByRole('button', { name: 'Like' })).toContainText('1', { timeout: 10_000 })
 
   await page.goto('/en/admin')
+  await settled(page)
   await page.getByRole('link', { name: 'A post for subscribers' }).click()
   const body = page.getByRole('textbox', { name: 'Text (Markdown)' })
   await expect(body).toContainText('Hello, subscribers.')
@@ -820,6 +837,7 @@ test('editors invite others and edit a post directly on its page', async ({ page
   // The author invites Dana with publish right directly from the post page
   await loginAsAdmin(page)
   await page.goto('/en/posts/mailed-e2e')
+  await settled(page)
   await page.locator('article').getByRole('button', { name: 'Editors' }).click()
   const dialog = page.getByRole('dialog', { name: 'Editors' })
   await dialog.getByLabel('Invite an editor').fill('dana')
