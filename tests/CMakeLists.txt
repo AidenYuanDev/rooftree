@@ -3,8 +3,13 @@ include("${Catch2_DIR}/Catch.cmake")
 
 add_executable(tests)
 
+set(excluded "")
+if(NOT REALITY)
+  list(APPEND excluded ${CMAKE_CURRENT_SOURCE_DIR}/reality)
+endif()
+
 collectandaddsourcefiles(tests ${CMAKE_CURRENT_SOURCE_DIR} HEADER_VISIBILITY
-                         PRIVATE)
+                         PRIVATE EXCLUDE ${excluded})
 
 target_link_libraries(tests PRIVATE rooftree-core-interface rooftree
                                     catch2)
