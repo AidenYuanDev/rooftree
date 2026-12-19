@@ -1,0 +1,80 @@
+# Builds and tests what runs on Windows (docs/34-layout-and-build.md: no blog, no REALITY) on every push
+# to main and every pull request, with MSYS2's GCC and its PostgreSQL, so the database tests run too.
+# Debug: the standard library's assertions are on. Apart from CI, as Deploy waits for that one: the
+# blog doesn't run on Windows, and a failure here doesn't hold it back.
+
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md', LICENSE, 'apps/blog/**']
+  pull_request:
+    paths-ignore: ['docs/**', '**.md', LICENSE, 'apps/blog/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: MSYS2
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    env:
+      CCACHE_DIR: ${{ github.workspace }}\.ccache
+      CCACHE_MAXSIZE: 1G
+
+    steps:
+      # Files as they are in the repository, as on Linux
+      - name: No CRLF
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            gcc:p cmake:p ninja:p pkgconf:p ccache:p boost:p openssl:p postgresql:p yaml-cpp:p catch:p
+            argon2:p utf8cpp:p curl:p readline:p flatbuffers:p
+
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-windows-${{ github.sha }}
+          restore-keys: ccache-windows-
+
+      # No precompiled headers: ccache can't cache what uses them
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_BENCHMARKS=ON -DUSE_COREPCH=OFF -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        run: cmake --build build && ccache --show-stats
+
+      # A cluster for this run only, on this machine only
+      - name: C++ tests
+        env:
+          ROOFTREE_DATABASE_TEST_HOST: 127.0.0.1
+          ROOFTREE_DATABASE_TEST_PORT: 55432
+          ROOFTREE_DATABASE_TEST_USER: postgres
+          ROOFTREE_DATABASE_TEST_NAME: rooftree_test
+        run: |
+          initdb -D pgdata -U postgres -A trust -E UTF8 --locale=C > initdb.log
+          pg_ctl -D pgdata -o "-p 55432 -c listen_addresses=127.0.0.1" -l pg.log -w start > pgctl.log 2>&1 < /dev/null
+          createdb -h 127.0.0.1 -p 55432 -U postgres rooftree_test
+          result=0
+          ctest --test-dir build --output-on-failure || result=$?
+          pg_ctl -D pgdata -m fast stop
+          exit $result

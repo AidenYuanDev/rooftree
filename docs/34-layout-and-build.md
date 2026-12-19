@@ -66,7 +66,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,boost,openssl,
 - 控制台的终端和套接字文件权限各有一份实现：[Terminal.cpp](../src/server/shared/console/Terminal.cpp)、[ConsoleSocketFile.cpp](../src/server/shared/console/ConsoleSocketFile.cpp)。MSYS2 自己的终端窗口（mintty）给程序的是管道，不算终端。
 - 头文件名不能和系统的只差大小写（`GameSignal.h` 不叫 `Signal.h`，否则 `<csignal>` 会找到它）；`windows.h` 里关不掉的宏要避开，例如 `LoadString`、`far`。
 
-CI 不编译 Windows，改了平台相关的部分要在 Windows 上跑一遍测试。
+GitHub 上由单独的 `Windows` 工作流（[windows.yml](../.github/workflows/windows.yml)）编译 Debug 并跑全部测试，只改文档或 `apps/blog` 时不跑。博客的部署不等它：它失败了要自己去修，不会挡住上线。
 
 ### 预设和测试
 
