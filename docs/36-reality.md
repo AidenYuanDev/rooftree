@@ -74,7 +74,11 @@ openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | basenc --base64url 
 
 失败的握手、陌生人的连接，对 C++ 来说都是"还没握手完"。陌生人会一直在和真实网站对话，直到它自己断开。因此结束它们的是 **`SetDeadline`**：时间到了 `Socket` 关闭明文这一端，Go 发现后关掉 TCP，连接就结束。上游的 REALITY 服务端自己对"连上来一句话不说"的客户端没有超时。
 
-### 3.3 客户端遇到真实网站的证书
+### 3.3 握手之后何时结束
+
+C++ 关闭明文端后，Go 这边最多再等对方 30 秒（`lingerTimeout`），然后关掉 TCP。有一种情况要专门处理：对方不读数据，Go 卡在写上，就读不到明文端的关闭。所以写操作卡住时，`peerWriter` 每 5 秒用 `poll` 看一次明文端有没有 `POLLHUP`，有才开始给写计时。只要 C++ 没有关闭，写多久都可以，慢的客户端由 `Socket` 的写队列上限和超时来管。
+
+### 3.4 客户端遇到真实网站的证书
 
 密钥不对，或者连接被人转到了真实网站，客户端会拿到一张真的证书。这时如果立刻断开，在外面看来就是"握手完马上挂断"，浏览器不会这样。所以 `realSiteError.visit` 会像浏览器那样请求一次首页，读完再停几秒才关。C++ 这边不用等，握手立刻返回失败。Xray 会接着访问页面里的链接，这里只访问一页。
 
@@ -83,7 +87,7 @@ openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | basenc --base64url 
 - `RealityContext` 建好后不变，任意线程可用。连接只在握手开始前持有它。
 - `RealityStream` 和别的流一样，属于连接所在的网络线程。
 - Go 的运行时随程序启动，有自己的线程。它会安装 `SIGSEGV` 等同步信号的处理函数；不是 Go 代码引起的，会转给程序原来的处理函数。
-- Go 里的 panic 会被 `run` 接住，只断开那个连接；但 Go 运行时的致命错误仍会结束整个进程。
+- `run` 会接住它自己协程里的 panic，只断开那个连接。但 `reality.Server` 解析 ClientHello 和握手时另开了协程，上游在那里没有 `recover`：那里的 panic 会结束整个进程，Go 运行时的致命错误也一样。
 - 程序里用了 Go 之后，不要 `fork()` 完继续运行（例如自己变成守护进程）：子进程里没有 Go 的线程。
 
 ## 5. 设计取舍
@@ -108,10 +112,13 @@ openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | basenc --base64url 
 
 [tests/reality/test_Reality.cpp](../tests/reality/test_Reality.cpp)（标签 `[reality]`）：不连外网，用一个本机的 TLS 1.3 服务器充当真实网站。覆盖双向数据和结束、并发客户端、密钥或 short id 不对、陌生人看到真实网站、deadline 结束握手。
 
+[deps/reality/go/reality_test.go](../deps/reality/go/reality_test.go)：只测 Go 这一侧，用普通 TCP 代替 REALITY，覆盖明文端关闭后连接怎样结束（对方不读、对方空闲、对方读得慢）。CTest 里叫 `reality.go`。
+
 ```sh
 cmake -S . -B build -G Ninja -DREALITY=ON
 cmake --build build --target tests
 build/bin/tests "[reality]"
+ctest --test-dir build -R reality.go
 ```
 
 CI 不编译这个选项，改了这部分要在本机跑。

@@ -26,3 +26,11 @@ set_target_properties(
 catch_discover_tests(tests TEST_SPEC "~[database]")
 # The database tests share their tables: one at a time, also under ctest -j
 catch_discover_tests(tests TEST_SPEC "[database]" PROPERTIES RESOURCE_LOCK test_database)
+
+if(REALITY)
+  # The Go side on its own: how connections end
+  add_test(NAME "reality.go"
+    COMMAND ${CMAKE_COMMAND} -E env GOTOOLCHAIN=local CC=${CMAKE_C_COMPILER} CGO_ENABLED=1
+            ${GO_EXECUTABLE} test -count=1 .
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/deps/reality/go)
+endif()

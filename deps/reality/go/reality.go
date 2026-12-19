@@ -36,15 +36,20 @@ import (
 	"time"
 
 	"github.com/xtls/reality"
+	"golang.org/x/sys/unix"
 )
 
-const (
-	// The client's handshake, and the server's connection to its target. How long a client may take
-	// with its hello is up to the C++ side, which closes its fd
-	handshakeTimeout = 15 * time.Second
-	// How long the peer may stay silent once our side ended its stream: a closed plain fd and one
-	// only shut down for writing look the same from here
+// The client's handshake, and the server's connection to its target. How long a client may take
+// with its hello is up to the C++ side, which closes its fd
+const handshakeTimeout = 15 * time.Second
+
+// Variables only for the tests, which don't wait that long
+var (
+	// How long the peer may stay silent once our side ended its stream, and how long it may take
+	// with what is still to be written (64 KiB at a time) once the plain fd is closed
 	lingerTimeout = 30 * time.Second
+	// How often a write that doesn't get on looks whether the plain fd is closed
+	hangUpCheck = 5 * time.Second
 )
 
 type tlsConn interface {
@@ -231,6 +236,57 @@ func fdConn(fd int) (net.Conn, error) {
 	return net.FileConn(file)
 }
 
+// Whether the C++ side closed its end: one only shut down for writing doesn't hang up, unless ours
+// is too, and then nobody waits for anything but the rest of what is written either
+func hungUp(plain *net.UnixConn) bool {
+	raw, err := plain.SyscallConn()
+	if err != nil {
+		return true
+	}
+	hup := false
+	err = raw.Control(func(fd uintptr) {
+		fds := []unix.PollFd{{Fd: int32(fd)}}
+		n, _ := unix.Poll(fds, 0)
+		hup = n > 0 && fds[0].Revents&unix.POLLHUP != 0
+	})
+	return hup || err != nil
+}
+
+// Writes to the peer for as long as it takes, until the C++ side is gone: a peer that doesn't read
+// would hold the connection as long as it stays, with nobody left to close it
+type peerWriter struct {
+	secure tlsConn
+	plain  *net.UnixConn
+	gone   atomic.Bool
+	check  *time.Timer
+}
+
+func newPeerWriter(secure tlsConn, plain *net.UnixConn) *peerWriter {
+	w := &peerWriter{secure: secure, plain: plain}
+	w.check = time.AfterFunc(time.Hour, func() {
+		if hungUp(plain) {
+			w.gone.Store(true)
+			secure.SetWriteDeadline(time.Now().Add(lingerTimeout))
+		} else {
+			w.check.Reset(hangUpCheck)
+		}
+	})
+	w.check.Stop()
+	return w
+}
+
+func (w *peerWriter) write(data []byte) error {
+	if w.gone.Load() {
+		// A new one for every write: a slow peer still gets everything
+		w.secure.SetWriteDeadline(time.Now().Add(lingerTimeout))
+	} else {
+		w.check.Reset(hangUpCheck)
+		defer w.check.Stop()
+	}
+	_, err := w.secure.Write(data)
+	return err
+}
+
 // What run does with the connection, which the goroutine reading the plain end looks at
 const (
 	shaking int32 = iota
@@ -240,7 +296,8 @@ const (
 
 func run(shake handshaker, conn net.Conn, plain *net.UnixConn) {
 	defer func() {
-		// A bug here must not take the whole C++ process with it
+		// A bug here must not take the whole C++ process with it. Only in this goroutine: the ones
+		// reality.Server starts for itself have no recover, a panic there does
 		if r := recover(); r != nil {
 			report("panic", fmt.Errorf("%v", r))
 		}
@@ -256,6 +313,7 @@ func run(shake handshaker, conn net.Conn, plain *net.UnixConn) {
 	go func() {
 		defer close(sent)
 		buffer := make([]byte, 64<<10)
+		var peer *peerWriter
 		for {
 			n, err := plain.Read(buffer)
 			if state.Load() != established {
@@ -265,7 +323,10 @@ func run(shake handshaker, conn net.Conn, plain *net.UnixConn) {
 				return
 			}
 			if n > 0 {
-				if _, e := secure.Write(buffer[:n]); e != nil {
+				if peer == nil {
+					peer = newPeerWriter(secure, plain)
+				}
+				if e := peer.write(buffer[:n]); e != nil {
 					conn.Close()
 					return
 				}

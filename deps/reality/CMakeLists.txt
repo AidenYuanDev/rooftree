@@ -17,6 +17,7 @@ endif()
 set(archive ${CMAKE_CURRENT_BINARY_DIR}/libreality.a)
 set(header ${CMAKE_CURRENT_BINARY_DIR}/libreality.h)
 file(GLOB sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/go/*.go)
+list(FILTER sources EXCLUDE REGEX "_test\\.go$")
 
 add_custom_command(
   OUTPUT ${archive} ${header}
