@@ -1,6 +1,9 @@
 # REALITY for RealityStream.h: go/ built into a static library with a C interface, its Go runtime
 # included. The Go modules it needs (go.mod, pinned by go.sum) are downloaded by the first build and
 # cached by Go, nothing else of Rooftree's build downloads anything
+if(WIN32)
+  message(FATAL_ERROR "REALITY isn't there on Windows: it hands file descriptors and a socketpair to Go")
+endif()
 find_program(GO_EXECUTABLE go)
 if(NOT GO_EXECUTABLE)
   message(FATAL_ERROR "REALITY needs Go 1.27 or later")

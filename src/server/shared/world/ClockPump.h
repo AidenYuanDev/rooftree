@@ -26,6 +26,7 @@
 
 #include "DeadlineTimer.h"
 #include "Duration.h"
+#include "TimerResolution.h"
 
 #include <chrono>
 #include <cstdint>
@@ -65,6 +66,7 @@ class ClockPump {
   void Step();
   void SleepUntilDue();
 
+  TimerResolution _timerResolution;
   Asio::DeadlineTimer _timer;
   GameClock const& _clock;
   Update _update;

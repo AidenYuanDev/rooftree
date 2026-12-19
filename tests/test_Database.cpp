@@ -19,6 +19,7 @@
 #include "QueryHolder.h"
 #include "QueryResult.h"
 #include "TestDatabaseConfig.h"
+#include "TestEnvironment.h"
 #include "Transaction.h"
 #include "rooftree_catch2.h"
 
@@ -182,8 +183,8 @@ class DatabaseFixture {
 }  // namespace
 
 TEST_CASE("Database settings are read from a YAML mapping", "[database][config]") {
-  ::setenv("ROOFTREE_DATABASE_SECRET_PASSWORD", "from env", 1);
-  REQUIRE(sConfigMgr->LoadString(R"(
+  Rooftree::Test::SetEnvironment("ROOFTREE_DATABASE_SECRET_PASSWORD", "from env");
+  REQUIRE(sConfigMgr->LoadText(R"(
         Database:
           Login: { Host: db.example.org, Port: 5433, User: rooftree, Password: rooftree, Name: auth, WorkerThreads: 2, Ssl: true }
           Defaults: { Host: 127.0.0.1, User: root, Name: world, Password: }
@@ -193,7 +194,7 @@ TEST_CASE("Database settings are read from a YAML mapping", "[database][config]"
           BadPort: { Host: 127.0.0.1, Port: abc, User: root, Name: world }
           BadThreads: { Host: 127.0.0.1, User: root, Name: world, SynchThreads: 300 }
     )"));
-  ::unsetenv("ROOFTREE_DATABASE_SECRET_PASSWORD");
+  Rooftree::Test::SetEnvironment("ROOFTREE_DATABASE_SECRET_PASSWORD", nullptr);
   std::shared_ptr<Config const> config = sConfigMgr->GetConfig();
 
   std::optional<DatabaseConfig> login = config->Get<DatabaseConfig>("Database.Login");
@@ -443,7 +444,7 @@ TEST_CASE_METHOD(
   static std::once_flag registered;
   std::call_once(registered, [] { sLog->RegisterAppender<TestAppenderDB>(); });
 
-  REQUIRE(sConfigMgr->LoadString(R"(
+  REQUIRE(sConfigMgr->LoadText(R"(
         Appender:
           DB: "3,2,0"
         Logger:
@@ -465,7 +466,7 @@ TEST_CASE_METHOD(
     std::this_thread::sleep_for(10ms);
 
   // Back to a logging config without the database before the pool goes away
-  REQUIRE(sConfigMgr->LoadString(R"(
+  REQUIRE(sConfigMgr->LoadText(R"(
         Logger:
           root: "3,"
     )"));

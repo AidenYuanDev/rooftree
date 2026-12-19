@@ -4,6 +4,7 @@
 
 #include "Appender.h"
 
+#include "CalendarTime.h"
 #include "LogMessage.h"
 #include "StringFormat.h"
 
@@ -27,8 +28,7 @@ std::string_view LogLevelName(LogLevel level) {
 }
 
 std::string LogMessage::FormatTime() const {
-  tm local;
-  localtime_r(&Time, &local);
+  tm local = Rooftree::ToLocalTime(Time);
   return Rooftree::StringFormat(
       "{:04}-{:02}-{:02}_{:02}:{:02}:{:02}", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
       local.tm_hour, local.tm_min, local.tm_sec);

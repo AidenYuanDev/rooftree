@@ -620,8 +620,7 @@ class FakeSmtpServer {
   void Run() {
     tcp::socket socket(_io);
     _acceptor.accept(socket);
-    timeval timeout{.tv_sec = 5, .tv_usec = 0};
-    setsockopt(socket.native_handle(), SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    Rooftree::Test::SetSocketTimeout(socket, SO_RCVTIMEO, 5s);
 
     boost::asio::streambuf buffer;
     auto reply = [&](std::string_view line) {

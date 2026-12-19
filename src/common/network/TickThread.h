@@ -28,6 +28,7 @@
 #include "Errors.h"
 #include "IoContext.h"
 #include "Task.h"
+#include "TimerResolution.h"
 
 #include <atomic>
 #include <functional>
@@ -106,6 +107,7 @@ class TickThread {
   std::unique_ptr<std::thread> _thread;
   std::function<void()> _tick;
   std::function<void()> _onExit;
+  Rooftree::TimerResolution _timerResolution;
   Asio::IoContext _ioContext;
   Asio::DeadlineTimer _tickTimer;
 };

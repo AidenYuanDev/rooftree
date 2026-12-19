@@ -201,7 +201,7 @@ class AntiDosLogCapture {
   };
 
   static void LoadLogConfig(std::string const& config) {
-    REQUIRE(sConfigMgr->LoadString(config));
+    REQUIRE(sConfigMgr->LoadText(config));
     sLog->LoadFromConfig();
   }
 };

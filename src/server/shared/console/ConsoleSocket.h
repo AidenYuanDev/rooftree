@@ -3,7 +3,7 @@
  *
  * The console on a unix socket, for the host's own admin. Whoever may open the socket file is let
  * in, so it is created for its owner only (0600) and a client must run as the server's user or root
- * (checked with SO_PEERCRED as well). No port, no password.
+ * (checked as well, see ConsoleSocketFile.h, also for Windows). No port, no password.
  *
  *   server  ConsoleSocketServer, on the network's io context: every client is a console of its own,
  *           commands run as in Console.h

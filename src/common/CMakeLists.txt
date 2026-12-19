@@ -18,6 +18,13 @@ target_link_libraries(rooftree-common
     boost
     openssl)
 
+# timeBeginPeriod (TimerResolution.h)
+if(WIN32)
+  target_link_libraries(rooftree-common
+    PRIVATE
+      winmm)
+endif()
+
 # Every executable links rooftree-common, so this swaps the allocator for all of them
 if(TARGET jemalloc)
   target_link_libraries(rooftree-common

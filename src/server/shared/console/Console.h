@@ -19,7 +19,7 @@
  *
  * ConsoleThread:
  *  - no readline: the terminal's own line editing (ConsoleSocket.h's client has readline)
- *  - started only when stdin is a terminal (CanStart). Under systemd or docker without a tty stdin
+ *  - started only when stdin is a terminal (CanStart, Terminal.h). Under systemd or docker without a tty stdin
  *    is /dev/null. The end of the input (Ctrl+D) only ends the console, never the server
  */
 
@@ -27,6 +27,7 @@
 
 #include "ConsoleCommand.h"
 #include "ServerSession.h"
+#include "Terminal.h"
 
 #include <atomic>
 #include <thread>
@@ -116,6 +117,8 @@ class ConsoleThread {
   MessageType const& _type;
   CommandTable const& _commands;
   std::shared_ptr<TerminalOutput> _output;
+  TerminalReader _reader;
+  std::atomic<bool> _reading = false;
   std::atomic<bool> _stopped = false;
   std::thread _thread;
 };

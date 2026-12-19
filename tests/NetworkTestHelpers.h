@@ -7,10 +7,10 @@
 
 #include "Define.h"
 #include "IoContext.h"
+#include "SocketTimeout.h"
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/ip/tcp.hpp>
-#include <sys/socket.h>
 
 #include <chrono>
 #include <thread>
@@ -30,8 +30,7 @@ inline uint16 FindFreePort() {
 inline tcp::socket Connect(boost::asio::io_context& io, uint16 port) {
   tcp::socket socket(io);
   socket.connect(tcp::endpoint(boost::asio::ip::make_address("127.0.0.1"), port));
-  timeval timeout{.tv_sec = 5, .tv_usec = 0};
-  setsockopt(socket.native_handle(), SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+  Rooftree::Test::SetSocketTimeout(socket, SO_RCVTIMEO, 5s);
   return socket;
 }
 

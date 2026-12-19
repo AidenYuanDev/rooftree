@@ -16,10 +16,9 @@
 #include <boost/asio/write.hpp>
 #include <boost/json/parse.hpp>
 #include <boost/json/serialize.hpp>
-#include <poll.h>
-#include <unistd.h>
 
 #include <filesystem>
+#include <random>
 #include <thread>
 
 using namespace Rooftree::Server;
@@ -327,18 +326,22 @@ TEST_CASE("The console socket runs a client's commands", "[server][console]") {
   });
 
   std::string path = (std::filesystem::temp_directory_path() /
-                      ("rooftree-console-test-" + std::to_string(getpid()) + ".sock"))
+                      ("rooftree-console-test-" + std::to_string(std::random_device()()) + ".sock"))
                          .string();
   ConsoleTestMgr mgr;
   Rooftree::Asio::IoContext ioContext;
   auto workGuard = boost::asio::make_work_guard(ioContext);
   std::thread ioThread([&] { ioContext.run(); });
   ConsoleSocketServer server(mgr, table, "> ");
-  REQUIRE(server.Start(ioContext, path));
+  Rooftree::Result<> listening = server.Start(ioContext, path);
+  INFO((listening ? std::string() : listening.error()));
+  REQUIRE(listening);
+#ifndef _WIN32
   // Only for its owner
   CHECK(
       (std::filesystem::status(path).permissions() & std::filesystem::perms::all) ==
       (std::filesystem::perms::owner_read | std::filesystem::perms::owner_write));
+#endif
   // A second server on the same socket is refused
   {
     ConsoleSocketServer second(mgr, table);
@@ -388,15 +391,14 @@ TEST_CASE("The console socket runs a client's commands", "[server][console]") {
 
   // Something else than a line closes the connection
   boost::asio::write(client, boost::asio::buffer(std::string("not json\n")));
+  client.non_blocking(true);
   boost::system::error_code readError;
   for (int i = 0; i < 2000 && !readError; ++i) {
     char byte;
-    if (client.available()) {
-      client.read_some(boost::asio::buffer(&byte, 1), readError);
-    } else {
-      pollfd fd{.fd = client.native_handle(), .events = POLLIN, .revents = 0};
-      if (poll(&fd, 1, 1) > 0)
-        client.read_some(boost::asio::buffer(&byte, 1), readError);
+    client.read_some(boost::asio::buffer(&byte, 1), readError);
+    if (readError == boost::asio::error::would_block) {
+      readError.clear();
+      std::this_thread::sleep_for(1ms);
     }
     mgr.Update(1);
   }

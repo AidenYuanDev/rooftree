@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <utility>
 
 AppenderFile::AppenderFile(
@@ -83,11 +84,13 @@ void AppenderFile::Backup() {
   std::string backup = _path + '.' + now.FormatTime();
   std::ranges::replace(backup, ':', '-');
   // Nothing to keep if there is no file yet
-  std::rename(_path.c_str(), backup.c_str());
+  std::error_code ignored;
+  std::filesystem::rename(_path, backup, ignored);
 }
 
 void AppenderFile::Open(char const* mode) {
-  _file = std::fopen(_path.c_str(), mode);
+  // b: the same bytes everywhere, Windows would write \r\n
+  _file = std::fopen(_path.c_str(), (std::string(mode) + 'b').c_str());
   if (!_file) {
     std::fprintf(stderr, "Log: file appender %s can't open %s\n", GetName().c_str(), _path.c_str());
     return;

@@ -42,10 +42,22 @@ class AsyncAcceptor {
     _acceptor.open(_endpoint.protocol(), error);
     if (failed("open"))
       return false;
+#ifdef _WIN32
+    // There reuse_address would let any program listen on the port too and take connections, and a
+    // restart doesn't need it. This keeps others off, also those that set it
+    BOOL exclusive = TRUE;
+    if (setsockopt(
+            _acceptor.native_handle(), SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
+            reinterpret_cast<char const*>(&exclusive), sizeof(exclusive)) != 0)
+      error.assign(WSAGetLastError(), boost::system::system_category());
+    if (failed("exclusive address use"))
+      return false;
+#else
     // A restart binds the port again at once, without waiting for the old connections' TIME_WAIT
     _acceptor.set_option(boost::asio::ip::tcp::acceptor::reuse_address(true), error);
     if (failed("reuse_address"))
       return false;
+#endif
     // :: takes IPv4 too, where the system's default is IPv6 only (some BSDs)
     if (_endpoint.protocol() == boost::asio::ip::tcp::v6()) {
       _acceptor.set_option(boost::asio::ip::v6_only(false), error);

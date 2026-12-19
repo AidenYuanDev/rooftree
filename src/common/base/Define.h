@@ -29,6 +29,11 @@ using uint32 = std::uint32_t;
 using uint64 = std::uint64_t;
 
 // A function taking a printf format at argument formatIndex and its arguments from firstIndex on:
-// the compiler checks them
+// the compiler checks them. MinGW's "printf" is the one of the old C runtime, without %zu
+#ifdef __MINGW32__
+#define ROOFTREE_PRINTF(formatIndex, firstIndex) \
+  __attribute__((format(gnu_printf, formatIndex, firstIndex)))
+#else
 #define ROOFTREE_PRINTF(formatIndex, firstIndex) \
   __attribute__((format(printf, formatIndex, firstIndex)))
+#endif

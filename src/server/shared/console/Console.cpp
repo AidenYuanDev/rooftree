@@ -6,14 +6,11 @@
 
 #include "Log.h"
 #include "SessionMgr.h"
+#include "Terminal.h"
 
-#include <poll.h>
-#include <termios.h>
-#include <unistd.h>
-
-#include <cerrno>
 #include <cstdio>
 #include <mutex>
+#include <optional>
 #include <typeinfo>
 
 namespace Rooftree::Server {
@@ -100,11 +97,8 @@ class ConsoleThread::TerminalOutput final : public ConsoleOutput {
 
   void Ask(std::string_view prompt, bool secret) override {
     std::scoped_lock lock(_mutex);
-    if (secret && tcgetattr(STDIN_FILENO, &_echoing) == 0) {
-      termios silent = _echoing;
-      silent.c_lflag &= ~tcflag_t(ECHO);
-      _echoOff = tcsetattr(STDIN_FILENO, TCSANOW, &silent) == 0;
-    }
+    if (secret)
+      _echoOff.emplace();
     _asking = true;
     std::fwrite(prompt.data(), 1, prompt.size(), stdout);
     std::fflush(stdout);
@@ -124,10 +118,11 @@ class ConsoleThread::TerminalOutput final : public ConsoleOutput {
   }
 
   void RestoreEcho() {
-    if (!std::exchange(_echoOff, false))
+    bool wasOff = _echoOff && *_echoOff;
+    _echoOff.reset();
+    if (!wasOff)
       return;
 
-    tcsetattr(STDIN_FILENO, TCSANOW, &_echoing);
     // The Enter of the answer wasn't echoed either
     std::fputc('\n', stdout);
     std::fflush(stdout);
@@ -137,8 +132,7 @@ class ConsoleThread::TerminalOutput final : public ConsoleOutput {
   std::mutex _mutex;
   std::string _prompt;
   bool _asking = false;
-  bool _echoOff = false;
-  termios _echoing{};
+  std::optional<EchoOff> _echoOff;
 };
 
 ConsoleThread::ConsoleThread(
@@ -155,7 +149,7 @@ ConsoleThread::~ConsoleThread() {
 }
 
 bool ConsoleThread::CanStart() {
-  return isatty(STDIN_FILENO);
+  return IsTerminal();
 }
 
 void ConsoleThread::Start() {
@@ -165,36 +159,31 @@ void ConsoleThread::Start() {
 
 void ConsoleThread::Stop() {
   _stopped = true;
-  if (_thread.joinable())
+  if (_thread.joinable()) {
+    if (_reading)
+      _reader.Wake();
     _thread.join();
+  }
   _output->TakeAnswer();
 }
 
 void ConsoleThread::Run() {
   _output->Ready();
 
-  // poll() with a timeout instead of a blocking read: Stop() is noticed
+  // With a timeout, or woken by Stop(): it is noticed
   std::string buffer;
+  _reading = true;
   while (!_stopped) {
-    pollfd input{.fd = STDIN_FILENO, .events = POLLIN, .revents = 0};
-    int ready = poll(&input, 1, 100);
-    if (ready < 0 && errno == EINTR)
-      continue;
-    if (ready < 0)
+    TerminalReader::Result result = _reader.Read(buffer, 100ms);
+    if (_stopped)
       break;
-    if (ready == 0)
+    if (result == TerminalReader::Result::Nothing)
       continue;
-
-    char chunk[1024];
-    ssize_t read = ::read(STDIN_FILENO, chunk, sizeof(chunk));
-    if (read < 0 && errno == EINTR)
-      continue;
-    if (read <= 0) {
+    if (result == TerminalReader::Result::End) {
       RT_LOG_INFO("server.console", "End of the console's input, the console stops");
       break;
     }
 
-    buffer.append(chunk, std::size_t(read));
     for (std::size_t end = buffer.find('\n'); end != std::string::npos; end = buffer.find('\n')) {
       std::string line = buffer.substr(0, end);
       buffer.erase(0, end + 1);
@@ -212,5 +201,6 @@ void ConsoleThread::Run() {
               _type, TerminalSessionKey, _output, _commands, std::move(line)));
     }
   }
+  _reading = false;
 }
 }  // namespace Rooftree::Server

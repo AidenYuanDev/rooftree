@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <utility>
 
 Unit::Unit(uint32 id, uint32 maxHealth, uint32 maxMana)
@@ -33,7 +34,7 @@ bool Unit::KnowsSpell(uint32 spellId) const {
 }
 
 void Unit::SetFacing(float facing) {
-  _facing = std::remainder(facing, 2.0f * float(M_PI));
+  _facing = std::remainder(facing, 2.0f * std::numbers::pi_v<float>);
 }
 
 Unit::~Unit() {

@@ -72,7 +72,7 @@ Rooftree::Task<void> World::RunFrames() {
 
 ## 5. Signal：等别人给的值，可以限时
 
-[Signal.h](../src/common/sched/Signal.h)：`co_await signal.Wait()` 等别人 `Set(value)`；`co_await signal.WaitFor(clock, 30s)` 限时，超时得到空值。先到的那一方生效，另一方自动撤掉。arena 的金币循环用它在淘金热开始时立刻刷一个金币。
+[GameSignal.h](../src/common/sched/GameSignal.h)：`co_await signal.Wait()` 等别人 `Set(value)`；`co_await signal.WaitFor(clock, 30s)` 限时，超时得到空值。先到的那一方生效，另一方自动撤掉。arena 的金币循环用它在淘金热开始时立刻刷一个金币。
 
 ## 6. Pulse：等下一帧
 

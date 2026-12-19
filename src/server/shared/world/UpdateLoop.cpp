@@ -9,11 +9,13 @@
 #include "Log.h"
 #include "ServerSession.h"
 #include "Timer.h"
+#include "TimerResolution.h"
 
 #include <thread>
 
 namespace Rooftree::Server {
 void UpdateLoop::Run(std::function<void(uint32 diff)> const& update) {
+  TimerResolution timerResolution;
   uint32 realPrevTime = getMSTime();
   TimePoint lastStatsLog = TimePoint::clock::now();
   _stats = {};

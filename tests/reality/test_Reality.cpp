@@ -104,8 +104,7 @@ class RealSite {
 
  private:
   void Serve(tcp::socket socket) {
-    timeval timeout{.tv_sec = 5, .tv_usec = 0};
-    setsockopt(socket.native_handle(), SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    Rooftree::Test::SetSocketTimeout(socket, SO_RCVTIMEO, 5s);
     boost::asio::ssl::stream<tcp::socket> tls(std::move(socket), _context);
     error_code error;
     tls.handshake(boost::asio::ssl::stream_base::server, error);

@@ -117,7 +117,7 @@ TEST_CASE("Config lookups", "[config]") {
       "Server:\n  Name: rooftree\n  Port: 8085\n  Ratio: 1.5\n  Enabled: true\nRates:\n";
   for (int i = 0; i < 200; ++i)
     yaml += "  Rate" + std::to_string(i) + ": " + std::to_string(i) + "\n";
-  REQUIRE(sConfigMgr->LoadString(yaml));
+  REQUIRE(sConfigMgr->LoadText(yaml));
   std::shared_ptr<Config const> config = sConfigMgr->GetConfig();
 
   BENCHMARK("GetConfig") {
@@ -150,7 +150,7 @@ TEST_CASE("Config lookups", "[config]") {
   BENCHMARK("Get<std::map> of a 200 key table") {
     return config->Get<std::map<std::string, int>>("Rates", {}).size();
   };
-  BENCHMARK("LoadString (205 keys)") {
-    return sConfigMgr->LoadString(yaml).has_value();
+  BENCHMARK("LoadText (205 keys)") {
+    return sConfigMgr->LoadText(yaml).has_value();
   };
 }

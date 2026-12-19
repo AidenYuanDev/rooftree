@@ -121,7 +121,8 @@ class ConfigMgr {
 
   // On failure the current config stays, the error says why
   Rooftree::Result<> LoadFile(std::string const& file);
-  Rooftree::Result<> LoadString(std::string_view content);
+  // Not LoadString: that is a macro of windows.h
+  Rooftree::Result<> LoadText(std::string_view content);
   Rooftree::Result<> Reload();
 
   // The current snapshot, never null (an empty config before the first load). Safe from any thread

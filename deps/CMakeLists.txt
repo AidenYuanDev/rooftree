@@ -19,7 +19,7 @@ add_subdirectory(flatbuffers)
 add_subdirectory(kcp)
 
 # The blog's --create-admin prints the TOTP link as a QR code
-if(APPS)
+if(APPS AND NOT WIN32)
   add_subdirectory(qrencode)
 endif()
 

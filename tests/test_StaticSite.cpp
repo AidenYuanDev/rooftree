@@ -88,6 +88,7 @@ TEST_CASE("StaticSite loads a directory into memory", "[server][static]") {
   CHECK_FALSE(site->Find("/zh"));
   CHECK_FALSE(site->Find("/missing.html"));
 
+#ifndef _WIN32  // Symlinks there need an administrator, and libstdc++ makes none
   SECTION("through a symlink, like a release behind current") {
     std::filesystem::path link = directory.Path().parent_path() /
                                  (directory.Path().filename().string() + "-current");
@@ -97,6 +98,7 @@ TEST_CASE("StaticSite loads a directory into memory", "[server][static]") {
     REQUIRE(linked);
     CHECK(linked->Find("/zh/index.html"));
   }
+#endif
 
   SECTION("a missing directory") {
     Rooftree::Result<std::shared_ptr<StaticSite const>> missing =

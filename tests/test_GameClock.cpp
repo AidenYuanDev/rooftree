@@ -9,8 +9,8 @@
 
 #include "CoroutineScope.h"
 #include "GameClock.h"
+#include "GameSignal.h"
 #include "Pulse.h"
-#include "Signal.h"
 #include "Ticker.h"
 #include "rooftree_catch2.h"
 

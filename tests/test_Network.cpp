@@ -27,7 +27,6 @@
 #include <boost/beast/http/string_body.hpp>
 #include <boost/beast/http/write.hpp>
 #include <boost/beast/websocket/stream.hpp>
-#include <sys/socket.h>
 
 #include <atomic>
 #include <random>
@@ -379,8 +378,7 @@ TEST_CASE("Socket closes connections that time out or don't read", "[network]") 
     // A write that can't go on fails the test instead of hanging it. No small SO_RCVBUF here: with
     // one, loopback TCP could stall for good (the kernel prunes the client's receive queue, the
     // client never learns the server's window opened again)
-    timeval sendTimeout{.tv_sec = 10, .tv_usec = 0};
-    setsockopt(socket.native_handle(), SOL_SOCKET, SO_SNDTIMEO, &sendTimeout, sizeof(sendTimeout));
+    Rooftree::Test::SetSocketTimeout(socket, SO_SNDTIMEO, 10s);
 
     // Never reads the echo: it piles up in the kernel's buffers first, then in the write queue
     std::string chunk(64 * 1024, 'x');

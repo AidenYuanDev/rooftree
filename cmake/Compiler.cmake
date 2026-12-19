@@ -1,10 +1,10 @@
 # This file is part of Rooftree, under the GNU GPL, version 3 or later: see COPYING.
 #
-# GCC or Clang on a Unix: C++23, the warnings, the sanitizers. rooftree-core-interface carries them,
+# GCC or Clang on a Unix, or GCC on Windows (MSYS2's UCRT64): C++23, the warnings, the sanitizers. rooftree-core-interface carries them,
 # every target of ours links it
 
-if(NOT UNIX)
-  message(FATAL_ERROR "Rooftree builds on Unix-like systems only")
+if(NOT UNIX AND NOT MINGW)
+  message(FATAL_ERROR "On Windows Rooftree builds with GCC from MSYS2's UCRT64 environment only, see docs/34-layout-and-build.md")
 endif()
 
 set(CMAKE_CXX_STANDARD 23)
@@ -61,7 +61,19 @@ target_link_libraries(rooftree-core-interface INTERFACE stdc++exp)
 # name files and lines, and so do gdb and perf on the deployed binary. Compressed (libbacktrace reads
 # zlib sections): the blog is 19 MB instead of 44 (8 without -g1)
 target_compile_options(rooftree-core-interface INTERFACE $<$<CONFIG:Release>:-g1>)
-target_link_options(rooftree-core-interface INTERFACE $<$<CONFIG:Release>:-Wl,--compress-debug-sections=zlib>)
+if(NOT WIN32)  # its linker can't
+  target_link_options(rooftree-core-interface INTERFACE $<$<CONFIG:Release>:-Wl,--compress-debug-sections=zlib>)
+endif()
+
+if(WIN32)
+  target_compile_definitions(rooftree-core-interface INTERFACE
+    # Windows 10: Asio and the headers ask for a version
+    _WIN32_WINNT=0x0A00
+    # windows.h, which Asio includes, without its macros for names of ours: min, GetObject, GetMessage
+    WIN32_LEAN_AND_MEAN NOMINMAX NOGDI NOUSER)
+  # More sections in an object file than its format has by default: the templates'
+  target_compile_options(rooftree-core-interface INTERFACE -Wa,-mbig-obj)
+endif()
 
 if(WITH_COREDEBUG)
   target_compile_options(rooftree-core-interface INTERFACE -g3)

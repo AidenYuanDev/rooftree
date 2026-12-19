@@ -20,8 +20,8 @@ option(MSAN                    "Memory sanitizer (Clang)"                       
 option(BUILD_TIME_ANALYSIS     "-ftime-trace (Clang)"                                       OFF)
 option(HELGRIND                "Tell valgrind's helgrind of libstdc++'s synchronization"    OFF)
 
-# The sanitizers and helgrind bring their own allocator
+# The sanitizers and helgrind bring their own allocator; on Windows malloc can't be replaced by linking
 set(USE_JEMALLOC ON)
-if(NOJEM OR ASAN OR TSAN OR MSAN OR HELGRIND)
+if(WIN32 OR NOJEM OR ASAN OR TSAN OR MSAN OR HELGRIND)
   set(USE_JEMALLOC OFF)
 endif()

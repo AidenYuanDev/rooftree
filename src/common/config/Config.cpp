@@ -160,7 +160,7 @@ Rooftree::Result<> ConfigMgr::LoadFile(std::string const& file) {
   }
 }
 
-Rooftree::Result<> ConfigMgr::LoadString(std::string_view content) {
+Rooftree::Result<> ConfigMgr::LoadText(std::string_view content) {
   try {
     Publish(Config::Parse(YAML::Load(std::string(content)), ""));
     return {};

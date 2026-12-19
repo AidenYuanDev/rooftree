@@ -20,7 +20,7 @@ auto realms = config->Get<std::vector<RealmInfo>>("Realms", {});
 
 | 接口 | 作用 | 位置 |
 |---|---|---|
-| `LoadFile(path)` / `LoadString(text)` | 解析并发布一个新快照；返回 `Rooftree::Result<>`，失败时 `error()` 说明原因，当前快照保持不变 | [Config.cpp:161](../src/common/config/Config.cpp#L161)、[:174](../src/common/config/Config.cpp#L174) |
+| `LoadFile(path)` / `LoadText(text)` | 解析并发布一个新快照；返回 `Rooftree::Result<>`，失败时 `error()` 说明原因，当前快照保持不变 | [Config.cpp:161](../src/common/config/Config.cpp#L161)、[:174](../src/common/config/Config.cpp#L174) |
 | `Reload()` | 重新读取当前快照来自的文件 | [Config.cpp:187](../src/common/config/Config.cpp#L187) |
 | `GetConfig()` | 当前快照，永远不为空（加载前是空配置），任意线程可调用 | [Config.cpp:195](../src/common/config/Config.cpp#L195) |
 | `Get<T>(path, def)` | 只读一个值时的简写，等于 `GetConfig()->Get<T>(path, def)` | [Config.h:135](../src/common/config/Config.h#L135) |
@@ -34,7 +34,7 @@ auto realms = config->Get<std::vector<RealmInfo>>("Realms", {});
 | `GetNode(path)` | 一段配置的 YAML 子树（深拷贝），缺失时 `IsDefined()` 为 false | [Config.cpp:138](../src/common/config/Config.cpp#L138) |
 | `GetKeys(path)` | 一个映射的键，按文件顺序；`""` 是根 | [Config.cpp:132](../src/common/config/Config.cpp#L132) |
 | `Has(path)` / `IsMap(path)` | 是否存在 / 是否是映射 | [Config.cpp:122](../src/common/config/Config.cpp#L122) 起 |
-| `GetFilename()` | 来自哪个文件，`LoadString` 加载的为空 | |
+| `GetFilename()` | 来自哪个文件，`LoadText` 加载的为空 | |
 
 ### 路径规则
 
@@ -161,7 +161,7 @@ private:
 
 - **缩进决定层级**：例如 `LogsDir: ""` 如果缩进到 `Appender:` 下面，就会变成 `Appender.LogsDir`。YAML 不允许用 Tab 缩进。
 - **字符串最好加引号**：值里出现 `: ` 或 ` #` 会被解析成映射或注释。
-- **根节点必须是映射**：`LoadString("key = value")` 在 YAML 里是一个合法的纯标量，会被当成错误拒绝；空文档则视为空配置。
+- **根节点必须是映射**：`LoadText("key = value")` 在 YAML 里是一个合法的纯标量，会被当成错误拒绝；空文档则视为空配置。
 - **开关写成 `1`/`0` 读不出来**：`Get<bool>` 会返回默认值，要写 `true`/`false`。
 - **类型写错不会报错**：见 3.5。怀疑配置没生效时，先检查值的类型。
 - **键重复会导致加载失败**：错误信息里有重复的完整路径和行号，见 3.2。
@@ -183,5 +183,5 @@ private:
 ## 8. 思考题与练习
 
 1. 给 `echo_server` 加一个配置项 `Echo.MaxConnections`，用 `OnLoaded` 缓存它，在 `OnSocketOpen` 里超过这个数量时直接关闭新连接。改配置后调用 `Reload()`，验证新的上限立即生效。
-2. 写一个测试：取得快照后修改环境变量再读取，值会变吗？再调用一次 `LoadString` 呢？这说明环境变量是什么时候读取的？
+2. 写一个测试：取得快照后修改环境变量再读取，值会变吗？再调用一次 `LoadText` 呢？这说明环境变量是什么时候读取的？
 3. 如果要支持"配置文件包含另一个配置文件"，你会在 `Parse` 的哪一步合并？重复键的检查要怎么处理？

@@ -13,6 +13,14 @@ target_link_libraries(boost
     Boost::headers
     Boost::filesystem)
 
+# Winsock, for Asio
+if(WIN32)
+  target_link_libraries(boost
+    INTERFACE
+      ws2_32
+      mswsock)
+endif()
+
 target_compile_definitions(boost
   INTERFACE
     BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE

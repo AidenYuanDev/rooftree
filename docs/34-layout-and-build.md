@@ -37,7 +37,7 @@
 
 ## 2. 构建
 
-依赖：Boost ≥ 1.83（用到 Boost.JSON、Boost.URL）、OpenSSL ≥ 3.2、libpq ≥ 14（PostgreSQL 的客户端库）、yaml-cpp、Catch2、libargon2、utf8cpp 4、libcurl、readline、jemalloc、FlatBuffers（库和 flatc，构建时生成包的代码，见 [32](32-packets.md)），博客（`APPS`）另需 libqrencode（Arch：`yay -S boost openssl postgresql-libs yaml-cpp catch2 argon2 utf8cpp curl readline jemalloc flatbuffers qrencode`）。
+依赖：Boost ≥ 1.83（用到 Boost.JSON、Boost.URL）、OpenSSL ≥ 3.2、libpq ≥ 14（PostgreSQL 的客户端库）、yaml-cpp、Catch2、libargon2、utf8cpp ≥ 4、libcurl、readline、jemalloc、FlatBuffers（库和 flatc，构建时生成包的代码，见 [32](32-packets.md)），博客（`APPS`）另需 libqrencode（Arch：`yay -S boost openssl postgresql-libs yaml-cpp catch2 argon2 utf8cpp curl readline jemalloc flatbuffers qrencode`）。
 除 KCP 外全部使用系统包，不会在构建时下载任何东西。KCP 只有一个 C 文件，没有发行版的包，原样放在 `deps/kcp`（1.7.1，MIT）。
 例外是 `REALITY=ON`：它需要 Go ≥ 1.27，第一次构建时由 Go 下载 `deps/reality/go/go.mod` 里的模块（版本和校验和固定在 `go.sum`），之后用 Go 自己的缓存。
 
@@ -48,6 +48,27 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build
 ```
+
+### Windows
+
+用 [MSYS2](https://www.msys2.org) 的 UCRT64 环境（GCC ≥ 14），在它的终端里构建，命令和上面一样。不支持 MSVC。依赖：
+
+```sh
+pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,boost,openssl,postgresql,yaml-cpp,catch,argon2,utf8cpp,curl,readline,flatbuffers}
+```
+
+能构建的是各个库、示例、测试、性能测试和 arena。和 Linux 上不同的地方：
+
+- 没有博客（它读 `/proc`，只部署在 Linux 上）、没有 `REALITY`、没有 jemalloc。
+- arena 没有 `SIGHUP`，改了配置要重启。
+- 监听端口用 `SO_EXCLUSIVEADDRUSE`，不用 `reuse_address`：后者在 Windows 上会让别的程序也能监听同一个端口。
+- 定时器默认最多晚 16 毫秒，`TimerResolution`（[TimerResolution.h](../src/common/base/TimerResolution.h)）在需要的地方把它提到 1 毫秒。
+- 控制台的终端和套接字文件权限各有一份实现：[Terminal.cpp](../src/server/shared/console/Terminal.cpp)、[ConsoleSocketFile.cpp](../src/server/shared/console/ConsoleSocketFile.cpp)。MSYS2 自己的终端窗口（mintty）给程序的是管道，不算终端。
+- 头文件名不能和系统的只差大小写（`GameSignal.h` 不叫 `Signal.h`，否则 `<csignal>` 会找到它）；`windows.h` 里关不掉的宏要避开，例如 `LoadString`、`far`。
+
+CI 不编译 Windows，改了平台相关的部分要在 Windows 上跑一遍测试。
+
+### 预设和测试
 
 常用的三种构建写在 `CMakePresets.json` 里：`dev`（Debug，`build/`）、`release`（Release 加基准测试，`build-release/`）、`asan`（地址检查下的测试，`build-asan/`）。编译器沿用环境里的 `CC`、`CXX`：
 
@@ -82,7 +103,7 @@ build/bin/benchmarks --benchmark-samples 10   # 快速过一遍
 所有可执行文件都输出到 `build/bin/`。`cmake/` 下四个文件：
 
 - `Options.cmake`：下表的选项
-- `Compiler.cmake`：GCC 14 / Clang 18 以上、C++23、输出目录、链接器；警告和 sanitizer 都挂在 INTERFACE 目标 `rooftree-core-interface` 上，我们自己的每个目标都链接它，系统的库不受影响
+- `Compiler.cmake`：GCC 14 / Clang 18 以上（Windows 上只有 MSYS2 的 GCC）、C++23、输出目录、链接器；警告和 sanitizer 都挂在 INTERFACE 目标 `rooftree-core-interface` 上，我们自己的每个目标都链接它，系统的库不受影响
 - `SourceFiles.cmake`：`CollectAndAddSourceFiles`，把一个目录下的源文件和头文件（含子目录）加进目标
 - `Summary.cmake`：配置时打印一份选项汇总
 

@@ -21,7 +21,7 @@ namespace {
 void LoadLogConfig(
     std::string const& loggers,
     std::string const& fileAppender = "2,3,0,rooftree_bench.log,w") {
-  REQUIRE(sConfigMgr->LoadString(
+  REQUIRE(sConfigMgr->LoadText(
       Rooftree::StringFormat(
           R"(
         LogsDir: "{}"

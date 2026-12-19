@@ -18,6 +18,7 @@
 #include "Random.h"
 #include "StringFormat.h"
 #include "TOTP.h"
+#include "TestEnvironment.h"
 #include "ThreadPool.h"
 #include "Util.h"
 #include "rooftree_catch2.h"
@@ -35,7 +36,7 @@
 using namespace std::chrono_literals;
 
 TEST_CASE("Config reads values by path", "[config]") {
-  REQUIRE(sConfigMgr->LoadString(R"(
+  REQUIRE(sConfigMgr->LoadText(R"(
         Server:
           Name: rooftree
           Port: 1234
@@ -88,13 +89,13 @@ TEST_CASE("Config reads values by path", "[config]") {
 TEST_CASE("Config applies environment overrides when it is loaded", "[config]") {
   std::string const yaml = "Server: { Port: 1234, Host: }";
 
-  ::setenv("ROOFTREE_SERVER_PORT", "4321", 1);
-  ::setenv("ROOFTREE_SERVER_HOST", "example.org", 1);
-  ::setenv("ROOFTREE_SERVER_MISSING", "1", 1);
-  REQUIRE(sConfigMgr->LoadString(yaml));
-  ::unsetenv("ROOFTREE_SERVER_PORT");
-  ::unsetenv("ROOFTREE_SERVER_HOST");
-  ::unsetenv("ROOFTREE_SERVER_MISSING");
+  Rooftree::Test::SetEnvironment("ROOFTREE_SERVER_PORT", "4321");
+  Rooftree::Test::SetEnvironment("ROOFTREE_SERVER_HOST", "example.org");
+  Rooftree::Test::SetEnvironment("ROOFTREE_SERVER_MISSING", "1");
+  REQUIRE(sConfigMgr->LoadText(yaml));
+  Rooftree::Test::SetEnvironment("ROOFTREE_SERVER_PORT", nullptr);
+  Rooftree::Test::SetEnvironment("ROOFTREE_SERVER_HOST", nullptr);
+  Rooftree::Test::SetEnvironment("ROOFTREE_SERVER_MISSING", nullptr);
 
   std::shared_ptr<Config const> config = sConfigMgr->GetConfig();
   CHECK(config->Get<int>("Server.Port", 0) == 4321);  // still, the snapshot does not change
@@ -102,24 +103,24 @@ TEST_CASE("Config applies environment overrides when it is loaded", "[config]") 
   CHECK(config->GetNode("Server")["Port"].as<int>() == 4321);
   CHECK_FALSE(config->Has("Server.Missing"));  // only values in the file are overridden
 
-  REQUIRE(sConfigMgr->LoadString(yaml));
+  REQUIRE(sConfigMgr->LoadText(yaml));
   CHECK(sConfigMgr->Get<int>("Server.Port", 0) == 1234);
 }
 
 TEST_CASE("Config rejects invalid files and keeps the current one", "[config]") {
-  REQUIRE(sConfigMgr->LoadString("A: 1"));
+  REQUIRE(sConfigMgr->LoadText("A: 1"));
   std::shared_ptr<Config const> current = sConfigMgr->GetConfig();
 
-  Rooftree::Result<> unclosed = sConfigMgr->LoadString("Server: [unclosed");
+  Rooftree::Result<> unclosed = sConfigMgr->LoadText("Server: [unclosed");
   REQUIRE_FALSE(unclosed);
   CHECK(unclosed.error().find("line 1") != std::string::npos);
-  CHECK_FALSE(sConfigMgr->LoadString("this is = not yaml"));  // a plain scalar, not a mapping
-  Rooftree::Result<> duplicate = sConfigMgr->LoadString("A: 1\nA: 2\n");
+  CHECK_FALSE(sConfigMgr->LoadText("this is = not yaml"));  // a plain scalar, not a mapping
+  Rooftree::Result<> duplicate = sConfigMgr->LoadText("A: 1\nA: 2\n");
   REQUIRE_FALSE(duplicate);
   CHECK(duplicate.error().find("duplicate key 'A'") != std::string::npos);
   // Two spellings of the same path
   Rooftree::Result<> spellings =
-      sConfigMgr->LoadString("Logger:\n  server.http: x\n  server:\n    http: y\n");
+      sConfigMgr->LoadText("Logger:\n  server.http: x\n  server:\n    http: y\n");
   REQUIRE_FALSE(spellings);
   CHECK(spellings.error().find("duplicate key 'Logger.server.http'") != std::string::npos);
   Rooftree::Result<> missing = sConfigMgr->LoadFile("/nonexistent/rooftree.yaml");
@@ -128,7 +129,7 @@ TEST_CASE("Config rejects invalid files and keeps the current one", "[config]") 
   CHECK(sConfigMgr->GetConfig() == current);
 
   CHECK_FALSE(sConfigMgr->Reload());  // loaded from a string
-  CHECK(sConfigMgr->LoadString(""));  // an empty file is an empty config
+  CHECK(sConfigMgr->LoadText(""));    // an empty file is an empty config
   CHECK(sConfigMgr->GetConfig()->GetKeys("").empty());
 }
 
@@ -153,7 +154,7 @@ struct YAML::convert<RealmInfo> {
 };
 
 TEST_CASE("Config decodes nested YAML into structs", "[config]") {
-  REQUIRE(sConfigMgr->LoadString(R"(
+  REQUIRE(sConfigMgr->LoadText(R"(
         Realms:
           - { Name: one, Port: 8086, Tags: [pvp, rp] }
           - Name: two
@@ -182,7 +183,7 @@ TEST_CASE("Config decodes nested YAML into structs", "[config]") {
   CHECK_FALSE(config->Has("Http.Missing"));
 
   // A snapshot keeps its values, reloading only changes what GetConfig returns afterwards
-  REQUIRE(sConfigMgr->LoadString("Http: { Port: 9090 }"));
+  REQUIRE(sConfigMgr->LoadText("Http: { Port: 9090 }"));
   CHECK(config->Get<int>("Http.Port", 0) == 8080);
   CHECK(sConfigMgr->Get<int>("Http.Port", 0) == 9090);
 }
@@ -208,16 +209,16 @@ TEST_CASE("ConfigMgr notifies subscribers of every load", "[config]") {
   CHECK(ports == std::vector<int>{1, 2});
 
   ConfigMgr::Subscription moved = std::move(subscription);
-  REQUIRE(sConfigMgr->LoadString("Port: 3"));
+  REQUIRE(sConfigMgr->LoadText("Port: 3"));
   moved.Reset();
-  REQUIRE(sConfigMgr->LoadString("Port: 4"));
+  REQUIRE(sConfigMgr->LoadText("Port: 4"));
   CHECK(ports == std::vector<int>{1, 2, 3});
 
   std::filesystem::remove(file);
 }
 
 TEST_CASE("Config can be reloaded while other threads read it", "[config]") {
-  REQUIRE(sConfigMgr->LoadString("Http: { Port: 1, Limits: { Body: 1 } }"));
+  REQUIRE(sConfigMgr->LoadText("Http: { Port: 1, Limits: { Body: 1 } }"));
 
   std::atomic<bool> stop = false;
   std::atomic<int> reads = 0;
@@ -237,7 +238,7 @@ TEST_CASE("Config can be reloaded while other threads read it", "[config]") {
   }
 
   for (int i = 2; i < 500; ++i) {
-    REQUIRE(sConfigMgr->LoadString(
+    REQUIRE(sConfigMgr->LoadText(
         Rooftree::StringFormat("Http: {{ Port: {0}, Limits: {{ Body: {0} }} }}", i)));
   }
   stop = true;
@@ -262,7 +263,7 @@ std::vector<std::string> ReadLines(std::filesystem::path const& file) {
 void LoadLogConfig(
     std::string const& loggers,
     std::string const& fileAppender = "2,1,0,rooftree_test.log,w") {
-  REQUIRE(sConfigMgr->LoadString(
+  REQUIRE(sConfigMgr->LoadText(
       Rooftree::StringFormat(
           R"(
         LogsDir: "{}"
@@ -332,7 +333,7 @@ TEST_CASE("Log can be reloaded while other threads log", "[log]") {
 }
 
 TEST_CASE("Log config accepts YAML mappings as well as one-line values", "[log][config]") {
-  REQUIRE(sConfigMgr->LoadString(R"(
+  REQUIRE(sConfigMgr->LoadText(R"(
         Appender:
           Line: "1,3,7,9 1 8 2 6 7"
           Console:
@@ -389,14 +390,14 @@ TEST_CASE("Log config accepts YAML mappings as well as one-line values", "[log][
   CHECK(LogConfig::GetLoggerConfigLine(*config, "Logger.server.http") == "2,Console Server");
 
   // Every field can be overridden on its own
-  ::setenv("ROOFTREE_APPENDER_CONSOLE_LEVEL", "4", 1);
-  REQUIRE(sConfigMgr->LoadString("Appender: { Console: { Type: 1, Level: 3, Flags: 7 } }"));
-  ::unsetenv("ROOFTREE_APPENDER_CONSOLE_LEVEL");
+  Rooftree::Test::SetEnvironment("ROOFTREE_APPENDER_CONSOLE_LEVEL", "4");
+  REQUIRE(sConfigMgr->LoadText("Appender: { Console: { Type: 1, Level: 3, Flags: 7 } }"));
+  Rooftree::Test::SetEnvironment("ROOFTREE_APPENDER_CONSOLE_LEVEL", nullptr);
   CHECK(LogConfig::GetAppenderConfigLine(*sConfigMgr->GetConfig(), "Appender.Console") == "1,4,7");
 }
 
 TEST_CASE("Log uses appenders and loggers written as YAML mappings", "[log]") {
-  REQUIRE(sConfigMgr->LoadString(
+  REQUIRE(sConfigMgr->LoadText(
       Rooftree::StringFormat(
           R"(
         LogsDir: "{}"
@@ -509,7 +510,9 @@ TEST_CASE("Reloading reopens file appenders", "[log]") {
   }
 
   SECTION("mode a keeps appending") {
-    std::filesystem::remove(file);
+    // Emptied, not removed: the appender of the section before may still have it open, and Windows
+    // doesn't remove an open file
+    std::ofstream(file, std::ios::trunc).close();
     LoadLogConfig(R"(root: "3,File")", "2,3,0,rooftree_test.log,a");
     RT_LOG_INFO("test.reload.file", "before reload");
     sLog->LoadFromConfig();

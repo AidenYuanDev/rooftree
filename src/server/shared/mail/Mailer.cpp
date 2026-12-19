@@ -4,6 +4,7 @@
 
 #include "Mailer.h"
 
+#include "CalendarTime.h"
 #include "Config.h"
 #include "Log.h"
 #include "SecurityUtils.h"
@@ -110,8 +111,7 @@ std::string Mailer::BuildMessage(
       return {};
   }
 
-  std::tm dateTm;
-  gmtime_r(&date, &dateTm);
+  std::tm dateTm = ToUtcTime(date);
   char dateText[64];
   std::strftime(dateText, sizeof(dateText), "%a, %d %b %Y %H:%M:%S +0000", &dateTm);
 

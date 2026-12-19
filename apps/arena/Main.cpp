@@ -116,6 +116,7 @@ void WorldUpdateLoop(Milliseconds minUpdateDiff) {
   worldContext.run();
 }
 
+#ifdef SIGHUP
 void WaitForReloadSignal(SignalSet& signals) {
   signals.async_wait([&signals](boost::system::error_code const& error, int) {
     if (error)
@@ -126,6 +127,7 @@ void WaitForReloadSignal(SignalSet& signals) {
     WaitForReloadSignal(signals);
   });
 }
+#endif
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -152,8 +154,10 @@ int main(int argc, char** argv) {
       World::StopNow();
   });
 
+#ifdef SIGHUP
   SignalSet reloadSignals(ioContext, SIGHUP);
   WaitForReloadSignal(reloadSignals);
+#endif
 
   std::string httpBindIp = config->Get<std::string>("Arena.Http.BindIP", "0.0.0.0");
   uint16 httpPort = config->Get<uint16>("Arena.Http.Port", 8090);

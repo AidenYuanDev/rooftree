@@ -5,8 +5,8 @@
 
 #include "CoroutineScope.h"
 #include "GameClock.h"
+#include "GameSignal.h"
 #include "Pulse.h"
-#include "Signal.h"
 #include "rooftree_benchmark.h"
 
 #include <memory>

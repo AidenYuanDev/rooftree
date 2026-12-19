@@ -4,10 +4,12 @@
 
 #include "ConsoleSocket.h"
 
+#include "ConsoleSocketFile.h"
 #include "IoContext.h"
 #include "Log.h"
 #include "SessionMgr.h"
 #include "Task.h"
+#include "Terminal.h"
 
 #include <boost/asio/read_until.hpp>
 #include <boost/asio/strand.hpp>
@@ -17,13 +19,9 @@
 #include <boost/json/serialize.hpp>
 #include <readline/history.h>
 #include <readline/readline.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/un.h>
-#include <termios.h>
-#include <unistd.h>
 
-#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <iostream>
@@ -135,7 +133,6 @@ void ConsoleSocketServer::Connection::Send(boost::json::object message) {
 }
 
 Rooftree::Detached ConsoleSocketServer::Connection::WriteLoop(std::shared_ptr<Connection> self) {
-  // Closed() empties the queue
   while (!self->_writes.empty()) {
     auto [error, written] =
         co_await Rooftree::Await<boost::system::error_code, std::size_t>([&](auto done) {
@@ -143,7 +140,9 @@ Rooftree::Detached ConsoleSocketServer::Connection::WriteLoop(std::shared_ptr<Co
               self->_socket, boost::asio::buffer(self->_writes.front()), std::move(done));
         });
 
-    if (error) {
+    // Closed meanwhile also when this write still worked. The queue goes with the connection: what
+    // was being written had to stay until here
+    if (error || self->_closed) {
       self->Closed();
       break;
     }
@@ -162,7 +161,6 @@ void ConsoleSocketServer::Connection::Closed() {
 
   boost::system::error_code ignored;
   _socket.close(ignored);
-  _writes.clear();
   RT_LOG_INFO("server.console", "Console {} disconnected", _key);
   _server._sessionMgr.Enqueue(
       std::make_unique<ConsoleMessage>(
@@ -187,9 +185,8 @@ Rooftree::Result<> ConsoleSocketServer::Start(Asio::IoContext& ioContext, std::s
   using boost::asio::local::stream_protocol;
 
   // A server listening there already, or a file left over from one that crashed
-  struct stat existing{};
-  if (lstat(path.c_str(), &existing) == 0) {
-    if (!S_ISSOCK(existing.st_mode))
+  if (SocketFile existing = FindSocketFile(path); existing != SocketFile::None) {
+    if (existing != SocketFile::Socket)
       return std::unexpected(path + " exists and is no socket");
 
     stream_protocol::socket probe(ioContext);
@@ -197,16 +194,16 @@ Rooftree::Result<> ConsoleSocketServer::Start(Asio::IoContext& ioContext, std::s
     probe.connect(stream_protocol::endpoint(path), probeError);
     if (!probeError)
       return std::unexpected("another server listens on " + path);
-    ::unlink(path.c_str());
+    RemoveSocketFile(path);
   }
 
   try {
-    auto acceptor =
-        std::make_unique<stream_protocol::acceptor>(ioContext, stream_protocol::endpoint(path));
-    if (::chmod(path.c_str(), S_IRUSR | S_IWUSR) != 0) {
-      std::string error = path + ": chmod: " + std::strerror(errno);
-      ::unlink(path.c_str());
-      return std::unexpected(std::move(error));
+    // Without reuse_address, which means nothing here and Windows refuses
+    auto acceptor = std::make_unique<stream_protocol::acceptor>(
+        ioContext, stream_protocol::endpoint(path), false);
+    if (Rooftree::Result<> restricted = RestrictSocketFile(path); !restricted) {
+      RemoveSocketFile(path);
+      return std::unexpected(path + ": " + restricted.error());
     }
     _acceptor = std::move(acceptor);
   } catch (boost::system::system_error const& bindError) {
@@ -234,25 +231,22 @@ Rooftree::Detached ConsoleSocketServer::AcceptLoop() {
       continue;
 
     // The file's mode keeps others out already, unless someone changes it
-    ucred peer{};
-    socklen_t length = sizeof(peer);
-    bool allowed = getsockopt(socket.native_handle(), SOL_SOCKET, SO_PEERCRED, &peer, &length) ==
-                       0 &&
-                   (peer.uid == 0 || peer.uid == geteuid());
+    SocketPeer peer = GetSocketPeer(socket);
 
     std::scoped_lock lock(_connectionsMutex);
     std::erase_if(_connections, [](std::weak_ptr<Connection> const& connection) {
       return connection.expired();
     });
-    if (!allowed) {
+    if (!peer.Allowed) {
       RT_LOG_WARN(
-          "server.console", "Refused a console of uid {}, only uid {} and root may connect",
-          peer.uid, geteuid());
+          "server.console",
+          "Refused a console of {}, only the server's own user and administrators may connect",
+          peer.Name);
     } else if (_connections.size() >= MaxClients) {
       RT_LOG_WARN("server.console", "Refused a console, there are {} already", MaxClients);
     } else {
       std::string key = "<console:" + std::to_string(++_nextId) + ">";
-      RT_LOG_INFO("server.console", "Console {} connected (uid {})", key, peer.uid);
+      RT_LOG_INFO("server.console", "Console {} connected ({})", key, peer.Name);
       auto connection = std::make_shared<Connection>(*this, std::move(socket), std::move(key));
       _connections.push_back(connection);
       connection->Start();
@@ -267,7 +261,7 @@ void ConsoleSocketServer::Stop() {
   boost::system::error_code ignored;
   _acceptor->close(ignored);
   _acceptor = nullptr;
-  ::unlink(_path.c_str());
+  RemoveSocketFile(_path);
 
   std::scoped_lock lock(_connectionsMutex);
   for (std::weak_ptr<Connection> const& weak : _connections) {
@@ -284,7 +278,12 @@ std::vector<std::string> CompletionNames;
 char* NextCompletion(char const* /*text*/, int state) {
   if (std::size_t(state) >= CompletionNames.size())
     return nullptr;
-  return strdup(CompletionNames[std::size_t(state)].c_str());
+  // readline frees it
+  std::string const& name = CompletionNames[std::size_t(state)];
+  char* copy = static_cast<char*>(std::malloc(name.size() + 1));
+  if (copy)
+    std::memcpy(copy, name.c_str(), name.size() + 1);
+  return copy;
 }
 
 char** CompleteLine(char const* text, int /*start*/, int end) {
@@ -317,55 +316,44 @@ Optional<std::string> ReadLine(std::string const& prompt, bool terminal, bool re
 }
 
 Optional<std::string> ReadSecret(std::string const& prompt, bool terminal) {
-  termios echoing{};
-  if (!terminal || tcgetattr(STDIN_FILENO, &echoing) != 0)
+  if (!terminal)
     return ReadLine(prompt, false, false);
 
   std::fwrite(prompt.data(), 1, prompt.size(), stdout);
   std::fflush(stdout);
-  termios silent = echoing;
-  silent.c_lflag &= ~tcflag_t(ECHO);
-  tcsetattr(STDIN_FILENO, TCSANOW, &silent);
-  Optional<std::string> line = ReadLine(prompt, false, false);
-  tcsetattr(STDIN_FILENO, TCSANOW, &echoing);
+  Optional<std::string> line;
+  {
+    EchoOff echoOff;
+    line = ReadLine(prompt, false, false);
+  }
   std::fputc('\n', stdout);
   return line;
 }
 
-bool SendLine(int fd, std::string const& line) {
-  std::string message = boost::json::serialize(boost::json::object{{"line", line}}) + "\n";
-  for (std::size_t sent = 0; sent < message.size();) {
-    ssize_t written = ::send(fd, message.data() + sent, message.size() - sent, MSG_NOSIGNAL);
-    if (written < 0 && errno == EINTR)
-      continue;
-    if (written <= 0)
-      return false;
-    sent += std::size_t(written);
-  }
-  return true;
+bool SendLine(LocalSocket& socket, std::string const& line) {
+  boost::system::error_code error;
+  boost::asio::write(
+      socket,
+      boost::asio::buffer(boost::json::serialize(boost::json::object{{"line", line}}) + "\n"),
+      error);
+  return !error;
 }
 }  // namespace
 
 int RunConsoleClient(std::string const& path, CommandTable const* completion) {
-  sockaddr_un address{};
-  address.sun_family = AF_UNIX;
-  if (path.size() >= sizeof(address.sun_path)) {
-    std::fprintf(stderr, "%s: the path is too long for a socket\n", path.c_str());
-    return 1;
-  }
-  std::memcpy(address.sun_path, path.c_str(), path.size() + 1);
-
-  int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-  if (fd < 0 || ::connect(fd, reinterpret_cast<sockaddr const*>(&address), sizeof(address)) != 0) {
+  boost::asio::io_context context;
+  LocalSocket socket(context);
+  try {
+    // Throws for a path too long for a socket
+    socket.connect(boost::asio::local::stream_protocol::endpoint(path));
+  } catch (boost::system::system_error const& e) {
     std::fprintf(
         stderr, "Could not connect to %s: %s. Is the server running, as the same user?\n",
-        path.c_str(), std::strerror(errno));
-    if (fd >= 0)
-      ::close(fd);
+        path.c_str(), e.code().message().c_str());
     return 1;
   }
 
-  bool terminal = isatty(STDIN_FILENO);
+  bool terminal = IsTerminal();
   if (terminal && completion) {
     CompletionTable = completion;
     rl_attempted_completion_function = &CompleteLine;
@@ -377,12 +365,14 @@ int RunConsoleClient(std::string const& path, CommandTable const* completion) {
     std::size_t end = buffer.find('\n');
     if (end == std::string::npos) {
       char chunk[4096];
-      ssize_t read = ::recv(fd, chunk, sizeof(chunk), 0);
-      if (read < 0 && errno == EINTR)
+      boost::system::error_code readError;
+      std::size_t read = socket.read_some(boost::asio::buffer(chunk), readError);
+      // A signal, the window's size changed
+      if (readError == boost::asio::error::interrupted)
         continue;
-      if (read <= 0)
+      if (readError)
         break;
-      buffer.append(chunk, std::size_t(read));
+      buffer.append(chunk, read);
       continue;
     }
 
@@ -404,7 +394,7 @@ int RunConsoleClient(std::string const& path, CommandTable const* completion) {
       Optional<std::string> answer = secret && secret->is_bool() && secret->as_bool()
                                          ? ReadSecret(prompt, terminal)
                                          : ReadLine(prompt, terminal, false);
-      inputEnded = !answer || !SendLine(fd, *answer);
+      inputEnded = !answer || !SendLine(socket, *answer);
     } else if (
         boost::json::value const* ready = message.if_contains("ready");
         ready && ready->is_string()) {
@@ -413,11 +403,10 @@ int RunConsoleClient(std::string const& path, CommandTable const* completion) {
       do {
         line = ReadLine(prompt, terminal, true);
       } while (line && line->find_first_not_of(" \t") == std::string::npos);
-      inputEnded = !line || !SendLine(fd, *line);
+      inputEnded = !line || !SendLine(socket, *line);
     }
   }
 
-  ::close(fd);
   if (!inputEnded) {
     std::fprintf(stderr, "The server closed the console\n");
     return 1;

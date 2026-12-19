@@ -8,7 +8,7 @@
 
 #include <catch2/catch_all.hpp>
 
-#include <cmath>  // M_PI
+#include <numbers>
 
 namespace {
 enum : uint32 {
@@ -168,7 +168,7 @@ TEST_CASE("Shadowstep: behind the target, facing it, within 300", "[rogue]") {
   Ambush ambush;
   // The victim at 500,300 looking along +y (down the field): behind it is up, smaller y
   ambush.Victim.Relocate(500.0f, 300.0f);
-  ambush.Victim.SetFacing(float(M_PI) / 2.0f);
+  ambush.Victim.SetFacing(std::numbers::pi_v<float> / 2.0f);
   ambush.Rogue.Relocate(500.0f - 2 * Unit::Radius - 301.0f, 300.0f);
   CHECK(ambush.Rogue.CastSpell(SPELL_SHADOWSTEP, ambush.Victim.GetId()) == CastResult::OutOfRange);
 
@@ -179,7 +179,7 @@ TEST_CASE("Shadowstep: behind the target, facing it, within 300", "[rogue]") {
   REQUIRE(ambush.Rogue.CastSpell(SPELL_SHADOWSTEP, ambush.Victim.GetId()) == CastResult::Ok);
   CHECK(ambush.Rogue.GetX() == Catch::Approx(500.0f).margin(0.01f));
   CHECK(ambush.Rogue.GetY() == Catch::Approx(300.0f - 2 * Unit::Radius - 1.0f));
-  CHECK(ambush.Rogue.GetFacing() == Catch::Approx(float(M_PI) / 2.0f));
+  CHECK(ambush.Rogue.GetFacing() == Catch::Approx(std::numbers::pi_v<float> / 2.0f));
   CHECK(ambush.Rogue.GetDistance(ambush.Victim) <= Unit::MeleeRange);
   CHECK(ambush.Rogue.GetCooldown(SPELL_SHADOWSTEP) == 15000);
   // Off the global cooldown, and in reach now
@@ -190,7 +190,7 @@ TEST_CASE("Shadowstep stays on the field", "[rogue]") {
   Ambush ambush;
   // Behind a victim at the top edge, looking down, would be off the field
   ambush.Victim.Relocate(500.0f, Unit::Radius);
-  ambush.Victim.SetFacing(float(M_PI) / 2.0f);
+  ambush.Victim.SetFacing(std::numbers::pi_v<float> / 2.0f);
   ambush.Rogue.Relocate(400.0f, 200.0f);
   REQUIRE(ambush.Rogue.CastSpell(SPELL_SHADOWSTEP, ambush.Victim.GetId()) == CastResult::Ok);
   CHECK(ambush.Rogue.GetY() >= Unit::Radius);

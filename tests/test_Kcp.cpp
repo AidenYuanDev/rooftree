@@ -675,8 +675,7 @@ TEST_CASE("Kcp::Server limits", "[network][kcp]") {
 
     boost::asio::io_context io;
     udp::socket socket(io, Loopback(0));
-    timeval timeout{.tv_sec = 5, .tv_usec = 0};
-    setsockopt(socket.native_handle(), SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    Rooftree::Test::SetSocketTimeout(socket, SO_RCVTIMEO, 5s);
     socket.send_to(boost::asio::buffer(hello), Loopback(server.GetPort()));
 
     std::array<uint8, 2048> buffer;
@@ -709,8 +708,7 @@ TEST_CASE("Kcp::Server limits", "[network][kcp]") {
   SECTION("clients given the same key don't use the same counters") {
     boost::asio::io_context io;
     udp::socket socket(io, Loopback(0));
-    timeval timeout{.tv_sec = 5, .tv_usec = 0};
-    setsockopt(socket.native_handle(), SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    Rooftree::Test::SetSocketTimeout(socket, SO_RCVTIMEO, 5s);
 
     auto first = std::make_shared<TestClient>(clientContext.Get(), FastSettings());
     auto second = std::make_shared<TestClient>(clientContext.Get(), FastSettings());

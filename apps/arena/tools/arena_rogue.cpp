@@ -618,10 +618,10 @@ void Rogue::RuleChecks(Probe& rogue, Probe& victim) {
   // Spawned anywhere on the field: almost never within 5 of each other
   float apart = EdgeDistance(rogue, r, v);
   if (apart > 10.0f) {
-    Optional<Arena::CastError> far = WaitFailed(rogue, SendCast(rogue, SPELL_STRIKE, v));
+    Optional<Arena::CastError> tooFar = WaitFailed(rogue, SendCast(rogue, SPELL_STRIKE, v));
     Check(
-        "Strike from afar is OutOfRange", far == Arena::CastError::OutOfRange,
-        std::format("{} at {:.0f}", ErrorName(far), apart));
+        "Strike from afar is OutOfRange", tooFar == Arena::CastError::OutOfRange,
+        std::format("{} at {:.0f}", ErrorName(tooFar), apart));
   }
 
   SendSetTarget(rogue, 4000000000u);

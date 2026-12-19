@@ -5,6 +5,7 @@
 #include "HttpService.h"
 
 #include "BaseHttpSocket.h"
+#include "CalendarTime.h"
 #include "HttpRequestUtils.h"
 
 #include <boost/beast/version.hpp>
@@ -27,9 +28,7 @@ bool CanLogResponseContent(RequestContext const& context) {
 namespace {
 // RFC 9110's date: Sat, 07 Nov 2026 12:31:48 GMT
 std::string HttpDate() {
-  time_t now = time(nullptr);
-  tm utc;
-  gmtime_r(&now, &utc);
+  tm utc = ToUtcTime(time(nullptr));
   char text[64];
   std::strftime(text, sizeof(text), "%a, %d %b %Y %T GMT", &utc);
   return text;
