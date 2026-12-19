@@ -12,6 +12,7 @@
 #include "IoContext.h"
 #include "IpAddress.h"
 #include "Log.h"
+#include "Result.h"
 #include "Socket.h"
 #include "Task.h"
 
@@ -19,9 +20,54 @@
 #include <boost/asio/ip/v6_only.hpp>
 
 #include <atomic>
+#include <string>
 #include <thread>
 
 namespace Rooftree::Net {
+// Opens acceptor, binds it to endpoint and listens; the error says which step failed
+template <typename Acceptor>
+Rooftree::Result<> OpenListener(
+    Acceptor& acceptor,
+    boost::asio::ip::tcp::endpoint const& endpoint) {
+  boost::system::error_code error;
+  auto failed = [&](char const* what) {
+    return std::unexpected(std::string(what) + ": " + error.message());
+  };
+
+  acceptor.open(endpoint.protocol(), error);
+  if (error)
+    return failed("open");
+#ifdef _WIN32
+  // There reuse_address would let any program listen on the port too and take connections, and a
+  // restart doesn't need it. This keeps others off, also those that set it
+  BOOL exclusive = TRUE;
+  if (setsockopt(
+          acceptor.native_handle(), SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
+          reinterpret_cast<char const*>(&exclusive), sizeof(exclusive)) != 0)
+    error.assign(WSAGetLastError(), boost::system::system_category());
+  if (error)
+    return failed("exclusive address use");
+#else
+  // A restart binds the port again at once, without waiting for the old connections' TIME_WAIT
+  acceptor.set_option(boost::asio::ip::tcp::acceptor::reuse_address(true), error);
+  if (error)
+    return failed("reuse_address");
+#endif
+  // :: takes IPv4 too, where the system's default is IPv6 only (some BSDs)
+  if (endpoint.protocol() == boost::asio::ip::tcp::v6()) {
+    acceptor.set_option(boost::asio::ip::v6_only(false), error);
+    if (error)
+      return failed("v6_only");
+  }
+  acceptor.bind(endpoint, error);
+  if (error)
+    return failed("bind");
+  acceptor.listen(boost::asio::socket_base::max_listen_connections, error);
+  if (error)
+    return failed("listen");
+  return {};
+}
+
 class AsyncAcceptor {
  public:
   AsyncAcceptor(Asio::IoContext& ioContext, std::string const& bindIp, uint16 port)
@@ -29,46 +75,13 @@ class AsyncAcceptor {
 
   // Opens, binds and listens; false (logged) when it can't
   bool Bind() {
-    boost::system::error_code error;
-    auto failed = [&](char const* what) {
-      if (!error)
-        return false;
+    Rooftree::Result<> listening = OpenListener(_acceptor, _endpoint);
+    if (!listening) {
       RT_LOG_ERROR(
-          "network", "Can't listen on {}:{}: {}: {}", _endpoint.address(), _endpoint.port(), what,
-          error.message());
-      return true;
-    };
-
-    _acceptor.open(_endpoint.protocol(), error);
-    if (failed("open"))
-      return false;
-#ifdef _WIN32
-    // There reuse_address would let any program listen on the port too and take connections, and a
-    // restart doesn't need it. This keeps others off, also those that set it
-    BOOL exclusive = TRUE;
-    if (setsockopt(
-            _acceptor.native_handle(), SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
-            reinterpret_cast<char const*>(&exclusive), sizeof(exclusive)) != 0)
-      error.assign(WSAGetLastError(), boost::system::system_category());
-    if (failed("exclusive address use"))
-      return false;
-#else
-    // A restart binds the port again at once, without waiting for the old connections' TIME_WAIT
-    _acceptor.set_option(boost::asio::ip::tcp::acceptor::reuse_address(true), error);
-    if (failed("reuse_address"))
-      return false;
-#endif
-    // :: takes IPv4 too, where the system's default is IPv6 only (some BSDs)
-    if (_endpoint.protocol() == boost::asio::ip::tcp::v6()) {
-      _acceptor.set_option(boost::asio::ip::v6_only(false), error);
-      if (failed("v6_only"))
-        return false;
+          "network", "Can't listen on {}:{}: {}", _endpoint.address(), _endpoint.port(),
+          listening.error());
     }
-    _acceptor.bind(_endpoint, error);
-    if (failed("bind"))
-      return false;
-    _acceptor.listen(boost::asio::socket_base::max_listen_connections, error);
-    return !failed("listen");
+    return listening.has_value();
   }
 
   template <invocable_r<Asio::IoContext*> Select, std::invocable<IoContextTcpSocket&&> Accepted>
