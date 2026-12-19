@@ -1,27 +1,36 @@
-import type { ServerStatus } from './schemas'
+import type { ServerStatus, StatusColumns } from './schemas'
 
-// The status page asks for the day once, then gets the samples after the last one it has: pushed over
-// its WebSocket, and asked for (?since=) now and then in case that is down. Those are added to it, the
-// ones it has already left out (both ways may bring one, and the first push repeats a few), and what is
-// more than a day older than the newest goes
+// The status page asks for the day and the last minutes once, then gets the samples and points after
+// the last ones it has: pushed over its WebSocket, and asked for (?since=&recentSince=) now and then in
+// case that is down. Those are added to it, the ones it has already left out (both ways may bring one,
+// and the first push repeats a few), and what is older than the window before the newest goes: a day of
+// samples (in seconds), five minutes of points (in milliseconds)
 export const statusWindow = 24 * 60 * 60
+export const recentWindow = 5 * 60 * 1000
+
+function mergeColumns(before: StatusColumns, next: StatusColumns, window: number): StatusColumns {
+  const keys = Object.keys(next) as (keyof StatusColumns)[]
+  const had = before.at.at(-1) ?? -Infinity
+  const fresh = next.at.findIndex((time) => time > had)
+  const from = fresh === -1 ? next.at.length : fresh
+  const at = [...before.at, ...next.at.slice(from)]
+  const newest = at.at(-1) ?? 0
+  const first = Math.max(
+    0,
+    at.findIndex((time) => time > newest - window),
+  )
+  return Object.fromEntries(keys.map((key) => [key, [...before[key], ...next[key].slice(from)].slice(first)])) as StatusColumns
+}
 
 export function mergeStatus(before: ServerStatus | undefined, next: ServerStatus): ServerStatus {
   if (!before) return next
   // Restarted meanwhile: the server's day starts over, so does the page's
   if (next.now.uptime < before.now.uptime) return next
-
-  const keys = Object.keys(next.series) as (keyof ServerStatus['series'])[]
-  const had = before.series.at.at(-1) ?? -Infinity
-  const fresh = next.series.at.findIndex((time) => time > had)
-  const from = fresh === -1 ? next.series.at.length : fresh
-  const at = [...before.series.at, ...next.series.at.slice(from)]
-  const newest = at.at(-1) ?? 0
-  const first = at.findIndex((time) => time > newest - statusWindow)
-  const series = Object.fromEntries(
-    keys.map((key) => [key, [...before.series[key], ...next.series[key].slice(from)].slice(first)]),
-  ) as ServerStatus['series']
-  return { ...next, series }
+  return {
+    ...next,
+    series: mergeColumns(before.series, next.series, statusWindow),
+    recent: mergeColumns(before.recent, next.recent, recentWindow),
+  }
 }
 
 // "3 天 4 小时", "2 h 5 min", "1 d": the biggest unit and the ones after it, parts in all, the 0s at

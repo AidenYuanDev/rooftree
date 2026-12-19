@@ -85,7 +85,7 @@ Rooftree::Task<void> BlogWorld::PublishScheduledPostsEvery() {
 Rooftree::Task<void> BlogWorld::PushStatusEvery() {
   for (;;) {
     co_await _clock.Wait(_settings.StatusPushInterval);
-    _status.TakeLive();
+    _status.TakeLive(_presence);
     if (_statusFeed.GetWatcherCount())
       _statusFeed.Push(_status, _presence);
   }

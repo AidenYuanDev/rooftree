@@ -887,7 +887,11 @@ export function useServerStatus() {
     queryFn: async () => {
       const before = queryClient.getQueryData<ServerStatus>(['status'])
       const since = before?.series.at.at(-1)
-      return mergeStatus(before, await api(`/api/status${since ? `?since=${since}` : ''}`, ServerStatus))
+      const recentSince = before?.recent.at.at(-1)
+      const query = new URLSearchParams()
+      if (since) query.set('since', String(since))
+      if (recentSince) query.set('recentSince', String(recentSince))
+      return mergeStatus(before, await api(`/api/status${query.size ? `?${query}` : ''}`, ServerStatus))
     },
     // The numbers come pushed over the page's WebSocket (components/live.tsx); this only covers a
     // connection that is down

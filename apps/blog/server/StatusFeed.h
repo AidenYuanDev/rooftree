@@ -46,7 +46,7 @@ class StatusFeed {
   // It doesn't any more
   void Unwatch(Rooftree::Server::WorldWebSocket const* socket);
 
-  // To every page watching: status now, and the samples after the ones each was sent
+  // To every page watching: status now, and the samples and live points after the ones each was sent
   void Push(ServerStatus const& status, Presence const& presence);
 
   std::size_t GetWatcherCount() const { return _watchers.size(); }
@@ -55,7 +55,8 @@ class StatusFeed {
   struct Watcher {
     std::weak_ptr<Rooftree::Server::WorldWebSocket> Socket;
     std::string LoginHash;
-    int64 Since = 0;  // the newest sample sent; ToJson's since
+    int64 Since = 0;        // the newest sample sent; ToJson's since
+    int64 RecentSince = 0;  // the newest live point sent; 0: all of them, the first push
   };
 
   // By the connection; the weak pointer tells whether it's still the same one

@@ -200,7 +200,7 @@ describe('status', () => {
 
     const status = await admin.get('/api/status')
     assert.equal(status.status, 200)
-    const { now, interval, series } = status.json
+    const { now, interval, series, recent } = status.json
     assert.equal(interval, 1)
     assert.ok(now.uptime >= 2)
     assert.equal(now.readers, 1)
@@ -211,6 +211,17 @@ describe('status', () => {
     for (const values of Object.values(series)) assert.equal(values.length, series.at.length)
     assert.ok(Math.max(...series.requests) > 0)
     assert.ok(Math.max(...series.readers) >= 1)
+    // The host's numbers too, in the samples as now
+    for (const key of ['hostCpuPercent', 'netReceivedBps', 'netSentBps', 'diskReadBps', 'diskWrittenBps']) {
+      assert.equal(typeof now[key], 'number', key)
+      assert.equal(series[key].length, series.at.length, key)
+    }
+    assert.ok(now.hostCpuPercent >= 0 && now.hostCpuPercent <= 100)
+    // A point every push (twice a second in the tests), in milliseconds, the same columns
+    assert.ok(recent.at.length >= 3)
+    assert.ok(recent.at.at(-1) > Date.now() - 5000 && recent.at.at(-1) <= Date.now() + 1000)
+    for (const [key, values] of Object.entries(recent)) assert.equal(values.length, recent.at.length, key)
+    assert.deepEqual(Object.keys(recent).sort(), Object.keys(series).sort())
     // Nothing about where the server is
     assert.doesNotMatch(JSON.stringify(status.json), /127\.0\.0\.1|\/tmp|uploads/)
 
@@ -218,6 +229,9 @@ describe('status', () => {
     const last = series.at.at(-1)
     const later = await admin.get(`/api/status?since=${last}`)
     assert.ok(later.json.series.at.every((at) => at > last))
+    const lastPoint = recent.at.at(-1)
+    const laterPoints = await admin.get(`/api/status?recentSince=${lastPoint}`)
+    assert.ok(laterPoints.json.recent.at.every((at) => at > lastPoint))
     page.socket.close()
   })
 
@@ -239,6 +253,13 @@ describe('status', () => {
     assert.ok(first.now.uptime >= 1 && first.now.cores >= 1)
     assert.ok(first.series.at.length >= 1 && first.series.at.length <= 5)
     for (const values of Object.values(first.series)) assert.equal(values.length, first.series.at.length)
+
+    // The first has all the last minutes' points, each push after the new one only
+    assert.ok(first.recent.at.length >= 1)
+    const second = await author.next((m) => m.type === 'status' && m !== first)
+    assert.equal(second.recent.at.length, 1)
+    assert.ok(second.recent.at[0] > first.recent.at.at(-1))
+    assert.equal(second.recent.hostCpuPercent.length, 1)
 
     // Then only the samples after the ones sent
     const newest = first.series.at.at(-1)

@@ -1719,19 +1719,21 @@ bool HandleStats(CommandHandler& handler, std::string_view args) {
 }
 
 bool HandleStatus(CommandHandler& handler, std::string_view /*args*/) {
-  // Only now, not the day's samples
+  // Only now, not the day's samples nor the last minutes' points
   int64 now = int64(
       std::chrono::duration_cast<Seconds>(SystemTimePoint::clock::now().time_since_epoch())
           .count());
   RunAsAdmin(
-      handler, {.Op = &AdminStatus, .Target = Rooftree::StringFormat("/api/status?since={}", now)},
+      handler,
+      {.Op = &AdminStatus,
+       .Target = Rooftree::StringFormat("/api/status?since={}&recentSince={}", now, now * 1000)},
       [](CommandHandler& handler, boost::json::value const& body, AuthInfo const&) {
         boost::json::value const& now = Get(body, "now");
         int64 uptime = Rooftree::StringTo<int64>(Str(now, "uptime")).value_or(0);
         handler.PSendSysMessage(
             "Up {}d {}h {}m, {} readers on {} pages, {} requests a minute\n"
-            "Update {} us on average, {} us at most; {} MiB, CPU {}% of {} cores, load {}, "
-            "host memory {}%, disk {}% free\n"
+            "Update {} us on average, {} us at most; {} MiB, CPU {}% of {} cores (the host {}%), "
+            "load {}, host memory {}%, disk {}% free\n"
             "Network {} B/s in, {} B/s out; disks {} B/s read, {} B/s written",
             uptime / 86400,
             uptime / 3600 % 24,
@@ -1744,6 +1746,7 @@ bool HandleStatus(CommandHandler& handler, std::string_view /*args*/) {
             Str(now, "memoryMiB"),
             Str(now, "cpuPercent"),
             Str(now, "cores"),
+            Str(now, "hostCpuPercent"),
             Str(now, "load"),
             Str(now, "hostMemoryPercent"),
             Str(now, "diskFreePercent"),

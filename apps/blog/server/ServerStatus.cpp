@@ -8,6 +8,7 @@
 #include "WorldHttpService.h"
 
 #include <boost/json/array.hpp>
+#include <boost/json/value_from.hpp>
 #include <unistd.h>
 
 #include <algorithm>
@@ -170,13 +171,143 @@ std::pair<uint64, uint64> ReadDiskBytes() {
 uint64 Rate(uint64 now, uint64 before, double seconds) {
   return now >= before && seconds > 0 ? uint64(double(now - before) / seconds + 0.5) : 0;
 }
+
+// The host's CPU time so far, busy and in all, clock ticks of all its cores: the first line of
+// /proc/stat (user nice system idle iowait irq softirq steal; guest is in user already)
+std::pair<uint64, uint64> ReadHostCpuTicks() {
+  std::ifstream stat("/proc/stat");
+  std::string cpu;
+  uint64 values[8] = {};
+  if (!(stat >> cpu) || cpu != "cpu")
+    return {0, 0};
+  for (uint64& value : values)
+    stat >> value;
+  uint64 total = 0;
+  for (uint64 value : values)
+    total += value;
+  uint64 idle = values[3] + values[4];
+  return {total - idle, total};
+}
+
+ServerStatus::Counters ReadCounters() {
+  auto [hostBusy, hostTotal] = ReadHostCpuTicks();
+  auto [netReceived, netSent] = ReadNetBytes();
+  auto [diskRead, diskWritten] = ReadDiskBytes();
+  return {
+      .Requests = Rooftree::Server::WorldHttpService::GetRequestCount(),
+      .CpuTicks = ReadCpuTicks(),
+      .HostBusy = hostBusy,
+      .HostTotal = hostTotal,
+      .NetReceived = netReceived,
+      .NetSent = netSent,
+      .DiskRead = diskRead,
+      .DiskWritten = diskWritten};
+}
+
+// The rates of sample's over seconds, from the counters then and now
+void SetRates(
+    StatusSample& sample,
+    ServerStatus::Counters const& now,
+    ServerStatus::Counters const& before,
+    double seconds) {
+  if (seconds <= 0)
+    return;
+  double cores = double(std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN)));
+  sample.Requests = uint32(Rate(now.Requests, before.Requests, seconds / 60));
+  sample.CpuPercent = now.CpuTicks >= before.CpuTicks
+                          ? Round1(
+                                double(now.CpuTicks - before.CpuTicks) /
+                                double(sysconf(_SC_CLK_TCK)) / seconds / cores * 100)
+                          : 0;
+  sample.HostCpuPercent = now.HostTotal > before.HostTotal && now.HostBusy >= before.HostBusy
+                              ? Round1(
+                                    double(now.HostBusy - before.HostBusy) /
+                                    double(now.HostTotal - before.HostTotal) * 100)
+                              : 0;
+  sample.NetReceivedBps = Rate(now.NetReceived, before.NetReceived, seconds);
+  sample.NetSentBps = Rate(now.NetSent, before.NetSent, seconds);
+  sample.DiskReadBps = Rate(now.DiskRead, before.DiskRead, seconds);
+  sample.DiskWrittenBps = Rate(now.DiskWritten, before.DiskWritten, seconds);
+}
+
+int64 UnixMilliseconds() {
+  return std::chrono::duration_cast<Milliseconds>(SystemTimePoint::clock::now().time_since_epoch())
+      .count();
+}
+
+// The columns of samples after since: one array per measure, not an object with its keys each
+boost::json::object Columns(std::deque<StatusSample> const& samples, int64 since) {
+  boost::json::object columns;
+  boost::json::array at;
+  for (StatusSample const& sample : samples) {
+    if (sample.At > since)
+      at.push_back(sample.At);
+  }
+  columns["at"] = std::move(at);
+  ForEachStatusMeasure([&](char const* name, auto member) {
+    boost::json::array column;
+    for (StatusSample const& sample : samples) {
+      if (sample.At > since)
+        column.push_back(boost::json::value_from(sample.*member));
+    }
+    columns[name] = std::move(column);
+  });
+  return columns;
+}
+
+flatbuffers::Offset<Admin::StatusSeries> BuildSeries(
+    flatbuffers::FlatBufferBuilder& builder,
+    std::deque<StatusSample> const& samples,
+    int64 since) {
+  std::vector<int64> at;
+  std::vector<uint32> readers, pages, requests, updateAvg, updateMax, memory, hostMemory, diskFree;
+  std::vector<double> cpu, hostCpu, load;
+  std::vector<uint64> netReceived, netSent, diskRead, diskWritten;
+  for (StatusSample const& sample : samples) {
+    if (sample.At <= since)
+      continue;
+    at.push_back(sample.At);
+    readers.push_back(sample.Readers);
+    pages.push_back(sample.Pages);
+    requests.push_back(sample.Requests);
+    updateAvg.push_back(sample.UpdateAvgUs);
+    updateMax.push_back(sample.UpdateMaxUs);
+    memory.push_back(sample.MemoryMiB);
+    cpu.push_back(sample.CpuPercent);
+    hostCpu.push_back(sample.HostCpuPercent);
+    load.push_back(sample.Load);
+    hostMemory.push_back(sample.HostMemoryPercent);
+    diskFree.push_back(sample.DiskFreePercent);
+    netReceived.push_back(sample.NetReceivedBps);
+    netSent.push_back(sample.NetSentBps);
+    diskRead.push_back(sample.DiskReadBps);
+    diskWritten.push_back(sample.DiskWrittenBps);
+  }
+  return Admin::CreateStatusSeriesDirect(
+      builder,
+      &at,
+      &readers,
+      &pages,
+      &requests,
+      &updateAvg,
+      &updateMax,
+      &memory,
+      &cpu,
+      &load,
+      &hostMemory,
+      &diskFree,
+      &hostCpu,
+      &netReceived,
+      &netSent,
+      &diskRead,
+      &diskWritten);
+}
 }  // namespace
 
-ServerStatus::ServerStatus() : _start(TimePoint::clock::now()), _minuteStart(_start) {
-  _requestsBefore = Rooftree::Server::WorldHttpService::GetRequestCount();
-  _cpuTicksBefore = ReadCpuTicks();
-  TakeLive();
-  _live = {};
+ServerStatus::ServerStatus()
+    : _start(TimePoint::clock::now()), _minuteStart(_start), _liveStart(_start) {
+  _minuteBefore = ReadCounters();
+  _liveBefore = _minuteBefore;
 }
 
 Seconds ServerStatus::GetUptime() const {
@@ -203,10 +334,8 @@ void ServerStatus::Update(
   TakeSample(presence);
 }
 
-StatusSample ServerStatus::Probe(Presence const& presence) const {
-  TimePoint now = TimePoint::clock::now();
-  double seconds = std::chrono::duration<double>(now - _minuteStart).count();
-  StatusSample sample = {
+StatusSample ServerStatus::ReadGauges(Presence const& presence) const {
+  return {
       .At = std::chrono::duration_cast<Seconds>(SystemTimePoint::clock::now().time_since_epoch())
                 .count(),
       .Readers = uint32(presence.GetReaderCount()),
@@ -216,26 +345,29 @@ StatusSample ServerStatus::Probe(Presence const& presence) const {
       .HostMemoryPercent = ReadHostMemoryPercent(),
       .DiskFreePercent = ReadDiskFreePercent(_dataDirectory),
   };
+}
+
+StatusSample ServerStatus::Probe(Presence const& presence) const {
+  StatusSample sample = ReadGauges(presence);
+  double seconds = std::chrono::duration<double>(TimePoint::clock::now() - _minuteStart).count();
 
   // Too little of the minute to tell: the last one's
   if (seconds < std::min(5.0, std::chrono::duration<double>(_sampleInterval).count() / 2) &&
       !_samples.empty()) {
     StatusSample const& last = _samples.back();
-    sample.Requests = last.Requests;
-    sample.UpdateAvgUs = last.UpdateAvgUs;
-    sample.UpdateMaxUs = last.UpdateMaxUs;
-    sample.CpuPercent = last.CpuPercent;
+    StatusSample gauges = sample;
+    sample = last;
+    sample.At = gauges.At;
+    sample.Readers = gauges.Readers;
+    sample.Pages = gauges.Pages;
+    sample.MemoryMiB = gauges.MemoryMiB;
+    sample.Load = gauges.Load;
+    sample.HostMemoryPercent = gauges.HostMemoryPercent;
+    sample.DiskFreePercent = gauges.DiskFreePercent;
     return sample;
   }
 
-  if (seconds > 0) {
-    uint64 requests = Rooftree::Server::WorldHttpService::GetRequestCount() - _requestsBefore;
-    sample.Requests = uint32(double(requests) * 60 / seconds + 0.5);
-    uint64 ticks = ReadCpuTicks() - _cpuTicksBefore;
-    double cores = double(std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN)));
-    sample.CpuPercent =
-        Round1(double(ticks) / double(sysconf(_SC_CLK_TCK)) / seconds / cores * 100);
-  }
+  SetRates(sample, ReadCounters(), _minuteBefore, seconds);
   if (_updates) {
     sample.UpdateAvgUs = uint32(_updateTotal.count() / _updates);
     sample.UpdateMaxUs = uint32(_updateMax.count());
@@ -243,56 +375,36 @@ StatusSample ServerStatus::Probe(Presence const& presence) const {
   return sample;
 }
 
-void ServerStatus::TakeLive() {
+void ServerStatus::TakeLive(Presence const& presence) {
   TimePoint now = TimePoint::clock::now();
-  auto [netReceived, netSent] = ReadNetBytes();
-  auto [diskRead, diskWritten] = ReadDiskBytes();
-  Counters counters = {
-      .Requests = Rooftree::Server::WorldHttpService::GetRequestCount(),
-      .CpuTicks = ReadCpuTicks(),
-      .NetReceived = netReceived,
-      .NetSent = netSent,
-      .DiskRead = diskRead,
-      .DiskWritten = diskWritten};
-
-  double seconds = std::chrono::duration<double>(now - _liveStart).count();
-  if (_liveStart != TimePoint() && seconds > 0) {
-    double cores = double(std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN)));
-    _live = {
-        .Taken = now,
-        .Requests = uint32(Rate(counters.Requests, _liveBefore.Requests, seconds / 60)),
-        .CpuPercent = counters.CpuTicks >= _liveBefore.CpuTicks
-                          ? Round1(
-                                double(counters.CpuTicks - _liveBefore.CpuTicks) /
-                                double(sysconf(_SC_CLK_TCK)) / seconds / cores * 100)
-                          : 0,
-        .UpdateAvgUs = _liveUpdates ? uint32(_liveUpdateTotal.count() / _liveUpdates) : 0,
-        .UpdateMaxUs = uint32(_liveUpdateMax.count()),
-        .NetReceivedBps = Rate(counters.NetReceived, _liveBefore.NetReceived, seconds),
-        .NetSentBps = Rate(counters.NetSent, _liveBefore.NetSent, seconds),
-        .DiskReadBps = Rate(counters.DiskRead, _liveBefore.DiskRead, seconds),
-        .DiskWrittenBps = Rate(counters.DiskWritten, _liveBefore.DiskWritten, seconds)};
+  Counters counters = ReadCounters();
+  StatusSample point = ReadGauges(presence);
+  point.At = UnixMilliseconds();
+  SetRates(point, counters, _liveBefore, std::chrono::duration<double>(now - _liveStart).count());
+  if (_liveUpdates) {
+    point.UpdateAvgUs = uint32(_liveUpdateTotal.count() / _liveUpdates);
+    point.UpdateMaxUs = uint32(_liveUpdateMax.count());
   }
+
+  _recent.push_back(point);
+  int64 oldest = point.At - std::chrono::duration_cast<Milliseconds>(RecentSpan).count();
+  while (!_recent.empty() && _recent.front().At <= oldest)
+    _recent.pop_front();
+
   _liveStart = now;
+  _liveTaken = now;
   _liveBefore = counters;
   _liveUpdates = 0;
   _liveUpdateTotal = {};
   _liveUpdateMax = {};
 }
 
-bool ServerStatus::IsLiveRecent() const {
-  // A few windows at most; the pushes stopped long ago otherwise
-  return _live.Taken != TimePoint() && TimePoint::clock::now() - _live.Taken < 10s;
-}
-
 StatusSample ServerStatus::ProbeLive(Presence const& presence) const {
-  StatusSample sample = Probe(presence);
-  if (IsLiveRecent()) {
-    sample.Requests = _live.Requests;
-    sample.CpuPercent = _live.CpuPercent;
-    sample.UpdateAvgUs = _live.UpdateAvgUs;
-    sample.UpdateMaxUs = _live.UpdateMaxUs;
-  }
+  // A few windows at most; the pushes stopped long ago otherwise
+  if (_recent.empty() || TimePoint::clock::now() - _liveTaken >= 10s)
+    return Probe(presence);
+  StatusSample sample = _recent.back();
+  sample.At /= 1000;
   return sample;
 }
 
@@ -304,84 +416,43 @@ void ServerStatus::TakeSample(Presence const& presence) {
     _samples.pop_front();
 
   _minuteStart = TimePoint::clock::now();
-  _requestsBefore = Rooftree::Server::WorldHttpService::GetRequestCount();
-  _cpuTicksBefore = ReadCpuTicks();
+  _minuteBefore = ReadCounters();
   _updates = 0;
   _updateTotal = {};
   _updateMax = {};
   _readersPeak = 0;
 }
 
-boost::json::object ServerStatus::ToJson(int64 since, Presence const& presence) const {
+boost::json::object ServerStatus::ToJson(
+    int64 since,
+    int64 recentSince,
+    Presence const& presence) const {
   StatusSample now = ProbeLive(presence);
-  StatusLive live = IsLiveRecent() ? _live : StatusLive();
   boost::json::object current = {
       {"at", now.At},
       {"uptime", GetUptime().count()},
-      {"readers", now.Readers},
-      {"pages", now.Pages},
-      {"requests", now.Requests},
-      {"updateAvgUs", now.UpdateAvgUs},
-      {"updateMaxUs", now.UpdateMaxUs},
-      {"memoryMiB", now.MemoryMiB},
-      {"cpuPercent", now.CpuPercent},
-      {"load", now.Load},
-      {"hostMemoryPercent", now.HostMemoryPercent},
-      {"diskFreePercent", now.DiskFreePercent},
       {"cores", std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN))},
       {"chatMessagesTotal", _chatMessagesTotal},
       {"chatChannelsCount", _chatChannelsCount},
-      {"netReceivedBps", live.NetReceivedBps},
-      {"netSentBps", live.NetSentBps},
-      {"diskReadBps", live.DiskReadBps},
-      {"diskWrittenBps", live.DiskWrittenBps},
   };
-
-  // By column: a day of samples is one array per number, not 1440 objects with their keys
-  boost::json::array at, readers, pages, requests, updateAvg, updateMax, memory, cpu, load,
-      hostMemory, diskFree;
-  for (StatusSample const& sample : _samples) {
-    if (sample.At <= since)
-      continue;
-    at.push_back(sample.At);
-    readers.push_back(sample.Readers);
-    pages.push_back(sample.Pages);
-    requests.push_back(sample.Requests);
-    updateAvg.push_back(sample.UpdateAvgUs);
-    updateMax.push_back(sample.UpdateMaxUs);
-    memory.push_back(sample.MemoryMiB);
-    cpu.push_back(sample.CpuPercent);
-    load.push_back(sample.Load);
-    hostMemory.push_back(sample.HostMemoryPercent);
-    diskFree.push_back(sample.DiskFreePercent);
-  }
+  ForEachStatusMeasure([&](char const* name, auto member) {
+    current[name] = boost::json::value_from(now.*member);
+  });
 
   return {
       {"now", std::move(current)},
       {"interval", std::chrono::duration_cast<Seconds>(_sampleInterval).count()},
-      {"series",
-       {
-           {"at", std::move(at)},
-           {"readers", std::move(readers)},
-           {"pages", std::move(pages)},
-           {"requests", std::move(requests)},
-           {"updateAvgUs", std::move(updateAvg)},
-           {"updateMaxUs", std::move(updateMax)},
-           {"memoryMiB", std::move(memory)},
-           {"cpuPercent", std::move(cpu)},
-           {"load", std::move(load)},
-           {"hostMemoryPercent", std::move(hostMemory)},
-           {"diskFreePercent", std::move(diskFree)},
-       }},
+      {"series", Columns(_samples, since)},
+      {"recent", Columns(_recent, recentSince)},
   };
 }
 
 flatbuffers::Offset<Blog::Admin::Status> ServerStatus::BuildTable(
     flatbuffers::FlatBufferBuilder& builder,
     int64 since,
+    int64 recentSince,
     Presence const& presence) const {
   StatusSample now = ProbeLive(presence);
-  StatusLive live = IsLiveRecent() ? _live : StatusLive();
   auto current = Admin::CreateStatusNow(
       builder,
       now.At,
@@ -399,44 +470,15 @@ flatbuffers::Offset<Blog::Admin::Status> ServerStatus::BuildTable(
       uint32(std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN))),
       _chatMessagesTotal,
       _chatChannelsCount,
-      live.NetReceivedBps,
-      live.NetSentBps,
-      live.DiskReadBps,
-      live.DiskWrittenBps);
-
-  std::vector<int64> at;
-  std::vector<uint32> readers, pages, requests, updateAvg, updateMax, memory, hostMemory, diskFree;
-  std::vector<double> cpu, load;
-  for (StatusSample const& sample : _samples) {
-    if (sample.At <= since)
-      continue;
-    at.push_back(sample.At);
-    readers.push_back(sample.Readers);
-    pages.push_back(sample.Pages);
-    requests.push_back(sample.Requests);
-    updateAvg.push_back(sample.UpdateAvgUs);
-    updateMax.push_back(sample.UpdateMaxUs);
-    memory.push_back(sample.MemoryMiB);
-    cpu.push_back(sample.CpuPercent);
-    load.push_back(sample.Load);
-    hostMemory.push_back(sample.HostMemoryPercent);
-    diskFree.push_back(sample.DiskFreePercent);
-  }
-
-  auto series = Admin::CreateStatusSeriesDirect(
-      builder,
-      &at,
-      &readers,
-      &pages,
-      &requests,
-      &updateAvg,
-      &updateMax,
-      &memory,
-      &cpu,
-      &load,
-      &hostMemory,
-      &diskFree);
+      now.NetReceivedBps,
+      now.NetSentBps,
+      now.DiskReadBps,
+      now.DiskWrittenBps,
+      now.HostCpuPercent);
+  auto series = BuildSeries(builder, _samples, since);
+  auto recent = BuildSeries(builder, _recent, recentSince);
   return Admin::CreateStatus(
-      builder, current, std::chrono::duration_cast<Seconds>(_sampleInterval).count(), series);
+      builder, current, std::chrono::duration_cast<Seconds>(_sampleInterval).count(), series,
+      recent);
 }
 }  // namespace Blog

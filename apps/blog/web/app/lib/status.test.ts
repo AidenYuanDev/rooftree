@@ -1,8 +1,7 @@
 import type { ServerStatus } from './schemas'
-import { formatRate, formatUptime, mergeStatus, runs, statusWindow } from './status'
+import { formatRate, formatUptime, mergeStatus, recentWindow, runs, statusWindow } from './status'
 
-function status(uptime: number, at: number[]): ServerStatus {
-  const column = at.map(() => 1)
+function status(uptime: number, at: number[], recentAt: number[] = []): ServerStatus {
   const now = {
     readers: 1,
     pages: 1,
@@ -11,26 +10,22 @@ function status(uptime: number, at: number[]): ServerStatus {
     updateMaxUs: 1,
     memoryMiB: 1,
     cpuPercent: 1,
+    hostCpuPercent: 1,
     load: 1,
     hostMemoryPercent: 1,
     diskFreePercent: 1,
+    netReceivedBps: 1,
+    netSentBps: 1,
+    diskReadBps: 1,
+    diskWrittenBps: 1,
   }
-  const series = Object.fromEntries(Object.keys(now).map((key) => [key, column])) as Omit<ServerStatus['series'], 'at'>
+  const columns = (times: number[]) =>
+    ({ ...Object.fromEntries(Object.keys(now).map((key) => [key, times.map(() => 1)])), at: times }) as ServerStatus['series']
   return {
-    now: {
-      ...now,
-      at: at.at(-1) ?? 0,
-      uptime,
-      cores: 2,
-      chatMessagesTotal: 0,
-      chatChannelsCount: 0,
-      netReceivedBps: 0,
-      netSentBps: 0,
-      diskReadBps: 0,
-      diskWrittenBps: 0,
-    },
+    now: { ...now, at: at.at(-1) ?? 0, uptime, cores: 2, chatMessagesTotal: 0, chatChannelsCount: 0 },
     interval: 60,
-    series: { ...series, at },
+    series: columns(at),
+    recent: columns(recentAt),
   }
 }
 
@@ -43,6 +38,16 @@ test('new samples are added, a day is kept', () => {
   const later = mergeStatus(merged, status(300, [180 + statusWindow]))
   expect(later.series.at).toEqual([180 + statusWindow])
   expect(later.series.load).toEqual([1])
+})
+
+test('live points are added the same way, five minutes kept', () => {
+  const merged = mergeStatus(status(100, [], [1000, 3000]), status(102, [], [3000, 5000]))
+  expect(merged.recent.at).toEqual([1000, 3000, 5000])
+  expect(merged.recent.hostCpuPercent).toHaveLength(3)
+
+  const later = mergeStatus(merged, status(400, [], [5000 + recentWindow]))
+  expect(later.recent.at).toEqual([5000 + recentWindow])
+  expect(later.recent.netSentBps).toEqual([1])
 })
 
 test('samples it already has are left out, the columns stay in step', () => {

@@ -468,14 +468,17 @@ test("the status page is the admin's", async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Status' }).click()
   await expect(page).toHaveURL(/\/en\/status$/)
   await expect(page.getByText('Up for')).toBeVisible()
-  // A sample a second in the tests: the day's charts are there
-  await expect(page.getByRole('img', { name: /^Requests per minute: now/ })).toBeVisible()
+  // A card a measure, its line over the last minutes (a point a push, twice a second in the tests)
+  for (const name of ['CPU', 'Memory', 'Network', 'Requests per minute', 'Disk I/O'])
+    await expect(page.getByRole('img', { name: new RegExp(`^${name}:`) })).toBeVisible()
   await expect(page.getByText(/^Updated \d\d:\d\d:\d\d, live$/)).toBeVisible()
   await expect(page.getByRole('img', { name: 'Live' })).toBeVisible()
-  await expect(page.getByText('Network')).toBeVisible()
-  await expect(page.getByText('Disk reads')).toBeVisible()
-  // Pushed over the page's WebSocket (twice a second in the tests): the uptime moves on by itself,
-  // long before the page would ask again
+  // The window: the last hour of samples (a second each in the tests)
+  await page.getByRole('radio', { name: '1 h' }).click()
+  await expect(page.getByRole('radio', { name: '1 h' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('img', { name: /^Requests per minute:/ })).toBeVisible()
+  // Pushed over the page's WebSocket: the uptime moves on by itself, long before the page would ask
+  // again
   const uptime = page.getByText('Up for').locator('xpath=following-sibling::p[1]')
   const shown = await uptime.textContent()
   await expect(uptime).not.toHaveText(shown ?? '', { timeout: 5000 })

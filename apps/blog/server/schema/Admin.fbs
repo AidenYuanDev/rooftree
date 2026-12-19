@@ -620,7 +620,8 @@ table Stats {
 }
 
 table StatusRequest {
-  since:long = null;      // only the samples after this (unix seconds)
+  since:long = null;        // only the samples after this (unix seconds)
+  recentSince:long = null;  // only the live points after this (unix milliseconds)
 }
 
 table StatusNow {
@@ -644,6 +645,7 @@ table StatusNow {
   netSentBps:ulong;
   diskReadBps:ulong;
   diskWrittenBps:ulong;
+  hostCpuPercent:double;  // the host's, all its processes
 }
 
 // By column, a day of samples
@@ -659,12 +661,18 @@ table StatusSeries {
   load:[double];
   hostMemoryPercent:[uint];
   diskFreePercent:[uint];
+  hostCpuPercent:[double];
+  netReceivedBps:[ulong];
+  netSentBps:[ulong];
+  diskReadBps:[ulong];
+  diskWrittenBps:[ulong];
 }
 
 table Status {
   now:StatusNow;
   interval:long;
   series:StatusSeries;
+  recent:StatusSeries;  // a point every live window, the last five minutes: at in milliseconds
 }
 
 table DriveDisk {

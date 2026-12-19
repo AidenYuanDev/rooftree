@@ -689,10 +689,14 @@ Rooftree::Task<void> GetAbout(Session& /*session*/, ApiRequest request) {
 
 Rooftree::Task<void> AdminStatus(Session& session, ApiRequest request) {
   // The admin's only: readers see the site, not the machine under it
-  // Only the samples after since: the page asks for the day once, then for what came since
-  int64 since = request->Get<Admin::StatusRequest>().since().value_or(0);
+  // Only the samples after since, the live points after recentSince: the page asks for all once,
+  // then for what came since
+  Admin::StatusRequest const& body = request->Get<Admin::StatusRequest>();
+  int64 since = body.since().value_or(0);
+  int64 recentSince = body.recentSince().value_or(0);
   flatbuffers::FlatBufferBuilder builder;
-  builder.Finish(sWorld->GetServerStatus().BuildTable(builder, since, sWorld->GetPresence()));
+  builder.Finish(
+      sWorld->GetServerStatus().BuildTable(builder, since, recentSince, sWorld->GetPresence()));
   request->Respond(builder);
   co_return;
 }

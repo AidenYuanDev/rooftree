@@ -365,7 +365,8 @@ export type AdminUserDetails = z.infer<typeof AdminUserDetails>
 // Pages open now: all of them, and the logged in users among their readers
 export const OnlineCounts = z.object({ viewers: z.number(), users: z.number() })
 
-// The status page's numbers (ServerStatus.h): now, and a sample per interval, by column
+// The status page's numbers (ServerStatus.h): now, a sample per interval and a point per push of the
+// last minutes, by column
 const statusMeasures = [
   'readers',
   'pages',
@@ -374,9 +375,14 @@ const statusMeasures = [
   'updateMaxUs',
   'memoryMiB',
   'cpuPercent',
+  'hostCpuPercent',
   'load',
   'hostMemoryPercent',
   'diskFreePercent',
+  'netReceivedBps',
+  'netSentBps',
+  'diskReadBps',
+  'diskWrittenBps',
 ] as const
 export type StatusMeasure = (typeof statusMeasures)[number]
 const measures = <T extends z.ZodType>(type: T) =>
@@ -389,15 +395,14 @@ export const ServerStatus = z.object({
     cores: z.number(),
     chatMessagesTotal: z.number().default(0),
     chatChannelsCount: z.number().default(0),
-    // The host's, bytes a second over the last few seconds
-    netReceivedBps: z.number().default(0),
-    netSentBps: z.number().default(0),
-    diskReadBps: z.number().default(0),
-    diskWrittenBps: z.number().default(0),
   }),
   interval: z.number(),
+  // Unix seconds
   series: measures(z.array(z.number())).extend({ at: z.array(z.number()) }),
+  // Unix milliseconds: a point every push, the last five minutes
+  recent: measures(z.array(z.number())).extend({ at: z.array(z.number()) }),
 })
+export type StatusColumns = ServerStatus['series']
 export type ServerStatus = z.infer<typeof ServerStatus>
 
 export const IpBan = z.object({ ip: z.string(), reason: z.string(), createdAt: z.string(), expiresAt: z.string().nullable() })

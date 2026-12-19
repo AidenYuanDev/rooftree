@@ -32,6 +32,8 @@ void StatusFeed::Unwatch(Rooftree::Server::WorldWebSocket const* socket) {
 void StatusFeed::Push(ServerStatus const& status, Presence const& presence) {
   std::deque<StatusSample> const& samples = status.GetSamples();
   int64 newest = samples.empty() ? 0 : samples.back().At;
+  std::deque<StatusSample> const& recent = status.GetRecent();
+  int64 newestRecent = recent.empty() ? 0 : recent.back().At;
   for (auto it = _watchers.begin(); it != _watchers.end();) {
     Watcher& watcher = it->second;
     std::shared_ptr<Rooftree::Server::WorldWebSocket> socket = watcher.Socket.lock();
@@ -44,8 +46,9 @@ void StatusFeed::Push(ServerStatus const& status, Presence const& presence) {
       watcher.Since =
           samples.size() > RepeatedSamples ? samples[samples.size() - RepeatedSamples - 1].At : 0;
     }
-    socket->SendJson("status", status.ToJson(watcher.Since, presence));
+    socket->SendJson("status", status.ToJson(watcher.Since, watcher.RecentSince, presence));
     watcher.Since = newest;
+    watcher.RecentSince = newestRecent;
     ++it;
   }
 }
