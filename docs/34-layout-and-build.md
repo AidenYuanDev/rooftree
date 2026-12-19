@@ -15,7 +15,7 @@
 | `src/common/crypto` | `rooftree-common` | **新写**：SHA-1/SHA-256、Argon2、TOTP、CryptoRandom |
 | `src/common/log` | `rooftree-common` | **新写**：日志：Appender（控制台/文件）、Logger、按层级回退、strand 异步 |
 | `src/common/config` | `rooftree-common` | **新写**：yaml-cpp 实现，不可变快照 + `Get<T>` 结构化读取 + `OnLoaded` 重载通知 |
-| `src/common/network` | `rooftree-network` | **新写**：Socket、AsyncAcceptor、SocketMgr、NetworkThread、TickThread、SslStream（握手协程 `AcceptTls`）、IpAddress |
+| `src/common/network` | `rooftree-network` | **新写**：Socket、AsyncAcceptor、SocketMgr、NetworkThread、TickThread、SslStream（握手协程 `AcceptTls`）、SslContext（服务端和客户端的 TLS 设置、自签证书）、TcpConnector（主动连出去）、IpAddress |
 | `src/common/network/http` | `rooftree-network` | 基于 Boost.Beast 的 HTTP 服务（HttpService、HttpSocket、HttpSslSocket）；**新增**路由树和请求工具（HttpRouter、HttpRequestUtils） |
 | `src/common/network/websocket` | `rooftree-network` | **新写**：WebSocket 服务端（RFC 6455），在 `Socket` 之上实现握手与帧，任意线程可发送 |
 | `src/common/network/kcp` | `rooftree-network` | **新写**：UDP 上的游戏连接（Kcp::Server / Kcp::Client）：KCP 可靠消息 + 不可靠消息，AES-GCM 数据报，见 [33](33-kcp.md) |
@@ -28,6 +28,7 @@
 | `deps` | — | 每个系统依赖一个子目录，包装成同名 INTERFACE 目标（`boost`、`postgresql`、`yamlcpp`…）；自带源码的只有 `deps/kcp` 和 `deps/reality`（Go 写的 REALITY，默认不编译） |
 | `examples` | — | echo_server、http_server、websocket_server、arena_kcp_client、db_query、clock_demo + `rooftree.yaml.dist` |
 | `apps/arena` | — | 一个完整的多人网页小游戏，把所有模块串起来；`combat/` 是战斗规则（库 `arena-combat`），`tests/` 是它的测试（`arena-tests`），`tools/` 是机器人（`arena_bots`）和作弊客户端（`arena_rogue`），见 [35 · 示例与应用](35-examples-and-apps.md) |
+| `apps/tunnel` | — | 内网穿透：`tunnel_server` 和 `tunnel_client`，`core/` 是两边共用的库（`tunnel-core`），`tests/` 是它的测试（`tunnel-tests`），见 [apps/tunnel/README.md](../apps/tunnel/README.md) |
 | `apps/blog` | — | 中英双语博客：rooftree-server 上的 JSON API + React 预渲染前端 + 部署配置，见 [apps/blog/README.md](../apps/blog/README.md) |
 | `tests` | — | Catch2 测试；`test_Network.cpp` 是 SocketMgr / HttpService / WebSocket 的本机回环测试；`test_Database.cpp` 需要 PostgreSQL；`test_ServerCore`、`test_ServerNetwork`、`test_Console`、`test_Packets`、`test_Kcp`、`test_StaticSite`、`test_Captcha`、`test_HttpRequest` 覆盖服务端的各个模块，一共 119 个用例 |
 
@@ -57,7 +58,7 @@ ctest --test-dir build
 pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,boost,openssl,postgresql,yaml-cpp,catch,argon2,utf8cpp,curl,readline,flatbuffers}
 ```
 
-能构建的是各个库、示例、测试、性能测试和 arena。和 Linux 上不同的地方：
+能构建的是各个库、示例、测试、性能测试、arena 和内网穿透。和 Linux 上不同的地方：
 
 - 没有博客（它读 `/proc`，只部署在 Linux 上）、没有 `REALITY`、没有 jemalloc。
 - arena 没有 `SIGHUP`，改了配置要重启。

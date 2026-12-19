@@ -1,0 +1,25 @@
+# /etc/systemd/system/tunnel-server.service, see apps/tunnel/README.md
+[Unit]
+Description=Rooftree tunnel: the public end of the tunnel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/tunnel/tunnel_server /etc/tunnel/tunnel_server.yaml
+# The certificate and log files with relative paths
+WorkingDirectory=/var/lib/tunnel
+StateDirectory=tunnel
+User=tunnel
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# For forwarded ports below 1024
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

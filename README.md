@@ -23,6 +23,7 @@ ctest --test-dir build
 
 - **`apps/blog`**：中英双语的个人博客，账号、文章、评论、实时协作、聊天、网盘都在框架的主线程会话里处理，不用 nginx 直接对外。开发和上线见 [apps/blog/README.md](apps/blog/README.md)。
 - **`apps/arena`**：多人网页小游戏，浏览器走 WebSocket，原生客户端走 KCP，金币存进 PostgreSQL。
+- **`apps/tunnel`**：内网穿透，把内网的 SSH、网页、远程桌面经公网服务器开放出去，Linux 和 Windows 都能用。见 [apps/tunnel/README.md](apps/tunnel/README.md)。
 - **`examples/`**：每个程序只演示一个模块：echo、HTTP、WebSocket、调度器、数据库、KCP 客户端。
 
 运行方法见 [docs/35](docs/35-examples-and-apps.md)。
