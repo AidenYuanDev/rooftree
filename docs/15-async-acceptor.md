@@ -9,7 +9,7 @@
 | 接口 | 作用 | 位置 |
 |---|---|---|
 | `AsyncAcceptor(ioContext, bindIp, port)` | 构造，只记录地址，还不监听 | [AsyncAcceptor.h](../src/common/network/AsyncAcceptor.h) |
-| `OpenListener(acceptor, endpoint)` | `Bind()` 里做事的部分，不管协程和线程；返回 `Result`，错误里说明哪一步失败。隧道的端口直接用它 | [AsyncAcceptor.h](../src/common/network/AsyncAcceptor.h) |
+| `OpenListener(acceptor, endpoint)` | `Bind()` 里做事的部分，不管协程和线程；返回 `Result`，错误里说明哪一步失败 | [AsyncAcceptor.h](../src/common/network/AsyncAcceptor.h) |
 | `Bind()` | 打开、设置选项、绑定、开始监听；失败返回 `false` | [AsyncAcceptor.h](../src/common/network/AsyncAcceptor.h) |
 | `AsyncAccept(select, accepted)` | 持续接受连接 | [AsyncAcceptor.h](../src/common/network/AsyncAcceptor.h) |
 | `Close()` | 停止接受（可以重复调用） | [AsyncAcceptor.h](../src/common/network/AsyncAcceptor.h) |

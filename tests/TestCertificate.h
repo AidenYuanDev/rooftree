@@ -6,7 +6,6 @@
 
 #include <openssl/pem.h>
 #include <openssl/x509.h>
-#include <openssl/x509v3.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -51,11 +50,6 @@ struct TestCertificate {
     X509_set_subject_name(certificate, name);
     X509_set_issuer_name(certificate, name);
     X509_NAME_free(name);
-    // What clients check the name by, the CN alone isn't enough anymore
-    X509_EXTENSION* names =
-        X509V3_EXT_conf_nid(nullptr, nullptr, NID_subject_alt_name, "DNS:localhost");
-    X509_add_ext(certificate, names, -1);
-    X509_EXTENSION_free(names);
     X509_sign(certificate, key, EVP_sha256());
 
     FILE* file = std::fopen(CertificateFile.c_str(), "w");

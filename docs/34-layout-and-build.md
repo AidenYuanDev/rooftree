@@ -15,20 +15,18 @@
 | `src/common/crypto` | `rooftree-common` | **新写**：SHA-1/SHA-256、Argon2、TOTP、CryptoRandom |
 | `src/common/log` | `rooftree-common` | **新写**：日志：Appender（控制台/文件）、Logger、按层级回退、strand 异步 |
 | `src/common/config` | `rooftree-common` | **新写**：yaml-cpp 实现，不可变快照 + `Get<T>` 结构化读取 + `OnLoaded` 重载通知 |
-| `src/common/network` | `rooftree-network` | **新写**：Socket、AsyncAcceptor、SocketMgr、NetworkThread、TickThread、SslStream（握手协程 `AcceptTls`）、SslContext（服务端和客户端的 TLS 设置、自签证书）、TcpConnector（主动连出去）、IpAddress |
+| `src/common/network` | `rooftree-network` | **新写**：Socket、AsyncAcceptor、SocketMgr、NetworkThread、TickThread、SslStream（握手协程 `AcceptTls`）、IpAddress |
 | `src/common/network/http` | `rooftree-network` | 基于 Boost.Beast 的 HTTP 服务（HttpService、HttpSocket、HttpSslSocket）；**新增**路由树和请求工具（HttpRouter、HttpRequestUtils） |
 | `src/common/network/websocket` | `rooftree-network` | **新写**：WebSocket 服务端（RFC 6455），在 `Socket` 之上实现握手与帧，任意线程可发送 |
 | `src/common/network/kcp` | `rooftree-network` | **新写**：UDP 上的游戏连接（Kcp::Server / Kcp::Client）：KCP 可靠消息 + 不可靠消息，AES-GCM 数据报，见 [33](33-kcp.md) |
-| `src/common/network/reality` | `rooftree-network` | RealityStream、RealityContext：TCP 上的 REALITY，和 SslStream 并列，只在 `REALITY=ON` 时编译，见 [36](36-reality.md) |
 | `src/database` | `rooftree-database` | **新写**：PostgreSQL（libpq）连接池、预处理语句、事务、QueryHolder、异步回调 |
 | `src/server/shared` | `rooftree-server` | **新写**：主线程上的会话核心（SessionMgr、AntiDOS、UpdateLoop/FreezeDetector）、HTTP/WebSocket 接入、内存静态站点、HTTP 客户端、控制台、FlatBuffers 包、安全工具和图形验证码、限流、SMTP 邮件 |
 | `contrib/valgrind` | — | helgrind 屏蔽规则（`helgrind.supp`） |
 | `docs` | — | 各基础组件的学习文档，按学习顺序编号，从 [docs/00-overview.md](00-overview.md) 开始 |
 | `cmake` | — | **新写**：选项、编译器设置、`CollectAndAddSourceFiles`、配置汇总 |
-| `deps` | — | 每个系统依赖一个子目录，包装成同名 INTERFACE 目标（`boost`、`postgresql`、`yamlcpp`…）；自带源码的只有 `deps/kcp` 和 `deps/reality`（Go 写的 REALITY，默认不编译） |
+| `deps` | — | 每个系统依赖一个子目录，包装成同名 INTERFACE 目标（`boost`、`postgresql`、`yamlcpp`…）；`deps/kcp` 是唯一自带源码的 |
 | `examples` | — | echo_server、http_server、websocket_server、arena_kcp_client、db_query、clock_demo + `rooftree.yaml.dist` |
 | `apps/arena` | — | 一个完整的多人网页小游戏，把所有模块串起来；`combat/` 是战斗规则（库 `arena-combat`），`tests/` 是它的测试（`arena-tests`），`tools/` 是机器人（`arena_bots`）和作弊客户端（`arena_rogue`），见 [35 · 示例与应用](35-examples-and-apps.md) |
-| `apps/tunnel` | — | 内网穿透：`tunnel_server` 和 `tunnel_client`，`core/` 是两边共用的库（`tunnel-core`），`tests/` 是它的测试（`tunnel-tests`），见 [apps/tunnel/README.md](../apps/tunnel/README.md) |
 | `apps/blog` | — | 中英双语博客：rooftree-server 上的 JSON API + React 预渲染前端 + 部署配置，见 [apps/blog/README.md](../apps/blog/README.md) |
 | `tests` | — | Catch2 测试；`test_Network.cpp` 是 SocketMgr / HttpService / WebSocket 的本机回环测试；`test_Database.cpp` 需要 PostgreSQL；`test_ServerCore`、`test_ServerNetwork`、`test_Console`、`test_Packets`、`test_Kcp`、`test_StaticSite`、`test_Captcha`、`test_HttpRequest` 覆盖服务端的各个模块，一共 119 个用例 |
 
@@ -40,7 +38,6 @@
 
 依赖：Boost ≥ 1.83（用到 Boost.JSON、Boost.URL）、OpenSSL ≥ 3.2、libpq ≥ 14（PostgreSQL 的客户端库）、yaml-cpp、Catch2、libargon2、utf8cpp ≥ 4、libcurl、readline、jemalloc、FlatBuffers（库和 flatc，构建时生成包的代码，见 [32](32-packets.md)），博客（`APPS`）另需 libqrencode（Arch：`yay -S boost openssl postgresql-libs yaml-cpp catch2 argon2 utf8cpp curl readline jemalloc flatbuffers qrencode`）。
 除 KCP 外全部使用系统包，不会在构建时下载任何东西。KCP 只有一个 C 文件，没有发行版的包，原样放在 `deps/kcp`（1.7.1，MIT）。
-例外是 `REALITY=ON`：它需要 Go ≥ 1.27，第一次构建时由 Go 下载 `deps/reality/go/go.mod` 里的模块（版本和校验和固定在 `go.sum`），之后用 Go 自己的缓存。
 
 每个依赖在 `deps/<名字>/` 里 `find_package` 后包装成同名 INTERFACE 目标，库只链接 `boost`、`openssl`、`postgresql` 这类名字。和某个依赖相关的编译宏也放在它自己的目录里，例如 `BOOST_ASIO_NO_DEPRECATED` 在 `deps/boost`，`FLATBUFFERS_*` 在 `deps/flatbuffers`。以后换掉某个依赖的来源（系统包、自带源码、FetchContent），只需要改它自己的目录。
 
@@ -58,9 +55,9 @@ ctest --test-dir build
 pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,boost,openssl,postgresql,yaml-cpp,catch,argon2,utf8cpp,curl,readline,flatbuffers}
 ```
 
-能构建的是各个库、示例、测试、性能测试、arena 和内网穿透。和 Linux 上不同的地方：
+能构建的是各个库、示例、测试、性能测试和 arena。和 Linux 上不同的地方：
 
-- 没有博客（它读 `/proc`，只部署在 Linux 上）、没有 `REALITY`、没有 jemalloc。
+- 没有博客（它读 `/proc`，只部署在 Linux 上）、没有 jemalloc。
 - arena 没有 `SIGHUP`，改了配置要重启。
 - 监听端口用 `SO_EXCLUSIVEADDRUSE`，不用 `reuse_address`：后者在 Windows 上会让别的程序也能监听同一个端口。
 - 定时器默认最多晚 16 毫秒，`TimerResolution`（[TimerResolution.h](../src/common/base/TimerResolution.h)）在需要的地方把它提到 1 毫秒。
@@ -114,7 +111,6 @@ build/bin/benchmarks --benchmark-samples 10   # 快速过一遍
 | `APPS` | ON | 构建 `apps/` 下的应用（需要 Boost.JSON） |
 | `BUILD_TESTING` | ON | 构建测试 |
 | `BUILD_BENCHMARKS` | OFF | 构建性能测试（`benchmarks/`） |
-| `REALITY` | OFF | 编译 `RealityStream` 和它的测试（[36](36-reality.md)）。需要 Go ≥ 1.27，第一次构建会下载 Go 模块；程序里会多一个 Go 运行时 |
 | `USE_COREPCH` | ON | 三个库使用预编译头 |
 | `WITH_WARNINGS` | ON | `-Wall -Wextra` 等 |
 | `WITH_WARNINGS_AS_ERRORS` | OFF | 警告视为错误，GCC 和 Clang 下都能零警告通过 |
