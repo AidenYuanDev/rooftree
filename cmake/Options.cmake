@@ -6,7 +6,6 @@ option(EXAMPLES                "Build the examples"                             
 option(APPS                    "Build the applications in apps/"                            ON)
 option(BUILD_TESTING           "Build the tests"                                            ON)
 option(BUILD_BENCHMARKS        "Build the benchmarks"                                       OFF)
-option(REALITY                 "RealityStream: REALITY over TCP, needs Go"                  OFF)
 option(USE_COREPCH             "Precompiled headers for the libraries"                      ON)
 option(WITH_WARNINGS           "All the compiler's warnings"                                ON)
 option(WITH_WARNINGS_AS_ERRORS "Warnings stop the build"                                    OFF)

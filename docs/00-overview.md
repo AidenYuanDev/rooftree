@@ -94,7 +94,6 @@ graph LR
 | | [25-appender-db](25-appender-db.md) | 日志写入数据库 | 90 行 |
 | 8 加密 | [26-crypto](26-crypto.md) | SHA-1/SHA-256、随机字节、Argon2、TOTP | 200 行 |
 | 附录 | [34-layout-and-build](34-layout-and-build.md) | 目录结构、依赖、构建、测试和性能测试、CMake 选项 | — |
-| | [36-reality](36-reality.md) | TCP 上的 REALITY：和 TLS 并列的流，协议部分是 Go 库（可选） | 900 行 |
 | | [35-examples-and-apps](35-examples-and-apps.md) | 示例程序、arena 小游戏、博客 | — |
 
 ## 4. 每篇文档的结构

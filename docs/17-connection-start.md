@@ -26,7 +26,6 @@ void Start() override                           // HTTPS（Http::SslSocket）
 |---|---|---|
 | `Socket::StartReading()` | 开始读循环，每次读到数据调用 `ReadHandler()`（[16](16-socket.md)） | [Socket.h](../src/common/network/Socket.h) |
 | `AcceptTls(socket, then)` | 服务端 TLS 握手，成功后在网络线程上调用 `then(socket)`，失败关闭连接 | [SslStream.h](../src/common/network/SslStream.h) |
-| `AcceptReality(socket, then)` | 同上，换成 REALITY 握手（[36](36-reality.md)，可选编译） | [RealityStream.h](../src/common/network/reality/RealityStream.h) |
 | `BaseSocket::StartHttp()` | HTTP：新建解析器，然后开始读 | [BaseHttpSocket.h](../src/common/network/http/BaseHttpSocket.h) |
 
 ## 3. 关键实现

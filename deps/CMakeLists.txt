@@ -23,10 +23,6 @@ if(APPS AND NOT WIN32)
   add_subdirectory(qrencode)
 endif()
 
-if(REALITY)
-  add_subdirectory(reality)
-endif()
-
 if(USE_JEMALLOC)
   add_subdirectory(jemalloc)
 endif()

@@ -8,12 +8,5 @@ Third party code
 ----------------
   - deps/kcp: KCP 1.7.1 (https://github.com/skywind3000/kcp), MIT license, kept as
     it is. Its license is in that directory.
-  - deps/reality/go/client.go: after the REALITY client of Xray-core
-    (https://github.com/XTLS/Xray-core), Mozilla Public License 2.0, which that file
-    stays under.
-
-Built in only with the CMake option REALITY, downloaded by Go as deps/reality/go/go.mod
-says: github.com/xtls/reality (MPL 2.0), github.com/refraction-networking/utls and
-golang.org/x/net, x/crypto, x/sys, x/text (BSD 3-clause), and what they need.
 
 Every other dependency is a system package, see docs/34-layout-and-build.md.

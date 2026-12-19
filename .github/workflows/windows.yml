@@ -1,4 +1,4 @@
-# Builds and tests what runs on Windows (docs/34-layout-and-build.md: no blog, no REALITY) on every push
+# Builds and tests what runs on Windows (docs/34-layout-and-build.md: no blog) on every push
 # to main and every pull request, with MSYS2's GCC and its PostgreSQL, so the database tests run too.
 # Debug: the standard library's assertions are on. Apart from CI, as Deploy waits for that one: the
 # blog doesn't run on Windows, and a failure here doesn't hold it back.
