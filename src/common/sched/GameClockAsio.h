@@ -40,6 +40,7 @@
 #include <boost/asio/system_executor.hpp>
 #include <boost/system/error_code.hpp>
 
+#include <type_traits>
 #include <utility>
 
 namespace Rooftree {
@@ -88,9 +89,11 @@ class AsioCompletion {
   }
 
   Handler _handler;
-  decltype(boost::asio::prefer(
+  // A value: prefer gives an executor it has nothing to do for back as a reference
+  std::remove_cvref_t<decltype(boost::asio::prefer(
       GetExecutor(std::declval<Handler const&>()),
-      boost::asio::execution::outstanding_work.tracked)) _work;
+      boost::asio::execution::outstanding_work.tracked))>
+      _work;
 };
 
 // A wait on a clock. Owns itself from Begin until it completes
