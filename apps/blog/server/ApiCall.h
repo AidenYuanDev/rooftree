@@ -316,6 +316,9 @@ Rooftree::Task<void> AdminDeleteTag(Rooftree::Server::Session& session, ApiReque
 // ContentHandlers.cpp
 // SiteHandlers.cpp
 Rooftree::Task<void> AdminStatus(Rooftree::Server::Session& session, ApiRequest request);
+// XuiHandlers.cpp
+Rooftree::Task<void> AdminXui(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> AdminXuiQr(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> AdminListFriends(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> AdminCreateFriend(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> AdminUpdateFriend(Rooftree::Server::Session& session, ApiRequest request);

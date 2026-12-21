@@ -156,6 +156,8 @@ void BlogWorld::LoadSettings(BlogSettings settings) {
   _loginFailures.SetLimit(_settings.LoginFailuresPerAccount, _settings.LoginFailureWindow);
   _mailLimiter.SetLimit(1, _settings.MailInterval);
   _captchas.SetLifetime(_settings.CaptchaLifetime);
+  // Another panel or token, maybe
+  _xuiCache.Clear();
   _commentLimiter.SetLimit(_settings.CommentsPerUser, _settings.CommentWindow);
   _avatarLimiter.SetLimit(_settings.AvatarChangesPerUser, _settings.AvatarWindow);
   _status.SetDataDirectory(_settings.UploadDirectory);

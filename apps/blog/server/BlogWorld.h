@@ -40,6 +40,7 @@
 #include "StatusFeed.h"
 #include "Task.h"
 #include "Ticker.h"
+#include "Xui.h"
 
 #include <atomic>
 #include <exception>
@@ -192,6 +193,9 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   // Reads of the site's pages
   Analytics& GetAnalytics() { return _analytics; }
 
+  // What the x-ui panel answered last (Xui.h)
+  Xui::Cache& GetXuiCache() { return _xuiCache; }
+
   // Something was published: the open pages are told (a notice with a link)
   void AnnouncePublished(std::string_view kind, std::string path, std::string title);
   // what ("comments", "reactions", "content") of target ("post:12", "guestbook", "*": all) changed:
@@ -325,6 +329,7 @@ class BlogWorld final : public Rooftree::Server::SessionMgr {
   Newsletter _newsletter;
 
   ReadCache _readCache;
+  Xui::Cache _xuiCache;
 
   std::function<void(Config const&)> _onReloaded;
 

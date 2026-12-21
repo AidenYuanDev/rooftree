@@ -1,10 +1,10 @@
 import {
-  ArrowUpRightIcon,
   CloudIcon,
   HardDriveIcon,
   LogOutIcon,
   MessageCircleIcon,
   PenLineIcon,
+  RssIcon,
   SettingsIcon,
   ShieldIcon,
   UserIcon,
@@ -24,7 +24,7 @@ import {
 import { Skeleton } from '~/components/ui/skeleton'
 import { UserAvatar } from '~/components/user-avatar'
 import { localePath, useLang } from '~/lib/lang'
-import { useAdminSite, useLogout, useMe, useUserFriendRequests } from '~/lib/queries'
+import { useLogout, useMe, useUserFriendRequests } from '~/lib/queries'
 import { canModerate } from '~/lib/schemas'
 
 export function UserMenu() {
@@ -36,8 +36,6 @@ export function UserMenu() {
   const user = me.data?.user
   const friendRequests = useUserFriendRequests(!!user)
   const incomingCount = friendRequests.data?.incoming.length ?? 0
-  // The x-ui panel's address, from the admin's site settings: only the admin asks
-  const xuiUrl = useAdminSite(user?.role === 'admin').data?.xuiUrl
 
   // Prerendered pages don't know who reads them: a placeholder until the session is known
   if (me.isPending) return <Skeleton className="h-8 w-20" />
@@ -115,12 +113,13 @@ export function UserMenu() {
             </Link>
           </DropdownMenuItem>
         )}
-        {user.role === 'admin' && xuiUrl && (
+        {/* The x-ui panel's clients and their subscriptions, the panel's button on top */}
+        {user.role === 'admin' && (
           <DropdownMenuItem asChild>
-            <a href={xuiUrl} target="_blank" rel="noopener noreferrer">
-              <ArrowUpRightIcon />
-              x-ui
-            </a>
+            <Link to={localePath(lang, '/proxy')}>
+              <RssIcon />
+              {t('nav.proxy')}
+            </Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>

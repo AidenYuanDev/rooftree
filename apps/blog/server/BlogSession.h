@@ -91,6 +91,9 @@ class BlogSession final : public Rooftree::Server::Session {
   Rooftree::Task<void> HandleSitemap(Request request);
   void HandleRobots(Request const& request);
 
+  // The home profiles of an x-ui client (XuiHandlers.cpp, Xui.h)
+  Rooftree::Task<void> HandleXuiProfile(Request request);
+
   // the drive's files and pieces of uploads (DriveHandlers.cpp)
   Rooftree::Task<void> HandleDriveDownload(Request request);
   // ChatHandlers.cpp: a chat message's file

@@ -328,6 +328,7 @@ Server:
       ws.page: { Window: 60, MaxCount: 30 }
       ws.doc: { Window: 10, MaxCount: 300 }
       views: { Window: 60, MaxCount: 30 }
+      xui.sub: { Window: 60, MaxCount: 30 }
 
 ###################################################################################################
 # BLOG SETTINGS
@@ -584,6 +585,49 @@ Blog:
 #        Description: Where the statistics' day begins (the admin's Statistics page), in minutes east
 #                     of UTC: 480 is China's midnight, 0 UTC's.
 #        Default:     480
+#
+#    Blog.Xui.ApiUrl
+#        Description: The x-ui (3x-ui) panel the admin's proxy page (/zh/proxy) lists the clients of,
+#                     with its base path: "https://example.com:2053/abc". Empty: no proxy page and
+#                     no /sub/ profiles.
+#        Default:     ""
+#        Reloadable:  Yes
+#
+#    Blog.Xui.ApiToken
+#        Description: An API token of the panel (its Settings > Security > API Token), sent as a
+#                     bearer. Listing clients needs an admin token, which may change everything
+#                     too: only GETs are sent. Better in blog.env: ROOFTREE_BLOG_XUI_APITOKEN.
+#        Default:     ""
+#        Reloadable:  Yes
+#
+#    Blog.Xui.SubUrl
+#        Description: The panel's subscription server, without a path: "https://example.com:2096".
+#                     The clients' links point there, and the home profiles read their node from it.
+#        Default:     ""
+#        Reloadable:  Yes
+#
+#    Blog.Xui.CacheLifetime
+#        Description: Seconds the panel's answers are kept. When it can't be reached, the last ones
+#                     are used however old.
+#        Default:     60
+#
+#    Blog.Xui.Home.Inbound
+#        Description: The inbound, by remark, that reaches the home LAN. Its clients get three
+#                     profiles at /sub/<subId>/{v2rayn,mihomo,shadowrocket}: the home LAN through it,
+#                     the rest direct, Sunshine's ports forwarded on 127.0.0.1 for Moonlight.
+#        Default:     "Home-reality"
+#
+#    Blog.Xui.Home.Host
+#        Description: The Sunshine host on the home LAN.
+#        Default:     "10.0.0.242"
+#
+#    Blog.Xui.Home.Router
+#        Description: The home router, its page forwarded on 127.0.0.1:10080.
+#        Default:     "10.0.0.1"
+#
+#    Blog.Xui.Home.Lan
+#        Description: What goes through the home inbound.
+#        Default:     "10.0.0.0/24"
 
   Comments:
     MaxPerUserPerPost: 1024
@@ -622,3 +666,13 @@ Blog:
 
   Stats:
     DayOffset: 480
+  Xui:
+    ApiUrl: ""
+    ApiToken: ""
+    SubUrl: ""
+    CacheLifetime: 60
+    Home:
+      Inbound: "Home-reality"
+      Host: "10.0.0.242"
+      Router: "10.0.0.1"
+      Lan: "10.0.0.0/24"

@@ -2498,7 +2498,7 @@ Rooftree::Task<void> BlogSession::HandleSitemap(Request request) {
 void BlogSession::HandleRobots(Request const& request) {
   std::string text = "User-agent: *\n";
   for (std::string_view lang : {"zh", "en"}) {
-    for (std::string_view page : {"/admin", "/account", "/status"})
+    for (std::string_view page : {"/admin", "/account", "/status", "/proxy"})
       text += Rooftree::StringFormat("Disallow: /{}{}\n", lang, page);
   }
   text += "\nSitemap: " + sWorld->GetSettings().PublicOrigin + "/sitemap.xml\n";

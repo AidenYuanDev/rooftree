@@ -66,6 +66,8 @@ enum Opcode : ushort {
   Stats = 0x01C1,
   Status = 0x01C2,
   Drives = 0x01C3,
+  Xui = 0x01C4,
+  XuiQr = 0x01C5,
   ChatGroupsList = 0x01D0,
   ChatMessagesList = 0x01D1,
   ChatMessageDelete = 0x01D2,
@@ -673,6 +675,52 @@ table Status {
   interval:long;
   series:StatusSeries;
   recent:StatusSeries;  // a point every live window, the last five minutes: at in milliseconds
+}
+
+// The x-ui panel's clients and their subscriptions (/zh/proxy, Xui.h): read from its API
+
+table XuiInbound {
+  id:uint;
+  remark:string;
+  protocol:string;
+  port:uint;
+  node:string;          // the node it runs on, empty: the panel's own machine
+  enable:bool;
+}
+
+// kind: sub, clash, json (x-ui's own), v2rayn, mihomo, shadowrocket (the home ones, ours)
+table XuiLink {
+  kind:string;
+  url:string;
+}
+
+table XuiClient {
+  email:string;
+  comment:string;
+  enable:bool;
+  up:ulong;
+  down:ulong;
+  total:ulong;          // bytes, 0: no limit
+  expiryTime:long;      // unix milliseconds, 0: never
+  lastOnline:long;      // unix milliseconds, 0: never
+  inbounds:[XuiInbound];
+  links:[XuiLink];
+}
+
+table Xui {
+  configured:bool;      // Blog.Xui.ApiUrl set
+  panelUrl:string;      // the site's xuiUrl, the page's button
+  home:string;          // the inbound the home links are for (Blog.Xui.Home.Inbound)
+  clients:[XuiClient];
+}
+
+table XuiQrRequest {
+  text:string;
+}
+
+// An SVG of the text's QR code
+table XuiQr {
+  svg:string;
 }
 
 table DriveDisk {

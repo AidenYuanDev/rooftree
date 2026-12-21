@@ -28,6 +28,7 @@ export default [
     route('reset-password', 'routes/reset-password.tsx'),
     route('account', 'routes/account.tsx'),
     route('status', 'routes/status.tsx'),
+    route('proxy', 'routes/proxy.tsx'),
     route('drive', 'routes/drive.tsx'),
     route('chat', 'routes/chat.tsx'),
     route('s/:token', 'routes/share.tsx'),

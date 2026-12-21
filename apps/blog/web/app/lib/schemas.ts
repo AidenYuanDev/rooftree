@@ -833,3 +833,36 @@ export const ChatGroupMembersList = z.object({
   members: z.array(ChatGroupMemberItem),
 })
 export type ChatGroupMembersList = z.infer<typeof ChatGroupMembersList>
+
+// The x-ui panel's clients (/api/admin/xui, the proxy page): kind is sub, clash or json (the panel's
+// links), v2rayn, mihomo or shadowrocket (the home profiles, for the clients of the home inbound)
+export const XuiLink = z.object({ kind: z.string(), url: z.string() })
+export const XuiInbound = z.object({
+  id: z.number(),
+  remark: z.string(),
+  protocol: z.string(),
+  port: z.number(),
+  node: z.string(),
+  enable: z.boolean(),
+})
+export const XuiClient = z.object({
+  email: z.string(),
+  comment: z.string(),
+  enable: z.boolean(),
+  up: z.number(),
+  down: z.number(),
+  total: z.number(),
+  expiryTime: z.number(),
+  lastOnline: z.number(),
+  inbounds: z.array(XuiInbound),
+  links: z.array(XuiLink),
+})
+export const Xui = z.object({
+  configured: z.boolean(),
+  panelUrl: z.string(),
+  home: z.string(),
+  clients: z.array(XuiClient),
+})
+export type XuiClient = z.infer<typeof XuiClient>
+export type XuiLink = z.infer<typeof XuiLink>
+export const XuiQr = z.object({ svg: z.string() })

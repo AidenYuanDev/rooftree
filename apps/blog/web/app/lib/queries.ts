@@ -72,6 +72,8 @@ import {
   ChatGroupMembersList,
   type Role,
   type User,
+  Xui,
+  XuiQr,
 } from './schemas'
 import { mergeStatus } from './status'
 import { isSearchable } from './text'
@@ -1500,5 +1502,20 @@ export function useUnlockShare(token: string) {
   return useMutation({
     mutationFn: (password: string) => api(`/api/shares/${token}/unlock`, Ok, { method: 'POST', body: { password } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['share', token] }),
+  })
+}
+
+// The x-ui panel's clients and their links, the admin's (the proxy page)
+export function useXui() {
+  return useQuery({ queryKey: ['admin', 'xui'], queryFn: () => api('/api/admin/xui', Xui) })
+}
+
+// A link's QR code, drawn by the server: asked for when shown
+export function useXuiQr(text: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'xui', 'qr', text],
+    queryFn: () => api(`/api/admin/xui/qr?text=${encodeURIComponent(text)}`, XuiQr),
+    enabled,
+    staleTime: Infinity,
   })
 }

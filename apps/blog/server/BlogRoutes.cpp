@@ -41,6 +41,9 @@ void RegisterRoutes(Rooftree::Server::WorldHttpService& service) {
   service.Route(verb::get, "/{lang}/feed.xml", "posts.read", &BlogSession::HandleFeed);
   service.Route(verb::get, "/sitemap.xml", "posts.read", &BlogSession::HandleSitemap);
   service.Route(verb::get, "/robots.txt", "posts.read", &BlogSession::HandleRobots);
+  // An x-ui client's home profiles: the subId in the path is the secret, the profile carries keys
+  service.Route(
+      verb::get, "/sub/{subId}/{profile}", "xui.sub", &BlogSession::HandleXuiProfile, secret);
 
   // Downloads and pieces of uploads are neither logged with their content
   constexpr RequestHandlerFlag binary = RequestHandlerFlag::DoNotLogRequestContent |

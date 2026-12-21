@@ -22,6 +22,7 @@ const staticPages = [
   '/reset-password',
   '/account',
   '/status',
+  '/proxy',
   '/drive',
   '/chat',
   '/subscribe/confirm',

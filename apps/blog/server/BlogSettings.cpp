@@ -128,6 +128,22 @@ bool BlogSettings::LoadFromConfig(Config const& config) {
           100u, config.Get<uint32>(
                     "Blog.Status.PushInterval", uint32(settings.StatusPushInterval.count()))));
 
+  auto withoutSlash = [](std::string url) {
+    while (url.ends_with('/'))
+      url.pop_back();
+    return url;
+  };
+  settings.XuiApiUrl = withoutSlash(config.Get<std::string>("Blog.Xui.ApiUrl", ""));
+  settings.XuiApiToken = config.Get<std::string>("Blog.Xui.ApiToken", "");
+  settings.XuiSubUrl = withoutSlash(config.Get<std::string>("Blog.Xui.SubUrl", ""));
+  settings.XuiCacheLifetime = Seconds(
+      config.Get<uint32>("Blog.Xui.CacheLifetime", uint32(settings.XuiCacheLifetime.count())));
+  settings.XuiHomeInbound =
+      config.Get<std::string>("Blog.Xui.Home.Inbound", settings.XuiHomeInbound);
+  settings.XuiHomeHost = config.Get<std::string>("Blog.Xui.Home.Host", settings.XuiHomeHost);
+  settings.XuiHomeRouter = config.Get<std::string>("Blog.Xui.Home.Router", settings.XuiHomeRouter);
+  settings.XuiHomeLan = config.Get<std::string>("Blog.Xui.Home.Lan", settings.XuiHomeLan);
+
   settings.Mail = Rooftree::Server::MailSettings::FromConfig(config, "Blog.Mail");
   settings.MailOutboxDirectory = config.Get<std::string>("Blog.Mail.OutboxDirectory", "");
   settings.OAuthProviders = OAuthProvider::FromConfig(config);

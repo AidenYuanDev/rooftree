@@ -27,6 +27,7 @@
 | 站点设置、首页统计、时间线、友链（申请 + 审核 + 邮件）、项目 | `SiteHandlers.cpp` |
 | 在线人数、新内容提示，打开着的页面实时显示新评论和新正文（WebSocket） | `BlogWebSocket.cpp`、`Presence.cpp`、`web/app/components/live.tsx` |
 | 看云（`/zh/status`，只有管理员能看，入口在头像菜单里）：运行时长、在线读者、每分钟请求、主循环耗时、CPU、内存、负载、磁盘，一分钟一个样本，保留一天 | `ServerStatus.cpp`、`web/app/routes/status.tsx`、`status-chart.tsx` |
+| 订阅（`/zh/proxy`，只有管理员能看，入口在头像菜单里）：用 API 令牌读 x-ui 面板（3x-ui）的用户、入站和节点，列出每个用户的流量、到期、所在节点和订阅链接（可复制、看二维码），顶部的按钮打开面板；挂在家里入站上的用户另有三份串流配置 `/sub/<subId>/{v2rayn,mihomo,shadowrocket}`：家里内网走家里的节点、其余直连，Moonlight 的端口转发在 127.0.0.1 上。面板连不上时用上次的结果 | `Xui.cpp`、`XuiHandlers.cpp`、`web/app/routes/proxy.tsx` |
 | 网盘（`/zh/drive`）：文件夹、分片上传（断了接着传）、在线预览图片/音视频/PDF、回收站、打包下载 zip、缩略图、分享链接（`/zh/s/<token>`，登录后可看） | `Drive.cpp`、`DriveHandlers.cpp`、`ZipStream.cpp`、`web/app/routes/drive.tsx`、`share.tsx`、`components/drive/` |
 | 阅读统计（后台「统计」）：每天的阅读和访客、读得最多的页面、来源网站；不算爬虫和管理员，不存 IP | `Analytics.cpp`、`StatsHandlers.cpp`、`web/app/components/page-views.tsx`、`routes/admin/stats.tsx` |
 | 用户管理、版主、谁在线 | `UserAdminHandlers.cpp`、`AdminHandlers.cpp`、`AdminUsers.cpp`、`web/app/routes/admin/users.tsx`、`user.tsx` |
@@ -89,7 +90,7 @@ pnpm -s -C apps/blog totp WJP4B523CNHVJNSGU2LN2FYSS6Y334YM
 ### 测试
 
 ```sh
-pnpm test:api      # API：每次重建测试库 rooftree_blog_test（TEST_DATABASE_URL 可改，默认 postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable），目前 194 个场景；packets 的要 flatc（FLATC 可改路径）
+pnpm test:api      # API：每次重建测试库 rooftree_blog_test（TEST_DATABASE_URL 可改，默认 postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable），目前 205 个场景；packets 的要 flatc（FLATC 可改路径）
 pnpm test:web      # 前端组件：Vitest + Testing Library + MSW
 pnpm test:e2e      # 端到端：Playwright，真实的 API + 前端开发服务器
 pnpm lint          # ESLint + Prettier

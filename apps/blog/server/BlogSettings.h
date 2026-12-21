@@ -86,6 +86,18 @@ struct BlogSettings {
   // this often (StatusFeed.h)
   Seconds StatusSampleInterval = 60s;
   Milliseconds StatusPushInterval = 2s;
+
+  // The x-ui panel (Xui.h): its API for the admin's /zh/proxy, its subscription server for the links
+  // and the home profiles. Empty XuiApiUrl: none of it
+  std::string XuiApiUrl;    // the panel with its base path: https://host:2053/abc
+  std::string XuiApiToken;  // an API token of the panel's (Settings > Security), sent as a bearer
+  std::string XuiSubUrl;    // its subscription server: https://host:2096
+  Seconds XuiCacheLifetime = 60s;
+  // The home node's inbound, by remark: its clients get profiles that open the home LAN through it
+  std::string XuiHomeInbound = "Home-reality";
+  std::string XuiHomeHost = "10.0.0.242";  // the Sunshine host Moonlight connects to
+  std::string XuiHomeRouter = "10.0.0.1";  // the router, its page on 127.0.0.1:10080
+  std::string XuiHomeLan = "10.0.0.0/24";  // what goes through the home node, the rest direct
   // Where the statistics' day begins: minutes east of UTC (China's by default)
   Minutes StatsDayOffset = 480min;
 
