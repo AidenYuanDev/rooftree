@@ -464,6 +464,8 @@ export const zh = {
     email: '邮箱',
     emailHint: '只用来验证和找回密码，不会公开',
     password: '密码',
+    showPassword: '显示密码',
+    hidePassword: '隐藏密码',
     passwordHint: '至少 8 个字符',
     totp: '两步验证码',
     totpHint: '打开身份验证器应用，输入 6 位数字',

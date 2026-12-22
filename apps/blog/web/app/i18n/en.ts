@@ -472,6 +472,8 @@ export const en: Resources = {
     email: 'Email',
     emailHint: 'Only for confirming it and resetting your password, never shown',
     password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     passwordHint: 'At least 8 characters',
     totp: 'Verification code',
     totpHint: 'The 6 digits from your authenticator app',

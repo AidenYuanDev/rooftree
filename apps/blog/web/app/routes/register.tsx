@@ -12,6 +12,7 @@ import { applyFieldErrors } from '~/lib/form-errors'
 import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
+import { PasswordInput } from '~/components/password-input'
 import { ApiError } from '~/lib/api'
 import { registerForm } from '~/lib/forms'
 import { useHydrated } from '~/lib/hydrated'
@@ -109,9 +110,8 @@ export default function Register() {
         </FormField>
         <FormField label={t('auth.password')} hint={t('auth.passwordHint')} error={errors.password?.message}>
           {(id, describedBy) => (
-            <Input
+            <PasswordInput
               id={id}
-              type="password"
               autoComplete="new-password"
               aria-describedby={describedBy}
               aria-invalid={!!errors.password}

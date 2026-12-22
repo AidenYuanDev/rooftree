@@ -43,7 +43,7 @@ async function reader(browser: Browser, admin: Page, username: string, displayNa
   const page = await context.newPage()
   await page.goto('/zh/login')
   await page.getByLabel('用户名或邮箱').fill(username)
-  await page.getByLabel('密码').fill('password1234')
+  await page.getByLabel('密码', { exact: true }).fill('password1234')
   await page.getByRole('button', { name: '登录' }).click()
   await expect(page.getByRole('button', { name: displayName })).toBeVisible()
   return page

@@ -9,7 +9,7 @@ import { FormError } from '~/components/form'
 import { PageHeader } from '~/components/page-header'
 import { RequireUser } from '~/components/require-user'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
+import { PasswordInput } from '~/components/password-input'
 import { Label } from '~/components/ui/label'
 import { Skeleton } from '~/components/ui/skeleton'
 import { errorMessage } from '~/i18n'
@@ -44,7 +44,7 @@ function Unlock({ token }: { token: string }) {
       </p>
       <div className="grid gap-1.5">
         <Label htmlFor="share-password">{t('share.password')}</Label>
-        <Input id="share-password" type="password" value={password} autoFocus onChange={(event) => setPassword(event.target.value)} />
+        <PasswordInput id="share-password" value={password} autoFocus onChange={(event) => setPassword(event.target.value)} />
         {unlock.error && (
           <p className="text-xs text-destructive" role="alert">
             {errorMessage(i18n, unlock.error)}

@@ -76,3 +76,21 @@ test('checks required fields before sending anything', async () => {
   await user.click(screen.getByRole('button', { name: 'Log in' }))
   await waitFor(() => expect(screen.getAllByText('Required')).toHaveLength(2))
 })
+
+test('the password shows as plain text while its button is pressed', async () => {
+  const user = userEvent.setup()
+  renderPage('/en/login', [{ path: '/:lang/login', Component: Login }])
+
+  const password = screen.getByLabelText('Password')
+  await user.type(password, 'secret password')
+  expect(password).toHaveAttribute('type', 'password')
+
+  await user.click(screen.getByRole('button', { name: 'Show password' }))
+  expect(password).toHaveAttribute('type', 'text')
+  expect(password).toHaveValue('secret password')
+  // Typing goes on where it was
+  expect(password).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Hide password' }))
+  expect(password).toHaveAttribute('type', 'password')
+})

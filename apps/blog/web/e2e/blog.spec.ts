@@ -68,7 +68,7 @@ test('a reader registers, confirms the address and logs in', async ({ page }) =>
   await page.getByLabel('用户名').fill('reader')
   await page.getByLabel('昵称').fill('读者')
   await page.getByLabel('邮箱', { exact: true }).fill('reader@example.com')
-  await page.getByLabel('密码').fill('a long password')
+  await page.getByLabel('密码', { exact: true }).fill('a long password')
   await page.getByRole('button', { name: '注册' }).click()
   await expect(page.getByText('注册成功！')).toBeVisible()
 
@@ -79,7 +79,7 @@ test('a reader registers, confirms the address and logs in', async ({ page }) =>
 
   await page.goto('/zh/login')
   await page.getByLabel('用户名或邮箱').fill('reader@example.com')
-  await page.getByLabel('密码').fill('a long password')
+  await page.getByLabel('密码', { exact: true }).fill('a long password')
   await page.getByRole('button', { name: '登录' }).click()
   await expect(page.getByRole('button', { name: '读者' })).toBeVisible()
   await expect(page).toHaveURL(/\/zh$/)
@@ -112,7 +112,7 @@ test('unknown pages are a 404 in the right language', async ({ page }) => {
 test('a reader comments, the admin hides it', async ({ page, browser }) => {
   await page.goto('/en/login')
   await page.getByLabel('User name or email').fill('reader')
-  await page.getByLabel('Password').fill('a long password')
+  await page.getByLabel('Password', { exact: true }).fill('a long password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('button', { name: '读者' })).toBeVisible()
 
@@ -177,7 +177,7 @@ const highlighted = (page: Page) =>
 test('a reader comments on a passage, a reply chooses its own, the marker counts the replies', async ({ page, browser }) => {
   await page.goto('/en/login')
   await page.getByLabel('User name or email').fill('reader')
-  await page.getByLabel('Password').fill('a long password')
+  await page.getByLabel('Password', { exact: true }).fill('a long password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('button', { name: '读者' })).toBeVisible()
 
@@ -400,7 +400,7 @@ test('two pages edit a post together, live', async ({ page, browser }) => {
 test('a reader the admin lets write publishes a post of its own, which names it', async ({ page }) => {
   await page.goto('/en/login')
   await page.getByLabel('User name or email').fill('reader')
-  await page.getByLabel('Password').fill('a long password')
+  await page.getByLabel('Password', { exact: true }).fill('a long password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await page.getByRole('button', { name: '读者' }).click()
   await page.getByRole('menuitem', { name: 'Writing' }).click()
@@ -500,7 +500,7 @@ test('the site settings', async ({ page }) => {
 test('a reader signs the guestbook and applies for a link', async ({ page, browser }) => {
   await page.goto('/en/login')
   await page.getByLabel('User name or email').fill('reader')
-  await page.getByLabel('Password').fill('a long password')
+  await page.getByLabel('Password', { exact: true }).fill('a long password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('button', { name: '读者' })).toBeVisible()
 
@@ -703,10 +703,10 @@ test('the admin gives a reader a drive; they upload, share, and the link opens w
 
   await page.goto(new URL(link).pathname)
   await expect(page.getByText('Shared by Dana Drive')).toBeVisible()
-  await page.getByLabel('Password').fill('wrong')
+  await page.getByLabel('Password', { exact: true }).fill('wrong')
   await page.getByRole('button', { name: 'Open' }).click()
   await expect(page.getByText('Wrong password.')).toBeVisible()
-  await page.getByLabel('Password').fill('sesame')
+  await page.getByLabel('Password', { exact: true }).fill('sesame')
   await page.getByRole('button', { name: 'Open' }).click()
   await expect(page.getByRole('img', { name: 'dot.png' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', /\/api\/shares\/[\w-]+\/files\/\d+\?download=1$/)
@@ -921,7 +921,7 @@ test('readers become friends: send request from profile, accept in account, and 
   await pageA.getByLabel('用户名').fill('fa_user')
   await pageA.getByLabel('昵称').fill('小明')
   await pageA.getByLabel('邮箱', { exact: true }).fill('fa@example.com')
-  await pageA.getByLabel('密码').fill('password1234')
+  await pageA.getByLabel('密码', { exact: true }).fill('password1234')
   await pageA.getByRole('button', { name: '注册' }).click()
   await expect(pageA.getByText('注册成功！')).toBeVisible()
   const mailA = mailTo('fa@example.com')
@@ -929,7 +929,7 @@ test('readers become friends: send request from profile, accept in account, and 
   await expect(pageA.getByText('邮箱已确认，谢谢！')).toBeVisible()
   await pageA.goto('/zh/login')
   await pageA.getByLabel('用户名或邮箱').fill('fa_user')
-  await pageA.getByLabel('密码').fill('password1234')
+  await pageA.getByLabel('密码', { exact: true }).fill('password1234')
   await pageA.getByRole('button', { name: '登录' }).click()
   await expect(pageA.getByRole('button', { name: '小明' })).toBeVisible()
 
@@ -940,7 +940,7 @@ test('readers become friends: send request from profile, accept in account, and 
   await pageB.getByLabel('用户名').fill('fb_user')
   await pageB.getByLabel('昵称').fill('小红')
   await pageB.getByLabel('邮箱', { exact: true }).fill('fb@example.com')
-  await pageB.getByLabel('密码').fill('password1234')
+  await pageB.getByLabel('密码', { exact: true }).fill('password1234')
   await pageB.getByRole('button', { name: '注册' }).click()
   await expect(pageB.getByText('注册成功！')).toBeVisible()
   const mailB = mailTo('fb@example.com')
@@ -948,7 +948,7 @@ test('readers become friends: send request from profile, accept in account, and 
   await expect(pageB.getByText('邮箱已确认，谢谢！')).toBeVisible()
   await pageB.goto('/zh/login')
   await pageB.getByLabel('用户名或邮箱').fill('fb_user')
-  await pageB.getByLabel('密码').fill('password1234')
+  await pageB.getByLabel('密码', { exact: true }).fill('password1234')
   await pageB.getByRole('button', { name: '登录' }).click()
   await expect(pageB.getByRole('button', { name: '小红' })).toBeVisible()
 
@@ -1000,7 +1000,7 @@ test('readers chat in square and direct messages via floating dock', async ({ br
   await pageA.getByLabel('用户名').fill('ca_user')
   await pageA.getByLabel('昵称').fill('小李')
   await pageA.getByLabel('邮箱', { exact: true }).fill('ca@example.com')
-  await pageA.getByLabel('密码').fill('password1234')
+  await pageA.getByLabel('密码', { exact: true }).fill('password1234')
   await pageA.getByRole('button', { name: '注册' }).click()
   await expect(pageA.getByText('注册成功！')).toBeVisible()
   const mailA = mailTo('ca@example.com')
@@ -1008,7 +1008,7 @@ test('readers chat in square and direct messages via floating dock', async ({ br
   await expect(pageA.getByText('邮箱已确认，谢谢！')).toBeVisible()
   await pageA.goto('/zh/login')
   await pageA.getByLabel('用户名或邮箱').fill('ca_user')
-  await pageA.getByLabel('密码').fill('password1234')
+  await pageA.getByLabel('密码', { exact: true }).fill('password1234')
   await pageA.getByRole('button', { name: '登录' }).click()
   await expect(pageA.getByRole('button', { name: '小李' })).toBeVisible()
 
@@ -1019,7 +1019,7 @@ test('readers chat in square and direct messages via floating dock', async ({ br
   await pageB.getByLabel('用户名').fill('cb_user')
   await pageB.getByLabel('昵称').fill('小张')
   await pageB.getByLabel('邮箱', { exact: true }).fill('cb@example.com')
-  await pageB.getByLabel('密码').fill('password1234')
+  await pageB.getByLabel('密码', { exact: true }).fill('password1234')
   await pageB.getByRole('button', { name: '注册' }).click()
   await expect(pageB.getByText('注册成功！')).toBeVisible()
   const mailB = mailTo('cb@example.com')
@@ -1027,7 +1027,7 @@ test('readers chat in square and direct messages via floating dock', async ({ br
   await expect(pageB.getByText('邮箱已确认，谢谢！')).toBeVisible()
   await pageB.goto('/zh/login')
   await pageB.getByLabel('用户名或邮箱').fill('cb_user')
-  await pageB.getByLabel('密码').fill('password1234')
+  await pageB.getByLabel('密码', { exact: true }).fill('password1234')
   await pageB.getByRole('button', { name: '登录' }).click()
   await expect(pageB.getByRole('button', { name: '小张' })).toBeVisible()
 
@@ -1180,7 +1180,7 @@ test('a moderator removes chat messages: gone from every page showing them', asy
   const reader = await readerContext.newPage()
   await reader.goto('/zh/login')
   await reader.getByLabel('用户名或邮箱').fill('chatty')
-  await reader.getByLabel('密码').fill('password1234')
+  await reader.getByLabel('密码', { exact: true }).fill('password1234')
   await reader.getByRole('button', { name: '登录' }).click()
   await expect(reader.getByRole('button', { name: '话痨' })).toBeVisible()
   await reader.getByRole('button', { name: '实时聊天' }).click()

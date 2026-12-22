@@ -25,6 +25,7 @@ import {
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
+import { PasswordInput } from '~/components/password-input'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
@@ -226,9 +227,8 @@ function PasswordCard({ user }: { user: User }) {
           {hasPassword && (
             <FormField label={t('account.currentPassword')} error={form.formState.errors.currentPassword?.message}>
               {(id, describedBy) => (
-                <Input
+                <PasswordInput
                   id={id}
-                  type="password"
                   autoComplete="current-password"
                   aria-describedby={describedBy}
                   {...form.register('currentPassword')}
@@ -238,7 +238,7 @@ function PasswordCard({ user }: { user: User }) {
           )}
           <FormField label={t('auth.newPassword')} hint={t('auth.passwordHint')} error={form.formState.errors.newPassword?.message}>
             {(id, describedBy) => (
-              <Input id={id} type="password" autoComplete="new-password" aria-describedby={describedBy} {...form.register('newPassword')} />
+              <PasswordInput id={id} autoComplete="new-password" aria-describedby={describedBy} {...form.register('newPassword')} />
             )}
           </FormField>
           <Button type="submit" className="justify-self-start" disabled={!hydrated || change.isPending}>
@@ -281,9 +281,8 @@ function TotpCard({ user }: { user: User }) {
         >
           <FormField label={t('auth.password')} error={passwordForm.formState.errors.password?.message}>
             {(id, describedBy) => (
-              <Input
+              <PasswordInput
                 id={id}
-                type="password"
                 autoComplete="current-password"
                 aria-describedby={describedBy}
                 {...passwordForm.register('password')}

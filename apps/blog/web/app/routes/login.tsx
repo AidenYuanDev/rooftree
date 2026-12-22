@@ -8,6 +8,7 @@ import type { Route } from './+types/login'
 import { AuthCard } from '~/components/auth-card'
 import { FormError, FormField } from '~/components/form'
 import { OAuthButtons } from '~/components/oauth-buttons'
+import { PasswordInput } from '~/components/password-input'
 import { Alert, AlertDescription } from '~/components/ui/alert'
 import { applyFieldErrors } from '~/lib/form-errors'
 import { Button } from '~/components/ui/button'
@@ -145,9 +146,8 @@ export default function Login() {
         </FormField>
         <FormField label={t('auth.password')} error={form.formState.errors.password?.message}>
           {(id, describedBy) => (
-            <Input
+            <PasswordInput
               id={id}
-              type="password"
               autoComplete="current-password"
               aria-describedby={describedBy}
               aria-invalid={!!form.formState.errors.password}

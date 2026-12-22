@@ -9,7 +9,7 @@ import { FormError, FormField } from '~/components/form'
 import { applyFieldErrors } from '~/lib/form-errors'
 import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
+import { PasswordInput } from '~/components/password-input'
 import { resetForm } from '~/lib/forms'
 import { useHydrated } from '~/lib/hydrated'
 import { localePath, useLang } from '~/lib/lang'
@@ -50,7 +50,7 @@ export default function ResetPassword() {
           <FormError error={reset.error} />
           <FormField label={t('auth.newPassword')} hint={t('auth.passwordHint')} error={form.formState.errors.password?.message}>
             {(id, describedBy) => (
-              <Input id={id} type="password" autoComplete="new-password" aria-describedby={describedBy} {...form.register('password')} />
+              <PasswordInput id={id} autoComplete="new-password" aria-describedby={describedBy} {...form.register('password')} />
             )}
           </FormField>
           <Button type="submit" disabled={!hydrated || reset.isPending || !token}>

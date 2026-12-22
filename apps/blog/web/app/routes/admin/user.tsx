@@ -25,6 +25,7 @@ import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
+import { PasswordInput } from '~/components/password-input'
 import { Label } from '~/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Skeleton } from '~/components/ui/skeleton'
@@ -340,13 +341,7 @@ function Security({ user }: { user: AdminUserDetails }) {
             <div className="min-w-56 flex-1">
               <FormField label={t('admin.newPassword')} hint={t('admin.newPasswordHint')} error={form.formState.errors.password?.message}>
                 {(id, describedBy) => (
-                  <Input
-                    id={id}
-                    type="password"
-                    autoComplete="new-password"
-                    aria-describedby={describedBy}
-                    {...form.register('password')}
-                  />
+                  <PasswordInput id={id} autoComplete="new-password" aria-describedby={describedBy} {...form.register('password')} />
                 )}
               </FormField>
             </div>

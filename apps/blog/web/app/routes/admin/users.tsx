@@ -13,6 +13,7 @@ import { LocalDate } from '~/components/local-date'
 import { Button } from '~/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
+import { PasswordInput } from '~/components/password-input'
 import { Label } from '~/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Skeleton } from '~/components/ui/skeleton'
@@ -175,7 +176,7 @@ function CreateUserDialog() {
           </FormField>
           <FormField label={t('admin.passwordOptional')} hint={t('admin.passwordOptionalHint')} error={errors.password?.message}>
             {(id, describedBy) => (
-              <Input id={id} type="password" autoComplete="new-password" aria-describedby={describedBy} {...form.register('password')} />
+              <PasswordInput id={id} autoComplete="new-password" aria-describedby={describedBy} {...form.register('password')} />
             )}
           </FormField>
           <div className="grid grid-cols-2 gap-3">
