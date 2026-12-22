@@ -310,10 +310,25 @@ Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::str
 
 // Rules only: the phone's VPN carries everything. The nodes come from the panel's /sub/, which
 // Shadowrocket reads itself: HOME the home inbound's for the home LAN, PROXY every one for the rest
+// The host of a URL: "https://a.example.com:2096/x" -> "a.example.com"
+std::string_view GetHost(std::string_view url) {
+  if (size_t scheme = url.find("://"); scheme != std::string_view::npos)
+    url.remove_prefix(scheme + 3);
+  return url.substr(0, url.find_first_of(":/"));
+}
+
 std::string BuildShadowrocket(
     BlogSettings const& settings,
     std::string const& subId,
     std::string const& publicOrigin) {
+  // The servers of the subscriptions direct: PROXY's nodes come from one, so through PROXY, empty
+  // before they come, it would never get them
+  std::string direct;
+  for (std::string_view host : {GetHost(settings.XuiSubUrl), GetHost(publicOrigin)}) {
+    std::string rule = Rooftree::StringFormat("DOMAIN,{},DIRECT\n", host);
+    if (!host.empty() && !direct.contains(rule))
+      direct += rule;
+  }
   // 10.0.0.0/8, which Shadowrocket's default config skips, is left out of both lists, so the home
   // LAN enters the tunnel; Tailscale's 100.64.0.0/10 stays outside
   return Rooftree::StringFormat(
@@ -333,12 +348,14 @@ std::string BuildShadowrocket(
       "update-interval=86400\n"
       "\n"
       "[Rule]\n"
+      "{5}"
       "IP-CIDR,{0},HOME,no-resolve\n"
       "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n"
       "DOMAIN-SUFFIX,cn,DIRECT\n"
       "GEOIP,CN,DIRECT\n"
       "FINAL,PROXY\n",
-      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, settings.XuiSubUrl);
+      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, settings.XuiSubUrl,
+      direct);
 }
 }  // namespace
 

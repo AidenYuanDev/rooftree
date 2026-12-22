@@ -239,7 +239,8 @@ describe('the home profiles', () => {
     assert.match(text, new RegExp(`HOME = select,policy-path=${fakeUrl}/sub/${homeSubId},policy-regex-filter=\\^Home-reality`))
     assert.match(text, new RegExp(`update-url = http://localhost:5173/sub/${homeSubId}/shadowrocket`))
     assert.match(text, new RegExp(`PROXY = select,policy-path=${fakeUrl}/sub/${homeSubId},update-interval=86400\n`))
-    assert.match(text, /\[Rule\]\nIP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\nIP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
+    // The subscriptions' servers direct first: PROXY has no node before its subscription is read
+    assert.match(text, /\[Rule\]\nDOMAIN,127\.0\.0\.1,DIRECT\nDOMAIN,localhost,DIRECT\nIP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\nIP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
     assert.match(text, /GEOIP,CN,DIRECT\nFINAL,PROXY\n/)
     // The home LAN isn't skipped
     assert.doesNotMatch(text, /skip-proxy = [^\n]*10\.0\.0\.0\/8/)
