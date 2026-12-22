@@ -136,7 +136,7 @@ export const zh = {
     qrHint: '用手机上的客户端扫码导入。',
     qrError: '二维码生成失败。',
     homeHint:
-      '家里内网固定走家里的节点；Clash 和 Shadowrocket 国内直连、其余走选中的节点，v2rayN 其余直连。Moonlight 连 127.0.0.1（Shadowrocket 直接连家里的地址）。',
+      '家里内网固定走家里的节点；Clash 和 Shadowrocket 国内直连、其余走选中的节点，v2rayN 其余直连。Shadowrocket 的节点来自首页的订阅：先在首页添加上面的「通用订阅」，再导入这份配置。Moonlight 连 127.0.0.1（Shadowrocket 直接连家里的地址）。',
     traffic: '已用流量',
     users: 'x-ui 用户',
     pickUser: '选择用户',

@@ -308,8 +308,10 @@ Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::str
       homeNames.front(), out.c_str());
 }
 
-// Rules only: the phone's VPN carries everything. The nodes come from the panel's /sub/, which
-// Shadowrocket reads itself: HOME the home inbound's for the home LAN, PROXY every one for the rest
+// Rules only: the phone's VPN carries everything. The nodes are those of the subscriptions on the app's
+// home page (the panel's /sub/ added there): HOME picks the home inbound's by name for the home LAN,
+// the rest goes to PROXY, Shadowrocket's own policy for the node selected on that page. Shadowrocket
+// has no policy-path (Surge's), a group can't download a subscription itself
 // The host of a URL: "https://a.example.com:2096/x" -> "a.example.com"
 std::string_view GetHost(std::string_view url) {
   if (size_t scheme = url.find("://"); scheme != std::string_view::npos)
@@ -321,8 +323,7 @@ std::string BuildShadowrocket(
     BlogSettings const& settings,
     std::string const& subId,
     std::string const& publicOrigin) {
-  // The servers of the subscriptions direct: PROXY's nodes come from one, so through PROXY, empty
-  // before they come, it would never get them
+  // The servers of the subscriptions direct, not through a node they may be updating
   std::string direct;
   for (std::string_view host : {GetHost(settings.XuiSubUrl), GetHost(publicOrigin)}) {
     std::string rule = Rooftree::StringFormat("DOMAIN,{},DIRECT\n", host);
@@ -332,7 +333,8 @@ std::string BuildShadowrocket(
   // 10.0.0.0/8, which Shadowrocket's default config skips, is left out of both lists, so the home
   // LAN enters the tunnel; Tailscale's 100.64.0.0/10 stays outside
   return Rooftree::StringFormat(
-      "# The home LAN ({0}) through {1}; China direct, the rest through the node picked in PROXY\n"
+      "# The home LAN ({0}) through {1}; China direct, the rest through the node selected on the "
+      "home page (add the panel's subscription there first)\n"
       "[General]\n"
       "bypass-system = true\n"
       "skip-proxy = 192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 127.0.0.1, localhost, *.local, "
@@ -343,19 +345,16 @@ std::string BuildShadowrocket(
       "update-url = {2}/sub/{3}/shadowrocket\n"
       "\n"
       "[Proxy Group]\n"
-      "PROXY = select,policy-path={4}/sub/{3},update-interval=86400\n"
-      "HOME = select,policy-path={4}/sub/{3},policy-regex-filter=^{1}(-.*)?$,"
-      "update-interval=86400\n"
+      "HOME = select,policy-regex-filter=^{1}(-.*)?$\n"
       "\n"
       "[Rule]\n"
-      "{5}"
+      "{4}"
       "IP-CIDR,{0},HOME,no-resolve\n"
       "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n"
       "DOMAIN-SUFFIX,cn,DIRECT\n"
       "GEOIP,CN,DIRECT\n"
       "FINAL,PROXY\n",
-      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, settings.XuiSubUrl,
-      direct);
+      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, direct);
 }
 }  // namespace
 

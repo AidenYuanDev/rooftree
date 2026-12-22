@@ -232,13 +232,14 @@ describe('the home profiles', () => {
     assert.match(text, / {2}- GEOSITE,cn,DIRECT\n {2}- GEOIP,CN,DIRECT\n {2}- MATCH,PROXY\n/)
   })
 
-  test('Shadowrocket: rules, the nodes from the panel\'s subscription', async () => {
+  test('Shadowrocket: rules over the nodes of the app\'s home page', async () => {
     const { status, type, text } = await profile(homeSubId, 'shadowrocket')
     assert.equal(status, 200, text)
     assert.equal(type, 'text/plain; charset=utf-8')
-    assert.match(text, new RegExp(`HOME = select,policy-path=${fakeUrl}/sub/${homeSubId},policy-regex-filter=\\^Home-reality`))
+    // The nodes of the app's home page, by name: Shadowrocket has no policy-path
+    assert.match(text, /\[Proxy Group\]\nHOME = select,policy-regex-filter=\^Home-reality\(-\.\*\)\?\$\n/)
+    assert.doesNotMatch(text, /policy-path|^PROXY =/m)
     assert.match(text, new RegExp(`update-url = http://localhost:5173/sub/${homeSubId}/shadowrocket`))
-    assert.match(text, new RegExp(`PROXY = select,policy-path=${fakeUrl}/sub/${homeSubId},update-interval=86400\n`))
     // The subscriptions' servers direct first: PROXY has no node before its subscription is read
     assert.match(text, /\[Rule\]\nDOMAIN,127\.0\.0\.1,DIRECT\nDOMAIN,localhost,DIRECT\nIP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\nIP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
     assert.match(text, /GEOIP,CN,DIRECT\nFINAL,PROXY\n/)
