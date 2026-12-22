@@ -237,7 +237,7 @@ describe('the home profiles', () => {
     assert.equal(status, 200, text)
     assert.equal(type, 'text/plain; charset=utf-8')
     // The nodes of the app's home page, by name: Shadowrocket has no policy-path
-    assert.match(text, /\[Proxy Group\]\nHOME = select,policy-regex-filter=\^Home-reality\(-\.\*\)\?\$\n/)
+    assert.match(text, /\[Proxy Group\]\nHOME = url-test,url=http:\/\/www\.gstatic\.com\/generate_204,interval=600,tolerance=0,timeout=5,select=0,policy-regex-filter=Home-reality\n/)
     assert.doesNotMatch(text, /policy-path|^PROXY =/m)
     assert.match(text, new RegExp(`update-url = http://localhost:5173/sub/${homeSubId}/shadowrocket`))
     // The subscriptions' servers direct first: PROXY has no node before its subscription is read

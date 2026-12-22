@@ -308,10 +308,6 @@ Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::str
       homeNames.front(), out.c_str());
 }
 
-// Rules only: the phone's VPN carries everything. The nodes are those of the subscriptions on the app's
-// home page (the panel's /sub/ added there): HOME picks the home inbound's by name for the home LAN,
-// the rest goes to PROXY, Shadowrocket's own policy for the node selected on that page. Shadowrocket
-// has no policy-path (Surge's), a group can't download a subscription itself
 // The host of a URL: "https://a.example.com:2096/x" -> "a.example.com"
 std::string_view GetHost(std::string_view url) {
   if (size_t scheme = url.find("://"); scheme != std::string_view::npos)
@@ -319,6 +315,11 @@ std::string_view GetHost(std::string_view url) {
   return url.substr(0, url.find_first_of(":/"));
 }
 
+// Rules only: the phone's VPN carries everything. The nodes are those of the subscriptions on the app's
+// home page (the panel's /sub/ added there): HOME picks the home inbound's by name for the home LAN
+// (a url-test, the form of the regex groups in LOWERTOP's own lazy_group.conf; a bare select stays empty),
+// the rest goes to PROXY, Shadowrocket's own policy for the node selected on that page. Shadowrocket
+// has no policy-path (Surge's), a group can't download a subscription itself
 std::string BuildShadowrocket(
     BlogSettings const& settings,
     std::string const& subId,
@@ -345,7 +346,8 @@ std::string BuildShadowrocket(
       "update-url = {2}/sub/{3}/shadowrocket\n"
       "\n"
       "[Proxy Group]\n"
-      "HOME = select,policy-regex-filter=^{1}(-.*)?$\n"
+      "HOME = url-test,url=http://www.gstatic.com/generate_204,interval=600,tolerance=0,timeout=5,"
+      "select=0,policy-regex-filter={1}\n"
       "\n"
       "[Rule]\n"
       "{4}"
