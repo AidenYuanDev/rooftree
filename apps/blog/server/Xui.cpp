@@ -315,11 +315,11 @@ std::string_view GetHost(std::string_view url) {
   return url.substr(0, url.find_first_of(":/"));
 }
 
-// Rules only: the phone's VPN carries everything. The nodes are those of the subscriptions on the app's
-// home page (the panel's /sub/ added there): HOME picks the home inbound's by name for the home LAN
-// (a url-test, the form of the regex groups in LOWERTOP's own lazy_group.conf; a bare select stays empty),
-// the rest goes to PROXY, Shadowrocket's own policy for the node selected on that page. Shadowrocket
-// has no policy-path (Surge's), a group can't download a subscription itself
+// Rules only: the phone's VPN carries everything. The nodes come from the panel's /sub/ added on the
+// app's home page, which Shadowrocket names by its host: HOME takes the home inbound's of that
+// subscription (use=true, the regex only looks inside the subscriptions named), the rest goes to
+// PROXY, Shadowrocket's own policy for the node selected on the home page. Shadowrocket has no
+// policy-path (Surge's): a group can't download a subscription itself
 std::string BuildShadowrocket(
     BlogSettings const& settings,
     std::string const& subId,
@@ -346,8 +346,7 @@ std::string BuildShadowrocket(
       "update-url = {2}/sub/{3}/shadowrocket\n"
       "\n"
       "[Proxy Group]\n"
-      "HOME = url-test,url=http://www.gstatic.com/generate_204,interval=600,tolerance=0,timeout=5,"
-      "select=0,policy-regex-filter={1}\n"
+      "HOME = select,{5},use=true,policy-regex-filter={1}\n"
       "\n"
       "[Rule]\n"
       "{4}"
@@ -356,7 +355,8 @@ std::string BuildShadowrocket(
       "DOMAIN-SUFFIX,cn,DIRECT\n"
       "GEOIP,CN,DIRECT\n"
       "FINAL,PROXY\n",
-      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, direct);
+      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, direct,
+      GetHost(settings.XuiSubUrl));
 }
 }  // namespace
 
