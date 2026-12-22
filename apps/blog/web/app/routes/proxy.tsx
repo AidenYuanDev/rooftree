@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon, CheckIcon, CopyIcon, HouseIcon, QrCodeIcon, RefreshCwIcon, SearchIcon } from 'lucide-react'
+import { ArrowUpRightIcon, CheckIcon, CopyIcon, HouseIcon, QrCodeIcon, RefreshCwIcon, SearchIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -30,10 +30,10 @@ export const meta = ({ params }: Route.MetaArgs) => privateMeta(params.lang, 'pr
 const linkKinds = ['sub', 'clash', 'json', 'v2rayn', 'mihomo', 'shadowrocket'] as const
 const homeKinds = new Set(['v2rayn', 'mihomo', 'shadowrocket'])
 
-function QrCode({ link, label }: { link: XuiLink; label: string }) {
+function QrCode({ text, label, hint }: { text: string; label: string; hint: string }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const qr = useXuiQr(link.url, open)
+  const qr = useXuiQr(text, open)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -44,7 +44,7 @@ function QrCode({ link, label }: { link: XuiLink; label: string }) {
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
-          <DialogDescription>{t('proxy.qrHint')}</DialogDescription>
+          <DialogDescription>{hint}</DialogDescription>
         </DialogHeader>
         {qr.data ? (
           <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr.data.svg)}`} alt={label} className="aspect-square w-full rounded-md" />
@@ -62,6 +62,9 @@ function LinkRow({ link }: { link: XuiLink }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const label = t(`proxy.links.${link.kind as (typeof linkKinds)[number]}`, { defaultValue: link.kind })
+  // Shadowrocket's profile is a config, not a subscription: scanned or opened as the plain link it is
+  // added as a list of nodes and fails. Its own link adds it as a config
+  const importUrl = link.kind === 'shadowrocket' ? `shadowrocket://config/add/${link.url}` : undefined
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link.url)
@@ -79,7 +82,14 @@ function LinkRow({ link }: { link: XuiLink }) {
         <Button variant="outline" size="icon" onClick={copy} aria-label={t('proxy.copy')} title={t('proxy.copy')}>
           {copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
-        <QrCode link={link} label={label} />
+        {importUrl && (
+          <Button asChild variant="outline" size="icon">
+            <a href={importUrl} aria-label={t('proxy.openShadowrocket')} title={t('proxy.openShadowrocket')}>
+              <SmartphoneIcon />
+            </a>
+          </Button>
+        )}
+        <QrCode text={importUrl ?? link.url} label={label} hint={t(importUrl ? 'proxy.qrHintShadowrocket' : 'proxy.qrHint')} />
       </div>
     </div>
   )

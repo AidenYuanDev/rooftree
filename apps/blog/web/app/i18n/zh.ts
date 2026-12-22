@@ -135,7 +135,8 @@ export const zh = {
     qr: '二维码',
     qrHint: '用手机上的客户端扫码导入。',
     qrError: '二维码生成失败。',
-    homeHint: '家里内网走家里的节点，其余直连；Moonlight 连 127.0.0.1（Shadowrocket 直接连家里的地址）。',
+    homeHint:
+      '家里内网固定走家里的节点；Clash 和 Shadowrocket 国内直连、其余走选中的节点，v2rayN 其余直连。Moonlight 连 127.0.0.1（Shadowrocket 直接连家里的地址）。',
     traffic: '已用流量',
     users: 'x-ui 用户',
     pickUser: '选择用户',
@@ -145,6 +146,9 @@ export const zh = {
     count_other: '{{count}} 个用户',
     panelLinks: '订阅链接',
     homeLinks: '串流配置',
+    openShadowrocket: '在 Shadowrocket 中作为配置打开',
+    qrHintShadowrocket:
+      '用 iPhone 相机扫码，会在 Shadowrocket 里作为配置添加。别用 Shadowrocket 自己的扫码或当订阅添加：这是规则配置，不是节点。',
     links: {
       sub: '通用订阅',
       clash: 'Clash 订阅',
