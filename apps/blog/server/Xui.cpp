@@ -13,6 +13,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <memory>
 
@@ -204,27 +205,41 @@ Rooftree::Result<std::string> BuildV2rayN(BlogSettings const& settings, std::str
 
 // The panel's /clash/: its proxies, the home one kept in our Clash.Meta config. A node of the panel's
 // own rather than a proxy-provider of its subscription: any Clash client reads it
+// The rules after the home LAN, in both profiles: the LAN and China direct, the rest through the node
+// picked in PROXY. Mihomo's geo data from jsDelivr, which answers in China where GitHub may not
+constexpr std::string_view GeoBase =
+    "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release";
+constexpr std::array<std::string_view, 6> PrivateRanges = {"10.0.0.0/8",     "172.16.0.0/12",
+                                                           "192.168.0.0/16", "100.64.0.0/10",
+                                                           "127.0.0.0/8",    "169.254.0.0/16"};
+
+// All the client's nodes from the panel's /clash/: HOME the home inbound's, for the home LAN and
+// Sunshine's ports; PROXY every one, for the rest
 Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::string const& subId) {
   Rooftree::Result<std::string> body = GetSubscription(settings, "clash", subId);
   if (!body)
     return std::unexpected(body.error());
 
-  YAML::Node proxy;
+  std::vector<YAML::Node> proxies;
+  std::vector<std::string> names;
+  std::vector<std::string> homeNames;
   try {
     YAML::Node clash = YAML::Load(*body);
     for (YAML::Node const& node : clash["proxies"]) {
-      if (node["name"] && IsNamed(node["name"].as<std::string>(), settings.XuiHomeInbound)) {
-        proxy = YAML::Clone(node);
-        break;
-      }
+      if (!node["name"])
+        continue;
+      std::string name = node["name"].as<std::string>();
+      if (IsNamed(name, settings.XuiHomeInbound))
+        homeNames.push_back(name);
+      names.push_back(std::move(name));
+      proxies.push_back(YAML::Clone(node));
     }
   } catch (YAML::Exception const& e) {
     return std::unexpected(Rooftree::StringFormat("x-ui's /clash/ isn't YAML: {}", e.what()));
   }
-  if (!proxy)
+  if (homeNames.empty())
     return std::unexpected(
         Rooftree::StringFormat("x-ui's /clash/ has no {}", settings.XuiHomeInbound));
-  std::string const proxyName = proxy["name"].as<std::string>();
 
   YAML::Emitter out;
   out << YAML::BeginMap;
@@ -233,11 +248,29 @@ Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::str
   out << YAML::Key << "mode" << YAML::Value << "rule";
   out << YAML::Key << "log-level" << YAML::Value << "warning";
   out << YAML::Key << "ipv6" << YAML::Value << false;
-  out << YAML::Key << "proxies" << YAML::Value << YAML::BeginSeq << proxy << YAML::EndSeq;
+  out << YAML::Key << "geodata-mode" << YAML::Value << true;
+  out << YAML::Key << "geo-auto-update" << YAML::Value << true;
+  out << YAML::Key << "geo-update-interval" << YAML::Value << 168;
+  out << YAML::Key << "geox-url" << YAML::Value << YAML::BeginMap;
+  for (auto [key, file] :
+       {std::pair{"geoip", "geoip.dat"}, std::pair{"geosite", "geosite.dat"},
+        std::pair{"mmdb", "country.mmdb"}})
+    out << YAML::Key << key << YAML::Value << Rooftree::StringFormat("{}/{}", GeoBase, file);
+  out << YAML::EndMap;
+  out << YAML::Key << "proxies" << YAML::Value << YAML::BeginSeq;
+  for (YAML::Node const& proxy : proxies)
+    out << proxy;
+  out << YAML::EndSeq;
   out << YAML::Key << "proxy-groups" << YAML::Value << YAML::BeginSeq;
-  out << YAML::BeginMap << YAML::Key << "name" << YAML::Value << "HOME" << YAML::Key << "type"
-      << YAML::Value << "select" << YAML::Key << "proxies" << YAML::Value << YAML::Flow
-      << YAML::BeginSeq << proxyName << YAML::EndSeq << YAML::EndMap;
+  auto group = [&](std::string_view name, std::vector<std::string> const& members) {
+    out << YAML::BeginMap << YAML::Key << "name" << YAML::Value << std::string(name) << YAML::Key
+        << "type" << YAML::Value << "select" << YAML::Key << "proxies" << YAML::Value << YAML::Flow
+        << members << YAML::EndMap;
+  };
+  std::vector<std::string> all = names;
+  all.emplace_back("DIRECT");
+  group("PROXY", all);
+  group("HOME", homeNames);
   out << YAML::EndSeq;
   out << YAML::Key << "listeners" << YAML::Value << YAML::BeginSeq;
   auto listener = [&](std::string_view name, std::string_view network, uint16 port,
@@ -260,18 +293,23 @@ Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::str
   }
   listener("router-web", "tcp", RouterPort, settings.XuiHomeRouter + ":80");
   out << YAML::EndSeq;
-  out << YAML::Key << "rules" << YAML::Value << YAML::BeginSeq
-      << Rooftree::StringFormat("IP-CIDR,{},HOME,no-resolve", settings.XuiHomeLan) << "MATCH,DIRECT"
-      << YAML::EndSeq;
+  out << YAML::Key << "rules" << YAML::Value << YAML::BeginSeq;
+  out << Rooftree::StringFormat("IP-CIDR,{},HOME,no-resolve", settings.XuiHomeLan);
+  for (std::string_view range : PrivateRanges)
+    out << Rooftree::StringFormat("IP-CIDR,{},DIRECT,no-resolve", range);
+  out << "GEOSITE,private,DIRECT" << "GEOSITE,cn,DIRECT" << "GEOIP,CN,DIRECT" << "MATCH,PROXY";
+  out << YAML::EndSeq;
   out << YAML::EndMap;
   if (!out.good())
     return std::unexpected(Rooftree::StringFormat("the mihomo profile: {}", out.GetLastError()));
-  return "# The home LAN through " + proxyName +
-         ", Sunshine's ports on 127.0.0.1, the rest direct\n" + out.c_str() + "\n";
+  return Rooftree::StringFormat(
+      "# The home LAN through {}, Sunshine's ports on 127.0.0.1; China direct, the rest through "
+      "the node picked in PROXY\n{}\n",
+      homeNames.front(), out.c_str());
 }
 
-// Rules only: the phone's VPN carries everything, the home LAN to the panel's node, which Shadowrocket
-// reads from the panel's /sub/ itself
+// Rules only: the phone's VPN carries everything. The nodes come from the panel's /sub/, which
+// Shadowrocket reads itself: HOME the home inbound's for the home LAN, PROXY every one for the rest
 std::string BuildShadowrocket(
     BlogSettings const& settings,
     std::string const& subId,
@@ -279,7 +317,7 @@ std::string BuildShadowrocket(
   // 10.0.0.0/8, which Shadowrocket's default config skips, is left out of both lists, so the home
   // LAN enters the tunnel; Tailscale's 100.64.0.0/10 stays outside
   return Rooftree::StringFormat(
-      "# The home LAN ({0}) through {1}, the rest direct\n"
+      "# The home LAN ({0}) through {1}; China direct, the rest through the node picked in PROXY\n"
       "[General]\n"
       "bypass-system = true\n"
       "skip-proxy = 192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 127.0.0.1, localhost, *.local, "
@@ -290,12 +328,16 @@ std::string BuildShadowrocket(
       "update-url = {2}/sub/{3}/shadowrocket\n"
       "\n"
       "[Proxy Group]\n"
+      "PROXY = select,policy-path={4}/sub/{3},update-interval=86400\n"
       "HOME = select,policy-path={4}/sub/{3},policy-regex-filter=^{1}(-.*)?$,"
       "update-interval=86400\n"
       "\n"
       "[Rule]\n"
       "IP-CIDR,{0},HOME,no-resolve\n"
-      "FINAL,DIRECT\n",
+      "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n"
+      "DOMAIN-SUFFIX,cn,DIRECT\n"
+      "GEOIP,CN,DIRECT\n"
+      "FINAL,PROXY\n",
       settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, settings.XuiSubUrl);
 }
 }  // namespace

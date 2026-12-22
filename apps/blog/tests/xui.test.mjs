@@ -215,29 +215,34 @@ describe('the home profiles', () => {
       assert.deepEqual(config.policy.levels[level], { handshake: 4, connIdle: 300, uplinkOnly: 0, downlinkOnly: 30 })
   })
 
-  test('mihomo: the panel\'s proxy, forwards as listeners', async () => {
+  test('mihomo: every node of the panel, the home one for the LAN, forwards as listeners', async () => {
     const { status, type, text } = await profile(homeSubId, 'mihomo')
     assert.equal(status, 200, text)
     assert.equal(type, 'text/yaml; charset=utf-8')
-    assert.match(text, /proxies:\n {2}- name: Home-reality\n/)
+    assert.match(text, /proxies:\n {2}- name: Seoul-vless\n[\s\S]*\n {2}- name: Home-reality\n/)
     assert.match(text, /public-key: pbk/)
-    assert.doesNotMatch(text, /Seoul-vless/)
+    assert.match(text, /name: PROXY\n {4}type: select\n {4}proxies: \[Seoul-vless, Home-reality, DIRECT\]/)
     assert.match(text, /name: HOME\n {4}type: select\n {4}proxies: \[Home-reality\]/)
+    assert.match(text, /geosite: https:\/\/testingcf\.jsdelivr\.net\/gh\/MetaCubeX\/meta-rules-dat@release\/geosite\.dat/)
     assert.match(text, /\{name: sunshine-48010, type: tunnel, listen: 127\.0\.0\.1, port: 48010, network: \[tcp\], target: "?10\.0\.0\.242:48010"?, proxy: HOME\}/)
     assert.match(text, /\{name: sunshine-47998, type: tunnel, listen: 127\.0\.0\.1, port: 47998, network: \[udp\]/)
     assert.match(text, /\{name: router-web, type: tunnel, listen: 127\.0\.0\.1, port: 10080, network: \[tcp\], target: "?10\.0\.0\.1:80"?/)
-    assert.match(text, /rules:\n {2}- IP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\n {2}- MATCH,DIRECT/)
+    // The home LAN first, before the private ranges that hold it
+    assert.match(text, /rules:\n {2}- IP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\n {2}- IP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
+    assert.match(text, / {2}- GEOSITE,cn,DIRECT\n {2}- GEOIP,CN,DIRECT\n {2}- MATCH,PROXY\n/)
   })
 
-  test('Shadowrocket: rules, the node from the panel\'s subscription', async () => {
+  test('Shadowrocket: rules, the nodes from the panel\'s subscription', async () => {
     const { status, type, text } = await profile(homeSubId, 'shadowrocket')
     assert.equal(status, 200, text)
     assert.equal(type, 'text/plain; charset=utf-8')
     assert.match(text, new RegExp(`HOME = select,policy-path=${fakeUrl}/sub/${homeSubId},policy-regex-filter=\\^Home-reality`))
     assert.match(text, new RegExp(`update-url = http://localhost:5173/sub/${homeSubId}/shadowrocket`))
-    assert.match(text, /\[Rule\]\nIP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\nFINAL,DIRECT\n/)
+    assert.match(text, new RegExp(`PROXY = select,policy-path=${fakeUrl}/sub/${homeSubId},update-interval=86400\n`))
+    assert.match(text, /\[Rule\]\nIP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\nIP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
+    assert.match(text, /GEOIP,CN,DIRECT\nFINAL,PROXY\n/)
     // The home LAN isn't skipped
-    assert.doesNotMatch(text, /10\.0\.0\.0\/8/)
+    assert.doesNotMatch(text, /skip-proxy = [^\n]*10\.0\.0\.0\/8/)
   })
 
   test('only for the enabled clients of the home inbound', async () => {
