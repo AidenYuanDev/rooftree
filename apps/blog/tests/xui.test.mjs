@@ -57,6 +57,7 @@ const clashSubscription = `proxies:
     reality-opts:
       public-key: pbk
       short-id: sid
+      support-x25519mlkem768: true
 proxy-groups:
   - name: PROXY
     type: select
@@ -232,19 +233,20 @@ describe('the home profiles', () => {
     assert.match(text, / {2}- GEOSITE,cn,DIRECT\n {2}- GEOIP,CN,DIRECT\n {2}- MATCH,PROXY\n/)
   })
 
-  test('Shadowrocket: rules over the nodes of the app\'s home page', async () => {
+  test('Shadowrocket: a Clash config with every node, without what its REALITY can\'t take', async () => {
     const { status, type, text } = await profile(homeSubId, 'shadowrocket')
     assert.equal(status, 200, text)
-    assert.equal(type, 'text/plain; charset=utf-8')
-    // The panel's subscription by the name Shadowrocket gives it, its host
-    assert.match(text, /\[Proxy Group\]\nHOME = select,127\.0\.0\.1,use=true,policy-regex-filter=Home-reality\n/)
-    assert.doesNotMatch(text, /policy-path|^PROXY =/m)
-    assert.match(text, new RegExp(`update-url = http://localhost:5173/sub/${homeSubId}/shadowrocket`))
-    // The subscriptions' servers direct first: PROXY has no node before its subscription is read
-    assert.match(text, /\[Rule\]\nDOMAIN,127\.0\.0\.1,DIRECT\nDOMAIN,localhost,DIRECT\nIP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\nIP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
-    assert.match(text, /GEOIP,CN,DIRECT\nFINAL,PROXY\n/)
-    // The home LAN isn't skipped
-    assert.doesNotMatch(text, /skip-proxy = [^\n]*10\.0\.0\.0\/8/)
+    assert.equal(type, 'text/yaml; charset=utf-8')
+    assert.match(text, /proxies:\n {2}- name: Seoul-vless\n[\s\S]*\n {2}- name: Home-reality\n/)
+    assert.match(text, /public-key: pbk/)
+    // Shadowrocket's REALITY handshake fails with it
+    assert.doesNotMatch(text, /support-x25519mlkem768/)
+    // HOME only: PROXY is Shadowrocket's own, the node selected on its home page
+    assert.match(text, /proxy-groups:\n {2}- name: HOME\n {4}type: select\n {4}proxies: \[Home-reality\]\n/)
+    assert.doesNotMatch(text, /name: PROXY|listeners|GEOSITE|policy-path/)
+    // The subscriptions' servers direct first, the home LAN before the private ranges that hold it
+    assert.match(text, /rules:\n {2}- DOMAIN,localhost,DIRECT\n {2}- DOMAIN,127\.0\.0\.1,DIRECT\n {2}- IP-CIDR,10\.0\.0\.0\/24,HOME,no-resolve\n {2}- IP-CIDR,10\.0\.0\.0\/8,DIRECT,no-resolve\n/)
+    assert.match(text, / {2}- DOMAIN-SUFFIX,cn,DIRECT\n {2}- GEOIP,CN,DIRECT\n {2}- MATCH,PROXY\n/)
   })
 
   test('only for the enabled clients of the home inbound', async () => {

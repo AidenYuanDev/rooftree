@@ -137,7 +137,7 @@ export const en: Resources = {
     qrHint: 'Scan it with the client on a phone to import it.',
     qrError: "The QR code couldn't be drawn.",
     homeHint:
-      'The home LAN always through the home node; Clash and Shadowrocket send China direct and the rest through the node picked, v2rayN the rest direct. Shadowrocket takes its nodes from the subscriptions on its home page: add the Subscription link above there first, then import this config. Moonlight connects to 127.0.0.1 (with Shadowrocket, to the home address itself).',
+      "The home LAN always through the home node; China direct, the rest through the node picked: in Clash's PROXY group, on Shadowrocket's home page; v2rayN sends the rest direct. Moonlight connects to 127.0.0.1 (with Shadowrocket, to the home address itself). Shadowrocket imports it on its config page, the nodes with it.",
     traffic: 'Traffic',
     users: 'x-ui users',
     pickUser: 'Pick a user',

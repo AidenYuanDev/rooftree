@@ -215,14 +215,21 @@ constexpr std::array<std::string_view, 6> PrivateRanges = {"10.0.0.0/8",     "17
 
 // All the client's nodes from the panel's /clash/: HOME the home inbound's, for the home LAN and
 // Sunshine's ports; PROXY every one, for the rest
-Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::string const& subId) {
+// The client's nodes from the panel's /clash/, and the names of the home inbound's among them
+struct ClashNodes {
+  std::vector<YAML::Node> Proxies;
+  std::vector<std::string> Names;
+  std::vector<std::string> HomeNames;
+};
+
+Rooftree::Result<ClashNodes> LoadClashNodes(
+    BlogSettings const& settings,
+    std::string const& subId) {
   Rooftree::Result<std::string> body = GetSubscription(settings, "clash", subId);
   if (!body)
     return std::unexpected(body.error());
 
-  std::vector<YAML::Node> proxies;
-  std::vector<std::string> names;
-  std::vector<std::string> homeNames;
+  ClashNodes nodes;
   try {
     YAML::Node clash = YAML::Load(*body);
     for (YAML::Node const& node : clash["proxies"]) {
@@ -230,16 +237,24 @@ Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::str
         continue;
       std::string name = node["name"].as<std::string>();
       if (IsNamed(name, settings.XuiHomeInbound))
-        homeNames.push_back(name);
-      names.push_back(std::move(name));
-      proxies.push_back(YAML::Clone(node));
+        nodes.HomeNames.push_back(name);
+      nodes.Names.push_back(std::move(name));
+      nodes.Proxies.push_back(YAML::Clone(node));
     }
   } catch (YAML::Exception const& e) {
     return std::unexpected(Rooftree::StringFormat("x-ui's /clash/ isn't YAML: {}", e.what()));
   }
-  if (homeNames.empty())
+  if (nodes.HomeNames.empty())
     return std::unexpected(
         Rooftree::StringFormat("x-ui's /clash/ has no {}", settings.XuiHomeInbound));
+  return nodes;
+}
+
+Rooftree::Result<std::string> BuildMihomo(BlogSettings const& settings, std::string const& subId) {
+  Rooftree::Result<ClashNodes> loaded = LoadClashNodes(settings, subId);
+  if (!loaded)
+    return std::unexpected(loaded.error());
+  auto& [proxies, names, homeNames] = *loaded;
 
   YAML::Emitter out;
   out << YAML::BeginMap;
@@ -315,48 +330,55 @@ std::string_view GetHost(std::string_view url) {
   return url.substr(0, url.find_first_of(":/"));
 }
 
-// Rules only: the phone's VPN carries everything. The nodes come from the panel's /sub/ added on the
-// app's home page, which Shadowrocket names by its host: HOME takes the home inbound's of that
-// subscription (use=true, the regex only looks inside the subscriptions named), the rest goes to
-// PROXY, Shadowrocket's own policy for the node selected on the home page. Shadowrocket has no
-// policy-path (Surge's): a group can't download a subscription itself
-std::string BuildShadowrocket(
+// A Clash config, which Shadowrocket imports with its nodes (its own .conf has none, and no
+// policy-path, Surge's, to download them): every node of the client, HOME the home inbound's for the
+// home LAN, the rest to PROXY, Shadowrocket's own policy for the node selected on its home page (no
+// group of that name, which would hide it). Without support-x25519mlkem768: with it Shadowrocket's
+// REALITY handshake fails. Its rule types: no GEOSITE, so DOMAIN-SUFFIX cn; MATCH becomes FINAL
+Rooftree::Result<std::string> BuildShadowrocket(
     BlogSettings const& settings,
     std::string const& subId,
     std::string const& publicOrigin) {
-  // The servers of the subscriptions direct, not through a node they may be updating
-  std::string direct;
-  for (std::string_view host : {GetHost(settings.XuiSubUrl), GetHost(publicOrigin)}) {
-    std::string rule = Rooftree::StringFormat("DOMAIN,{},DIRECT\n", host);
-    if (!host.empty() && !direct.contains(rule))
-      direct += rule;
+  Rooftree::Result<ClashNodes> loaded = LoadClashNodes(settings, subId);
+  if (!loaded)
+    return std::unexpected(loaded.error());
+  for (YAML::Node& proxy : loaded->Proxies) {
+    if (YAML::Node reality = proxy["reality-opts"]; reality && reality.IsMap())
+      reality.remove("support-x25519mlkem768");
   }
-  // 10.0.0.0/8, which Shadowrocket's default config skips, is left out of both lists, so the home
-  // LAN enters the tunnel; Tailscale's 100.64.0.0/10 stays outside
+
+  YAML::Emitter out;
+  out << YAML::BeginMap;
+  out << YAML::Key << "proxies" << YAML::Value << YAML::BeginSeq;
+  for (YAML::Node const& proxy : loaded->Proxies)
+    out << proxy;
+  out << YAML::EndSeq;
+  out << YAML::Key << "proxy-groups" << YAML::Value << YAML::BeginSeq << YAML::BeginMap << YAML::Key
+      << "name" << YAML::Value << "HOME" << YAML::Key << "type" << YAML::Value << "select"
+      << YAML::Key << "proxies" << YAML::Value << YAML::Flow << loaded->HomeNames << YAML::EndMap
+      << YAML::EndSeq;
+  out << YAML::Key << "rules" << YAML::Value << YAML::BeginSeq;
+  // The subscriptions' servers direct, not through a node they may be updating
+  std::vector<std::string_view> hosts;
+  for (std::string_view host : {GetHost(publicOrigin), GetHost(settings.XuiSubUrl)}) {
+    if (!host.empty() && std::ranges::find(hosts, host) == hosts.end()) {
+      hosts.push_back(host);
+      out << Rooftree::StringFormat("DOMAIN,{},DIRECT", host);
+    }
+  }
+  out << Rooftree::StringFormat("IP-CIDR,{},HOME,no-resolve", settings.XuiHomeLan);
+  for (std::string_view range : PrivateRanges)
+    out << Rooftree::StringFormat("IP-CIDR,{},DIRECT,no-resolve", range);
+  out << "DOMAIN-SUFFIX,cn,DIRECT" << "GEOIP,CN,DIRECT" << "MATCH,PROXY";
+  out << YAML::EndSeq;
+  out << YAML::EndMap;
+  if (!out.good())
+    return std::unexpected(
+        Rooftree::StringFormat("the Shadowrocket profile: {}", out.GetLastError()));
   return Rooftree::StringFormat(
-      "# The home LAN ({0}) through {1}; China direct, the rest through the node selected on the "
-      "home page (add the panel's subscription there first)\n"
-      "[General]\n"
-      "bypass-system = true\n"
-      "skip-proxy = 192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 127.0.0.1, localhost, *.local, "
-      "captive.apple.com\n"
-      "tun-excluded-routes = 192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 239.255.255.250/32\n"
-      "dns-server = system\n"
-      "ipv6 = false\n"
-      "update-url = {2}/sub/{3}/shadowrocket\n"
-      "\n"
-      "[Proxy Group]\n"
-      "HOME = select,{5},use=true,policy-regex-filter={1}\n"
-      "\n"
-      "[Rule]\n"
-      "{4}"
-      "IP-CIDR,{0},HOME,no-resolve\n"
-      "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n"
-      "DOMAIN-SUFFIX,cn,DIRECT\n"
-      "GEOIP,CN,DIRECT\n"
-      "FINAL,PROXY\n",
-      settings.XuiHomeLan, settings.XuiHomeInbound, publicOrigin, subId, direct,
-      GetHost(settings.XuiSubUrl));
+      "# Shadowrocket, imported on its config page: the home LAN through {}; China direct, the rest "
+      "through the node selected on the home page\n{}\n",
+      loaded->HomeNames.front(), out.c_str());
 }
 }  // namespace
 
@@ -406,7 +428,7 @@ std::string_view GetContentType(Profile profile) {
     case Profile::Mihomo:
       return "text/yaml; charset=utf-8";
     case Profile::Shadowrocket:
-      return "text/plain; charset=utf-8";
+      return "text/yaml; charset=utf-8";
   }
   return "text/plain; charset=utf-8";
 }
