@@ -148,9 +148,9 @@ describe('the proxy page', () => {
     assert.deepEqual(me.inbounds.map((inbound) => [inbound.remark, inbound.node, inbound.port]), [['Seoul-vless', '', 443], ['Home-reality', 'home', 39444]])
     assert.deepEqual(me.links.map((link) => link.kind), ['sub', 'clash', 'json', 'v2rayn', 'mihomo', 'shadowrocket'])
     assert.equal(me.links[0].url, `${fakeUrl}/sub/${homeSubId}`)
-    assert.equal(me.links[3].url, `http://localhost:5173/sub/${homeSubId}/v2rayn`)
-    // Shadowrocket takes a config's format from its name: without .yaml it reads its own .conf and fails
-    assert.equal(me.links[5].url, `http://localhost:5173/sub/${homeSubId}/shadowrocket.yaml`)
+    // Named for their format: Shadowrocket takes a config's from its name, without .yaml it reads its
+    // own .conf and fails
+    assert.deepEqual(me.links.slice(3).map((link) => link.url), ['v2rayn.json', 'mihomo.yaml', 'shadowrocket.yaml'].map((file) => `http://localhost:5173/sub/${homeSubId}/${file}`))
 
     // Not on the home inbound: the panel's links only
     assert.deepEqual(friend.links.map((link) => link.kind), ['sub', 'clash', 'json'])
@@ -190,9 +190,12 @@ describe('the proxy page', () => {
 
 describe('the home profiles', () => {
   test('v2rayN: a full Xray config around the panel\'s outbound', async () => {
-    const { status, type, text, headers } = await profile(homeSubId, 'v2rayn')
+    const { status, type, text, headers } = await profile(homeSubId, 'v2rayn.json')
     assert.equal(status, 200, text)
     assert.equal(type, 'application/json; charset=utf-8')
+    assert.equal(headers.get('content-disposition'), "attachment; filename*=UTF-8''home-sunshine.json")
+    // The links given out before still answer
+    assert.equal((await profile(homeSubId, 'v2rayn')).text, text)
     assert.equal(headers.get('cache-control'), 'no-store')
     const [config] = JSON.parse(text)
     assert.equal(config.remarks, 'Home-sunshine')
@@ -219,9 +222,11 @@ describe('the home profiles', () => {
   })
 
   test('mihomo: every node of the panel, the home one for the LAN, forwards as listeners', async () => {
-    const { status, type, text } = await profile(homeSubId, 'mihomo')
+    const { status, type, text, headers } = await profile(homeSubId, 'mihomo.yaml')
     assert.equal(status, 200, text)
     assert.equal(type, 'text/yaml; charset=utf-8')
+    assert.equal(headers.get('content-disposition'), "attachment; filename*=UTF-8''home-sunshine.yaml")
+    assert.equal((await profile(homeSubId, 'mihomo')).text, text)
     assert.match(text, /proxies:\n {2}- name: Seoul-vless\n[\s\S]*\n {2}- name: Home-reality\n/)
     assert.match(text, /public-key: pbk/)
     assert.match(text, /name: PROXY\n {4}type: select\n {4}proxies: \[Seoul-vless, Home-reality, DIRECT\]/)
@@ -256,7 +261,7 @@ describe('the home profiles', () => {
   })
 
   test('only for the enabled clients of the home inbound', async () => {
-    for (const [subId, name] of [[otherSubId, 'v2rayn'], [offSubId, 'v2rayn'], ['unknown', 'mihomo'], [homeSubId, 'clash'], [homeSubId, 'sub'], [homeSubId, 'mihomo.yaml'], [homeSubId, 'v2rayn.yaml']])
+    for (const [subId, name] of [[otherSubId, 'v2rayn'], [offSubId, 'v2rayn'], ['unknown', 'mihomo'], [homeSubId, 'clash'], [homeSubId, 'sub'], [homeSubId, 'mihomo.json'], [homeSubId, 'v2rayn.yaml'], [homeSubId, 'shadowrocket.json']])
       assert.equal((await profile(subId, name)).status, 404, `${subId}/${name}`)
   })
 

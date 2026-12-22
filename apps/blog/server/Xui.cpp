@@ -414,11 +414,19 @@ std::string_view GetProfileName(Profile profile) {
 }
 
 std::string_view GetProfilePath(Profile profile) {
-  return profile == Profile::Shadowrocket ? "shadowrocket.yaml" : GetProfileName(profile);
+  switch (profile) {
+    case Profile::V2rayN:
+      return "v2rayn.json";
+    case Profile::Mihomo:
+      return "mihomo.yaml";
+    case Profile::Shadowrocket:
+      return "shadowrocket.yaml";
+  }
+  return {};
 }
 
 std::string_view GetProfileFile(Profile profile) {
-  return profile == Profile::Shadowrocket ? "home-sunshine.yaml" : "home-sunshine";
+  return profile == Profile::V2rayN ? "home-sunshine.json" : "home-sunshine.yaml";
 }
 
 Optional<Profile> FindProfile(std::string_view path) {
