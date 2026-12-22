@@ -149,6 +149,8 @@ describe('the proxy page', () => {
     assert.deepEqual(me.links.map((link) => link.kind), ['sub', 'clash', 'json', 'v2rayn', 'mihomo', 'shadowrocket'])
     assert.equal(me.links[0].url, `${fakeUrl}/sub/${homeSubId}`)
     assert.equal(me.links[3].url, `http://localhost:5173/sub/${homeSubId}/v2rayn`)
+    // Shadowrocket takes a config's format from its name: without .yaml it reads its own .conf and fails
+    assert.equal(me.links[5].url, `http://localhost:5173/sub/${homeSubId}/shadowrocket.yaml`)
 
     // Not on the home inbound: the panel's links only
     assert.deepEqual(friend.links.map((link) => link.kind), ['sub', 'clash', 'json'])
@@ -234,9 +236,13 @@ describe('the home profiles', () => {
   })
 
   test('Shadowrocket: a Clash config with every node, without what its REALITY can\'t take', async () => {
-    const { status, type, text } = await profile(homeSubId, 'shadowrocket')
+    const { status, type, text, headers } = await profile(homeSubId, 'shadowrocket.yaml')
     assert.equal(status, 200, text)
     assert.equal(type, 'text/yaml; charset=utf-8')
+    // Named .yaml, or Shadowrocket reads it as its own .conf
+    assert.equal(headers.get('content-disposition'), "attachment; filename*=UTF-8''home-sunshine.yaml")
+    // The links given out before still answer
+    assert.equal((await profile(homeSubId, 'shadowrocket')).text, text)
     assert.match(text, /proxies:\n {2}- name: Seoul-vless\n[\s\S]*\n {2}- name: Home-reality\n/)
     assert.match(text, /public-key: pbk/)
     // Shadowrocket's REALITY handshake fails with it
@@ -250,7 +256,7 @@ describe('the home profiles', () => {
   })
 
   test('only for the enabled clients of the home inbound', async () => {
-    for (const [subId, name] of [[otherSubId, 'v2rayn'], [offSubId, 'v2rayn'], ['unknown', 'mihomo'], [homeSubId, 'clash'], [homeSubId, 'sub']])
+    for (const [subId, name] of [[otherSubId, 'v2rayn'], [offSubId, 'v2rayn'], ['unknown', 'mihomo'], [homeSubId, 'clash'], [homeSubId, 'sub'], [homeSubId, 'mihomo.yaml'], [homeSubId, 'v2rayn.yaml']])
       assert.equal((await profile(subId, name)).status, 404, `${subId}/${name}`)
   })
 

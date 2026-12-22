@@ -413,9 +413,17 @@ std::string_view GetProfileName(Profile profile) {
   return {};
 }
 
-Optional<Profile> FindProfile(std::string_view name) {
+std::string_view GetProfilePath(Profile profile) {
+  return profile == Profile::Shadowrocket ? "shadowrocket.yaml" : GetProfileName(profile);
+}
+
+std::string_view GetProfileFile(Profile profile) {
+  return profile == Profile::Shadowrocket ? "home-sunshine.yaml" : "home-sunshine";
+}
+
+Optional<Profile> FindProfile(std::string_view path) {
   for (Profile profile : Profiles) {
-    if (GetProfileName(profile) == name)
+    if (GetProfilePath(profile) == path || GetProfileName(profile) == path)
       return profile;
   }
   return {};
@@ -525,7 +533,7 @@ std::vector<Link> GetLinks(
       links.push_back(
           {std::string(GetProfileName(profile)),
            Rooftree::StringFormat(
-               "{}/sub/{}/{}", publicOrigin, client.SubId, GetProfileName(profile))});
+               "{}/sub/{}/{}", publicOrigin, client.SubId, GetProfilePath(profile))});
     }
   }
   return links;

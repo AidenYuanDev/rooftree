@@ -74,8 +74,13 @@ struct Panel {
 
 enum class Profile { V2rayN, Mihomo, Shadowrocket };
 inline constexpr Profile Profiles[] = {Profile::V2rayN, Profile::Mihomo, Profile::Shadowrocket};
-std::string_view GetProfileName(Profile profile);  // its path segment and link kind
-Optional<Profile> FindProfile(std::string_view name);
+std::string_view GetProfileName(Profile profile);  // its link kind and cache key
+// Its path segment and the file name a client keeps it as: Shadowrocket takes a config's format from
+// its name, a .yaml one as Clash's, any other as its own .conf (which fails)
+std::string_view GetProfilePath(Profile profile);
+std::string_view GetProfileFile(Profile profile);
+// By its path segment, or by its name, which Shadowrocket's links had before
+Optional<Profile> FindProfile(std::string_view path);
 std::string_view GetContentType(Profile profile);
 
 // Worker: the panel's clients, inbounds and nodes

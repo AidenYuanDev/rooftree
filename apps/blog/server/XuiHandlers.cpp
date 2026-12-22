@@ -166,7 +166,9 @@ Rooftree::Task<void> BlogSession::HandleXuiProfile(Request request) {
   response.result(http::status::ok);
   response.set(http::field::content_type, Xui::GetContentType(*profile));
   // Clash clients name the profile after it, and fetch it again daily
-  response.set(http::field::content_disposition, "attachment; filename*=UTF-8''home-sunshine");
+  response.set(
+      http::field::content_disposition,
+      Rooftree::StringFormat("attachment; filename*=UTF-8''{}", Xui::GetProfileFile(*profile)));
   response.set("profile-update-interval", "24");
   response.set(http::field::cache_control, "no-store");
   response.body() = std::move(body);
