@@ -233,7 +233,8 @@ Database:
 #                     Message types: auth.captcha, auth.oauth, auth.register, auth.login, auth.session, auth.profile,
 #                     auth.token, auth.mail, auth.password, auth.totp, posts.read, posts.search,
 #                     comments.read, comments.write, reactions.write, friends.apply, chat (reading the
-#                     chats, marking them read), chat.write (a message sent, a group made or left), admin,
+#                     chats, marking them read), chat.write (a message sent, a group made or left;
+#                     up to 20 pictures sent at once are a message each), admin,
 #                     drive (an account's own drive, every piece of an upload is one), drive.share
 #                     (opening links), ws.page (the WebSocket's page messages), ws.doc (editors writing a post
 #                     together, Collab.h), views (the pages
@@ -322,7 +323,7 @@ Server:
       reactions.write: { Window: 60, MaxCount: 60 }
       friends.apply: { Window: 3600, MaxCount: 5 }
       chat: { Window: 10, MaxCount: 200 }
-      chat.write: { Window: 60, MaxCount: 30 }
+      chat.write: { Window: 60, MaxCount: 120 }
       drive: { Window: 10, MaxCount: 1000 }
       drive.share: { Window: 60, MaxCount: 300 }
       ws.page: { Window: 60, MaxCount: 30 }

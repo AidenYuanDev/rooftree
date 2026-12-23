@@ -189,7 +189,7 @@ bool BlogSettings::LoadFromConfig(Config const& config) {
       {"reactions.write", {.Window = 60s, .MaxCount = 60}},
       {"friends.apply", {.Window = 1h, .MaxCount = 5}},
       {"chat", {.Window = 10s, .MaxCount = 200}},
-      {"chat.write", {.Window = 60s, .MaxCount = 30}},
+      {"chat.write", {.Window = 60s, .MaxCount = 120}},
       {"ws.page", {.Window = 60s, .MaxCount = 30}},
       {"ws.doc", {.Window = 10s, .MaxCount = 300}},
       {"views", {.Window = 60s, .MaxCount = 30}},

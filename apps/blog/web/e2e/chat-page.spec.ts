@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { crc32, deflateSync } from 'node:zlib'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { loginAsAdmin } from './helpers'
 
@@ -12,6 +13,30 @@ const png = Buffer.from(
   '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082',
   'hex',
 )
+
+// A picture of a size like real ones, in one colour
+function picture(width: number, height: number, rgb: [number, number, number]) {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
+    const framed = Buffer.alloc(body.length + 8)
+    framed.writeUInt32BE(data.length, 0)
+    body.copy(framed, 4)
+    framed.writeUInt32BE(crc32(body), body.length + 4)
+    return framed
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2, 0, 0, 0], 8) // 8 bits, RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, Buffer.from(rgb))])
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', pixels),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
 
 async function evidence(page: Page, name: string) {
   if (process.env.EVIDENCE_DIR) await page.screenshot({ path: join(process.env.EVIDENCE_DIR, `chat-page-${name}.png`) })
@@ -120,6 +145,49 @@ test('the chat page: chats on the left, a reply, a picture, an edit and a recall
   await expect(bob.getByText('小安 撤回了一条消息')).toBeVisible()
   await expect(bob.getByRole('img', { name: 'dot.png' })).toHaveCount(0)
   await evidence(ann, 'recall')
+})
+
+test('several pictures at once: at most 20, each a message, in order, the text with the last', async () => {
+  const pictures = (count: number, prefix: string) =>
+    Array.from({ length: count }, (_, i) => ({
+      name: `${prefix}-${i + 1}.png`,
+      mimeType: 'image/png',
+      buffer: picture(640, 480, [40 + i * 10, 120, 200 - i * 8]),
+    }))
+  const remove = ann.getByRole('button', { name: /^不发这个文件/ })
+
+  // Picked in two goes, the second over the limit
+  await ann.getByTestId('chat-file-input').setInputFiles(pictures(3, 'first'))
+  await expect(ann.getByText('3/20')).toBeVisible()
+  await ann.getByTestId('chat-file-input').setInputFiles(pictures(18, 'more'))
+  await expect(ann.getByText('一次最多发 20 个，多出的没有加上')).toBeVisible()
+  await expect(ann.getByText('20/20')).toBeVisible()
+  await expect(remove).toHaveCount(20)
+  // Each shown small
+  const loaded = () =>
+    ann
+      .getByRole('img', { name: /^(first|more)-/ })
+      .evaluateAll((all) => all.filter((i) => (i as HTMLImageElement).naturalWidth === 640).length)
+  await expect.poll(loaded).toBe(20)
+  await evidence(ann, 'many-pictures-picked')
+  await ann.getByRole('button', { name: '不发这个文件: first-2.png' }).click()
+  await expect(remove).toHaveCount(19)
+
+  await ann.getByPlaceholder(placeholder).fill('都在这里了')
+  await ann.getByPlaceholder(placeholder).press('Enter')
+  await expect(remove).toHaveCount(0)
+
+  // All of them are there at once and stay while they go out one by one
+  const names = ['first-1.png', 'first-3.png', ...Array.from({ length: 17 }, (_, i) => `more-${i + 1}.png`)]
+  const shown = (page: Page) =>
+    page.getByRole('img', { name: /^(first|more)-\d+\.png$/ }).evaluateAll((images) => images.map((image) => image.getAttribute('alt')))
+  await expect.poll(() => shown(ann)).toEqual(names)
+  await expect.poll(() => shown(bob)).toEqual(names)
+  const last = bob.locator('.group').filter({ has: bob.getByRole('img', { name: 'more-17.png' }) })
+  await expect(last.locator('.rounded-2xl', { hasText: '都在这里了' })).toBeVisible()
+  // The pictures loading don't push the newest out of sight, for either
+  for (const page of [ann, bob]) await expect(bubble(page, '都在这里了')).toBeInViewport({ ratio: 1 })
+  await evidence(bob, 'many-pictures-sent')
 })
 
 test('a group: @mention suggestions and a toast, search goes to the message, pinned chats', async () => {

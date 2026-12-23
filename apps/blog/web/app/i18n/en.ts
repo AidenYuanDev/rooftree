@@ -644,6 +644,7 @@ export const en: Resources = {
     jumpFailed: 'That message can no longer be found; it may have been deleted',
     attach: 'Send a picture or file',
     removeFile: 'Don’t send this file',
+    tooManyFiles: 'At most {{max}} at once; the rest were left out',
     dropFile: 'Drop to send',
     file: 'File',
     image: 'Picture',

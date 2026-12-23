@@ -12,8 +12,9 @@ function ComposerPage() {
       onCancelReply={() => {}}
       editing={null}
       onCancelEdit={() => {}}
-      pendingFile={null}
-      onPendingFile={() => {}}
+      pendingFiles={[]}
+      onPendingFiles={() => {}}
+      onAddFiles={() => {}}
       candidates={[{ id: 2, username: 'pg_bob', displayName: '小博' }]}
     />
   )

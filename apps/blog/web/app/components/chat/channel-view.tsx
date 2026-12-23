@@ -56,7 +56,7 @@ import type { ChatChannelItem, ChatMessageItem } from '~/lib/schemas'
 import { cn } from '~/lib/utils'
 import { useChatStore } from '~/stores/chat'
 import { useWatch } from '~/stores/live'
-import { channelTitle, chatError, continuesGroup, groupIdOf } from './chat-utils'
+import { channelTitle, chatError, continuesGroup, groupIdOf, MAX_FILES } from './chat-utils'
 import { Composer, type MentionCandidate } from './composer'
 import { GroupPanel } from './group-panel'
 import { MessageBubble } from './message-bubble'
@@ -125,7 +125,7 @@ export function ChannelView({
   const [panel, setPanel] = useState<'members' | 'search' | null>(null)
   const [replyTo, setReplyTo] = useState<ChatMessageItem | null>(null)
   const [editing, setEditing] = useState<ChatMessageItem | null>(null)
-  const [pendingFile, setPendingFile] = useState<File | null>(null)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [dragging, setDragging] = useState(false)
   const [highlighted, setHighlighted] = useState<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -133,6 +133,7 @@ export function ChannelView({
   const heightBeforeOlder = useRef<number | null>(null)
   // Near the bottom: new messages scroll into view
   const atBottom = useRef(true)
+  const lastScrollTop = useRef(0)
 
   const latest = useMemo(() => messagesQuery.data?.messages ?? [], [messagesQuery.data])
   const messages = useMemo(
@@ -275,6 +276,13 @@ export function ChannelView({
     return list.filter((c) => c.id !== currentUser.id)
   }, [channel, members.data, friends.data, currentUser.id])
 
+  // Picked, pasted or dropped: after the ones already there, up to the most sent at once
+  const onAddFiles = (files: File[]) => {
+    const room = Math.max(0, MAX_FILES - pendingFiles.length)
+    if (files.length > room) toast.error(t('chat.tooManyFiles', { max: MAX_FILES }))
+    setPendingFiles([...pendingFiles, ...files.slice(0, room)])
+  }
+
   const showSearch = () => (onSearch ? onSearch() : setPanel(panel === 'search' ? null : 'search'))
   const showDetails = () => (onDetails ? onDetails() : setPanel('members'))
 
@@ -292,12 +300,12 @@ export function ChannelView({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
       }}
       onDrop={(e) => {
-        const file = e.dataTransfer.files[0]
-        if (!file) return
+        const files = Array.from(e.dataTransfer.files)
+        if (files.length === 0) return
         e.preventDefault()
         setDragging(false)
         setEditing(null)
-        setPendingFile(file)
+        onAddFiles(files)
       }}
     >
       {/* Header */}
@@ -453,7 +461,14 @@ export function ChannelView({
           ref={scrollRef}
           onScroll={(e) => {
             const list = e.currentTarget
-            atBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80
+            // Only scrolling up leaves the bottom, not the list growing between a scroll and its event
+            if (list.scrollHeight - list.scrollTop - list.clientHeight < 80) atBottom.current = true
+            else if (list.scrollTop < lastScrollTop.current) atBottom.current = false
+            lastScrollTop.current = list.scrollTop
+          }}
+          // A picture takes its height once loaded: the reader at the bottom stays there
+          onLoadCapture={(e) => {
+            if (atBottom.current) e.currentTarget.scrollTop = e.currentTarget.scrollHeight
           }}
           className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto p-3"
         >
@@ -491,7 +506,7 @@ export function ChannelView({
                   },
                   onEdit: (message) => {
                     setReplyTo(null)
-                    setPendingFile(null)
+                    setPendingFiles([])
                     setEditing(message)
                   },
                   onRecall,
@@ -519,8 +534,9 @@ export function ChannelView({
           onCancelReply={() => setReplyTo(null)}
           editing={editing}
           onCancelEdit={() => setEditing(null)}
-          pendingFile={pendingFile}
-          onPendingFile={setPendingFile}
+          pendingFiles={pendingFiles}
+          onPendingFiles={setPendingFiles}
+          onAddFiles={onAddFiles}
           candidates={candidates}
           autoFocus={variant === 'page'}
         />

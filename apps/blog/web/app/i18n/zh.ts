@@ -636,6 +636,7 @@ export const zh = {
     jumpFailed: '找不到这条消息了，可能已经被删除',
     attach: '发送图片或文件',
     removeFile: '不发这个文件',
+    tooManyFiles: '一次最多发 {{max}} 个，多出的没有加上',
     dropFile: '松开即可发送',
     file: '文件',
     image: '图片',

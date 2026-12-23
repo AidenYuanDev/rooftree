@@ -10,6 +10,9 @@ export const QUICK_EMOJIS = ['😊', '👍', '❤️', '🐱', '⭐', '🍵', '�
 export const EDIT_WINDOW_MS = 15 * 60_000
 export const RECALL_WINDOW_MS = 2 * 60_000
 
+// How many pictures or files may be sent at once, each a message of its own
+export const MAX_FILES = 20
+
 // A toast's text for a failed chat action: the field's own reason ("too long") rather than "check the form"
 export function chatError(i18n: i18n, error: unknown) {
   const field = error instanceof ApiError ? Object.values(error.fields)[0] : undefined

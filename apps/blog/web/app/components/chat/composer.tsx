@@ -1,5 +1,5 @@
 import { FileIcon, PaperclipIcon, PencilIcon, ReplyIcon, SendIcon, SmileIcon, XIcon } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '~/components/ui/button'
@@ -11,7 +11,7 @@ import { useLang } from '~/lib/lang'
 import { useEditChatMessage, useSendChatMessage } from '~/lib/queries'
 import type { ChatMessageItem } from '~/lib/schemas'
 import { cn } from '~/lib/utils'
-import { chatError, insertMention, mentionAt, messagePreview, QUICK_EMOJIS } from './chat-utils'
+import { chatError, insertMention, MAX_FILES, mentionAt, messagePreview, QUICK_EMOJIS } from './chat-utils'
 
 export interface MentionCandidate {
   id: number
@@ -22,8 +22,64 @@ export interface MentionCandidate {
 
 const MAX_LENGTH = 1000
 
-// What is typed into a chat: text, maybe a reply to a message, maybe a file (picked, pasted or dropped
-// on the chat: pendingFile), or a change to one's own message (editing). Enter sends, Shift+Enter is a
+// One of the files to be sent, a picture shown small: a row with its name and size when alone, a tile
+// among several
+function PendingFile({ file, alone, onRemove }: { file: File; alone: boolean; onRemove: () => void }) {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const image = file.type.startsWith('image/')
+  // Its URL lives as long as the element showing it
+  const showPreview = useCallback(
+    (img: HTMLImageElement) => {
+      const url = URL.createObjectURL(file)
+      img.src = url
+      return () => URL.revokeObjectURL(url)
+    },
+    [file],
+  )
+
+  if (alone)
+    return (
+      <div className="flex items-center gap-2.5 rounded-md border bg-background/80 p-1.5">
+        {image ? (
+          <img ref={showPreview} alt={file.name} className="size-12 rounded object-cover" />
+        ) : (
+          <FileIcon className="size-8 text-primary" />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-medium">{file.name}</span>
+          <span className="block text-[0.68rem] text-muted-foreground">{formatBytes(file.size, lang)}</span>
+        </span>
+        <Button variant="ghost" size="icon" className="size-6" aria-label={t('chat.removeFile')} onClick={onRemove}>
+          <XIcon className="size-3.5" />
+        </Button>
+      </div>
+    )
+  return (
+    <div title={file.name} className="relative size-14 overflow-hidden rounded-md border bg-background/80">
+      {image ? (
+        <img ref={showPreview} alt={file.name} className="size-full object-cover" />
+      ) : (
+        <span className="flex size-full flex-col items-center justify-center gap-0.5 p-1">
+          <FileIcon className="size-6 shrink-0 text-primary" />
+          <span className="w-full truncate text-center text-[0.6rem]">{file.name}</span>
+        </span>
+      )}
+      <Button
+        variant="secondary"
+        size="icon"
+        className="absolute top-0.5 right-0.5 size-5 rounded-full opacity-90"
+        aria-label={`${t('chat.removeFile')}: ${file.name}`}
+        onClick={onRemove}
+      >
+        <XIcon className="size-3" />
+      </Button>
+    </div>
+  )
+}
+
+// What is typed into a chat: text, maybe a reply to a message, maybe files (picked, pasted or dropped
+// on the chat: pendingFiles, each sent as a message of its own), or a change to one's own message (editing). Enter sends, Shift+Enter is a
 // new line, Escape lets go of the reply or the edit
 export function Composer({
   channelId,
@@ -31,8 +87,9 @@ export function Composer({
   onCancelReply,
   editing,
   onCancelEdit,
-  pendingFile,
-  onPendingFile,
+  pendingFiles,
+  onPendingFiles,
+  onAddFiles,
   candidates,
   autoFocus = false,
 }: {
@@ -41,15 +98,16 @@ export function Composer({
   onCancelReply: () => void
   editing: ChatMessageItem | null
   onCancelEdit: () => void
-  pendingFile: File | null
-  onPendingFile: (file: File | null) => void
+  pendingFiles: File[]
+  onPendingFiles: Dispatch<SetStateAction<File[]>>
+  // More of them, up to MAX_FILES
+  onAddFiles: (files: File[]) => void
   // Who may be @mentioned here
   candidates: MentionCandidate[]
   autoFocus?: boolean
 }) {
   const { t, i18n } = useTranslation()
-  const lang = useLang()
-  const sendMutation = useSendChatMessage()
+  const sendMutation = useSendChatMessage(channelId)
   const editMutation = useEditChatMessage()
   const [text, setText] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -71,10 +129,6 @@ export function Composer({
   useEffect(() => {
     if (replyTo) textareaRef.current?.focus()
   }, [replyTo])
-
-  // A picture to be sent shows small
-  const preview = useMemo(() => (pendingFile?.type.startsWith('image/') ? URL.createObjectURL(pendingFile) : null), [pendingFile])
-  useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview])
 
   const suggestions = mention
     ? candidates
@@ -124,23 +178,31 @@ export function Composer({
       )
       return
     }
-    if (!trimmed && !pendingFile) return
-    // The message shows at once (optimistic), so the box empties at once too; a failed one comes back
-    const file = pendingFile
+    if (!trimmed && pendingFiles.length === 0) return
+    // The messages show at once (optimistic), so the box empties at once too
+    const files = pendingFiles
     const reply = replyTo
     setText('')
-    onPendingFile(null)
+    onPendingFiles([])
     onCancelReply()
-    sendMutation.mutate(
-      { channelId, content: trimmed, replyTo: reply, file },
-      {
-        onError: (error) => {
-          setText((current) => current || trimmed)
-          if (file) onPendingFile(file)
-          toast.error(chatError(i18n, error))
-        },
-      },
+    void sendAll(trimmed, files, reply)
+  }
+
+  // Each file a message of its own: the first is the reply, the last has the text under it. What failed
+  // comes back into the box, with one toast for all of it
+  const sendAll = async (content: string, files: File[], reply: ChatMessageItem | null) => {
+    const parts: (File | null)[] = files.length > 0 ? files : [null]
+    const results = await Promise.allSettled(
+      parts.map((file, index) =>
+        sendMutation.mutateAsync({ content: index === parts.length - 1 ? content : '', replyTo: index === 0 ? reply : null, file }),
+      ),
     )
+    const failure = results.find((result) => result.status === 'rejected')
+    if (!failure) return
+    const failed = files.filter((_, index) => results[index]?.status === 'rejected')
+    if (failed.length > 0) onPendingFiles((current) => [...failed, ...current])
+    if (results.at(-1)?.status === 'rejected') setText((current) => current || content)
+    toast.error(chatError(i18n, failure.reason))
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -177,17 +239,16 @@ export function Composer({
     }
   }
 
-  // A picture pasted is sent like one picked
+  // Pictures pasted are sent like ones picked
   const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const file = Array.from(e.clipboardData.files)[0]
-    if (file && !editing) {
+    const files = Array.from(e.clipboardData.files)
+    if (files.length > 0 && !editing) {
       e.preventDefault()
-      onPendingFile(file)
+      onAddFiles(files)
     }
   }
 
   const labels = { recalled: t('chat.recalledShort'), file: t('chat.file') }
-  const pending = sendMutation.isPending || editMutation.isPending
 
   return (
     <div className="relative border-t bg-muted/20 p-2.5">
@@ -218,21 +279,24 @@ export function Composer({
         </div>
       )}
 
-      {/* The file to be sent with it */}
-      {pendingFile && !editing && (
-        <div className="mb-2 flex items-center gap-2.5 rounded-md border bg-background/80 p-1.5">
-          {preview ? (
-            <img src={preview} alt={pendingFile.name} className="size-12 rounded object-cover" />
-          ) : (
-            <FileIcon className="size-8 text-primary" />
+      {/* The files to be sent with it */}
+      {pendingFiles.length > 0 && !editing && (
+        <div className="mb-2">
+          <div className={pendingFiles.length > 1 ? 'flex max-h-32 flex-wrap gap-1.5 overflow-y-auto' : ''}>
+            {pendingFiles.map((file, index) => (
+              <PendingFile
+                key={`${index}-${file.name}-${file.size}-${file.lastModified}`}
+                file={file}
+                alone={pendingFiles.length === 1}
+                onRemove={() => onPendingFiles((current) => current.filter((f) => f !== file))}
+              />
+            ))}
+          </div>
+          {pendingFiles.length > 1 && (
+            <span className="mt-1 block text-right text-[0.68rem] text-muted-foreground">
+              {pendingFiles.length}/{MAX_FILES}
+            </span>
           )}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-medium">{pendingFile.name}</span>
-            <span className="block text-[0.68rem] text-muted-foreground">{formatBytes(pendingFile.size, lang)}</span>
-          </span>
-          <Button variant="ghost" size="icon" className="size-6" aria-label={t('chat.removeFile')} onClick={() => onPendingFile(null)}>
-            <XIcon className="size-3.5" />
-          </Button>
         </div>
       )}
 
@@ -303,11 +367,12 @@ export function Composer({
             <input
               ref={fileInputRef}
               type="file"
+              multiple
               className="hidden"
               data-testid="chat-file-input"
               onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) onPendingFile(file)
+                const files = Array.from(e.target.files ?? [])
+                if (files.length > 0) onAddFiles(files)
                 e.target.value = ''
               }}
             />
@@ -335,7 +400,7 @@ export function Composer({
         <Button
           size="icon"
           onClick={onSend}
-          disabled={(!text.trim() && !(pendingFile && !editing)) || pending}
+          disabled={(!text.trim() && !(pendingFiles.length > 0 && !editing)) || editMutation.isPending}
           className="size-7 shrink-0"
           aria-label={t('chat.sendMessage')}
         >

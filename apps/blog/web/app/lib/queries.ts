@@ -1002,9 +1002,16 @@ export function useChatChannels(enabled = true) {
 
 // The latest messages of a channel
 export function useChatMessages(channelId: string | null, enabled = true) {
+  const queryClient = useQueryClient()
+  const queryKey = ['chat', 'messages', channelId, undefined]
   return useQuery({
-    queryKey: ['chat', 'messages', channelId, undefined],
-    queryFn: () => api(`/api/chat/channels/${encodeURIComponent(channelId!)}/messages`, ChatMessagesList),
+    queryKey,
+    queryFn: async () => {
+      const list = await api(`/api/chat/channels/${encodeURIComponent(channelId!)}/messages`, ChatMessagesList)
+      // The ones still being sent stay: each picture of several sent brings a refetch before the next is
+      const sending = queryClient.getQueryData<ChatMessagesList>(queryKey)?.messages.filter((m) => m.id < 0) ?? []
+      return { ...list, messages: [...list.messages, ...sending] }
+    },
     enabled: enabled && !!channelId,
   })
 }
@@ -1166,17 +1173,18 @@ function optimisticMessage(
 }
 
 export interface SendChatInput {
-  channelId: string
   content: string
   replyTo?: ChatMessageItem | null
   // Sent as a file message, content its caption
   file?: File | null
 }
 
-export function useSendChatMessage() {
+// A chat's messages go out one at a time, in the order sent (scope), all of them shown at once
+export function useSendChatMessage(channelId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ channelId, content, replyTo, file }: SendChatInput) => {
+    scope: { id: `chat-send:${channelId}` },
+    mutationFn: ({ content, replyTo, file }: SendChatInput) => {
       const path = `/api/chat/channels/${encodeURIComponent(channelId)}`
       if (file) {
         const form = new FormData()
@@ -1190,7 +1198,7 @@ export function useSendChatMessage() {
         body: { channelId, content, ...(replyTo ? { replyToId: replyTo.id } : {}) },
       })
     },
-    onMutate: async ({ channelId, content, replyTo, file }) => {
+    onMutate: async ({ content, replyTo, file }) => {
       await queryClient.cancelQueries({ queryKey: ['chat', 'messages', channelId] })
       const optimistic = optimisticMessage(queryClient, channelId, content, replyTo ?? null, file ?? null)
       if (!optimistic) return { tempId: 0 }
@@ -1200,7 +1208,7 @@ export function useSendChatMessage() {
       return { tempId: optimistic.id, blobUrl: optimistic.file?.url }
     },
     onSuccess: (realMsg, _input, context) => addChatMessage(queryClient, realMsg, context?.tempId),
-    onError: (_err, { channelId }, context) => {
+    onError: (_err, _input, context) => {
       // Only the failed message goes, not what arrived meanwhile
       queryClient.setQueryData<ChatMessagesList>(['chat', 'messages', channelId, undefined], (old) =>
         old ? { ...old, messages: old.messages.filter((m) => m.id !== context?.tempId) } : old,
