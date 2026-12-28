@@ -7,7 +7,7 @@ import { cn } from '~/lib/utils'
 // HTML (react-markdown escapes it); published pages use the build's highlighted HTML instead
 export function Markdown({ source, className }: { source: string; className?: string }) {
   return (
-    <div className={cn('prose max-w-none prose-night reading', className)}>
+    <div className={cn('prose prose-night max-w-none reading', className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]}>
         {source}
       </ReactMarkdown>
