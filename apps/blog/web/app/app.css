@@ -112,51 +112,63 @@
   --mark: oklch(0.38 0.15 282);
   /* The hillside: the footer */
   --ground: oklch(0.3 0.08 285);
-  /* Behind long text */
-  --paper: oklch(0.97 0.014 295 / 84%);
+  /* Behind long text: nearly opaque, the painting must not show through the words */
+  --paper: oklch(0.985 0.008 295 / 93%);
+  /* Long text: its words, its headings, code in a line and code in a block */
+  --ink: oklch(0.32 0.055 283);
+  --ink-strong: oklch(0.22 0.07 283);
+  --code-ink: oklch(0.45 0.17 281);
+  --code-ground: oklch(0.45 0.16 281 / 9%);
+  --code-block: oklch(0.955 0.014 290);
 }
 
 .dark {
-  /* Night, from the painting: blue-green dark, starlight, and the amber of the lit windows as the accent */
-  --background: oklch(0.2 0.025 245);
-  --foreground: oklch(0.93 0.015 240);
-  --card: oklch(0.23 0.03 240 / 72%);
-  --card-foreground: oklch(0.93 0.015 240);
-  --popover: oklch(0.22 0.03 240);
-  --popover-foreground: oklch(0.93 0.015 240);
+  /* Night: slate blue (the grays of the Typora theme Ladder, Tailwind's slate) under the painting's
+     starlight, and the amber of the lit windows as the accent */
+  --background: oklch(0.235 0.036 263);
+  --foreground: oklch(0.929 0.013 255.5);
+  --card: oklch(0.279 0.041 260 / 78%);
+  --card-foreground: oklch(0.929 0.013 255.5);
+  --popover: oklch(0.279 0.041 260);
+  --popover-foreground: oklch(0.929 0.013 255.5);
   --primary: oklch(0.8 0.14 72);
   --primary-foreground: oklch(0.2 0.03 245);
-  --secondary: oklch(0.3 0.035 240 / 70%);
-  --secondary-foreground: oklch(0.93 0.015 240);
-  --muted: oklch(0.3 0.03 240 / 65%);
-  --muted-foreground: oklch(0.74 0.025 240);
-  --accent: oklch(0.32 0.04 235 / 75%);
+  --secondary: oklch(0.372 0.044 257 / 70%);
+  --secondary-foreground: oklch(0.929 0.013 255.5);
+  --muted: oklch(0.372 0.044 257 / 60%);
+  --muted-foreground: oklch(0.75 0.035 256);
+  --accent: oklch(0.372 0.044 257 / 80%);
   --accent-foreground: oklch(0.95 0.01 240);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.85 0.03 240 / 12%);
-  --input: oklch(0.85 0.03 240 / 18%);
+  --border: oklch(0.704 0.04 256.8 / 20%);
+  --input: oklch(0.704 0.04 256.8 / 28%);
   --ring: oklch(0.8 0.14 72 / 55%);
   --chart-1: oklch(0.8 0.14 72);
   --chart-2: oklch(0.65 0.08 200);
   --chart-3: oklch(0.6 0.1 280);
   --chart-4: oklch(0.6 0.08 150);
   --chart-5: oklch(0.5 0.04 240);
-  --sidebar: oklch(0.21 0.028 242);
-  --sidebar-foreground: oklch(0.93 0.015 240);
+  --sidebar: oklch(0.25 0.038 262);
+  --sidebar-foreground: oklch(0.929 0.013 255.5);
   --sidebar-primary: oklch(0.8 0.14 72);
   --sidebar-primary-foreground: oklch(0.2 0.03 245);
-  --sidebar-accent: oklch(0.3 0.035 240);
-  --sidebar-accent-foreground: oklch(0.93 0.015 240);
-  --sidebar-border: oklch(0.85 0.03 240 / 12%);
+  --sidebar-accent: oklch(0.372 0.044 257);
+  --sidebar-accent-foreground: oklch(0.929 0.013 255.5);
+  --sidebar-border: oklch(0.704 0.04 256.8 / 20%);
   --sidebar-ring: oklch(0.8 0.14 72 / 55%);
 
   --painting-tint: oklch(0.22 0.025 245);
-  --veil: oklch(0.17 0.025 245 / 50%);
+  --veil: oklch(0.208 0.042 265.8 / 50%);
   --veil-home: 0.2;
   --lamp: oklch(0.8 0.15 65);
   --mark: oklch(0.86 0.03 240);
-  --ground: oklch(0.16 0.025 225);
-  --paper: oklch(0.2 0.028 242 / 82%);
+  --ground: oklch(0.175 0.035 265);
+  --paper: oklch(0.279 0.041 260 / 93%);
+  --ink: oklch(0.869 0.022 252.9);
+  --ink-strong: oklch(0.984 0.003 247.9);
+  --code-ink: oklch(0.83 0.12 72);
+  --code-ground: oklch(0.208 0.042 265.8 / 55%);
+  --code-block: oklch(0.208 0.042 265.8);
 }
 
 @layer base {
@@ -193,15 +205,26 @@
   box-shadow: 0 10px 40px -16px oklch(0.3 0.08 283 / 25%);
 }
 
+/* Long text, read or being written: in the Kai of the headings, large and open */
+@utility reading {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--ink);
+  @variant md {
+    font-size: 1.1875rem;
+  }
+}
+
 /* Long text over the painting */
 @utility prose-night {
-  --tw-prose-body: var(--foreground);
-  --tw-prose-headings: var(--foreground);
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink-strong);
   --tw-prose-links: var(--primary);
-  --tw-prose-bold: var(--foreground);
+  --tw-prose-bold: var(--ink-strong);
   --tw-prose-quotes: var(--muted-foreground);
   --tw-prose-quote-borders: var(--primary);
-  --tw-prose-code: var(--foreground);
+  --tw-prose-code: var(--code-ink);
   --tw-prose-hr: var(--border);
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
@@ -209,8 +232,16 @@
   --tw-prose-counters: var(--muted-foreground);
   --tw-prose-captions: var(--muted-foreground);
 
-  & :where(h1, h2, h3, h4, blockquote):not(:where([class~='not-prose'] *)) {
-    font-family: var(--font-heading);
+  /* Code in a line: a tinted chip, without the backticks */
+  & :where(code):not(:where(pre *, [class~='not-prose'] *)) {
+    padding: 0.12em 0.38em;
+    border-radius: var(--radius-sm);
+    background-color: var(--code-ground);
+    overflow-wrap: anywhere;
+  }
+  & :where(code):not(:where([class~='not-prose'] *))::before,
+  & :where(code):not(:where([class~='not-prose'] *))::after {
+    content: none;
   }
   & :where(blockquote):not(:where([class~='not-prose'] *)) {
     font-style: normal;
@@ -303,13 +334,12 @@
 .shiki,
 .shiki span {
   color: var(--shiki-light);
-  background-color: var(--shiki-light-bg);
+  background-color: var(--code-block);
 }
 
 .dark .shiki,
 .dark .shiki span {
   color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
 }
 
 /* A thread's 💬 in a post's text, where its first comment selected its passage: its label is CSS, never
@@ -371,7 +401,7 @@ pre .passage-marker {
 .cm-line.cm-lp-heading {
   font-family: var(--font-heading);
   font-weight: 700;
-  color: var(--foreground);
+  color: var(--ink-strong);
 }
 .cm-line.cm-lp-h1 {
   padding-top: 0.6rem;
@@ -411,7 +441,8 @@ pre .passage-marker {
 .cm-lp-code {
   padding: 0.12em 0.38em;
   border-radius: var(--radius-sm);
-  background-color: color-mix(in oklab, var(--muted) 85%, transparent);
+  background-color: var(--code-ground);
+  color: var(--code-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875em;
 }
@@ -467,7 +498,7 @@ pre .passage-marker {
 .cm-line.cm-lp-codeblock {
   margin-inline: 0.5rem;
   padding-inline: 0.85rem;
-  background-color: color-mix(in oklab, var(--muted) 65%, transparent);
+  background-color: var(--code-block);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875rem;
   line-height: 1.55;
@@ -515,7 +546,7 @@ pre .passage-marker {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  background-color: color-mix(in oklab, var(--muted) 65%, transparent);
+  background-color: var(--code-block);
   overflow-x: auto;
   cursor: text;
 }

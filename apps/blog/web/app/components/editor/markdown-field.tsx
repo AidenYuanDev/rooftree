@@ -100,7 +100,7 @@ export function MarkdownField({
       lang={lang}
       className={cn(
         'min-h-[24rem] rounded-md border border-input bg-background/60 shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50',
-        sourceMode ? 'font-mono text-sm leading-relaxed' : 'text-base leading-relaxed',
+        sourceMode ? 'font-mono text-sm leading-relaxed' : 'reading',
         className,
       )}
     />

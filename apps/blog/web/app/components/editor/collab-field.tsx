@@ -115,7 +115,7 @@ export function CollabField({
         kind === 'markdown'
           ? sourceMode
             ? 'font-mono text-sm leading-relaxed'
-            : 'text-base leading-relaxed'
+            : 'reading'
           : !className?.match(/\btext-(xs|sm|base|lg|xl|\dxl)\b/) && 'text-sm leading-relaxed',
         className,
       )}

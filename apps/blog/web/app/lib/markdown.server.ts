@@ -65,7 +65,7 @@ const processor = unified()
   .use(rehypeSlug)
   .use(rehypeUploads)
   .use(rehypeShiki, {
-    themes: { light: 'github-light', dark: 'github-dark' },
+    themes: { light: 'github-light-default', dark: 'github-dark-default' },
     defaultColor: false,
     // An unknown language stays plain text instead of failing the build
     fallbackLanguage: 'text',

@@ -95,7 +95,7 @@ export function Article({
                 {cover && <img src={cover} alt="" className="mb-8 w-full rounded-xl border object-cover" />}
                 <div ref={body}>
                   {shown ? (
-                    <div className="prose max-w-none prose-night" lang={lang} dangerouslySetInnerHTML={{ __html: shown }} />
+                    <div className="prose max-w-none prose-night reading" lang={lang} dangerouslySetInnerHTML={{ __html: shown }} />
                   ) : (
                     <StarLoader className="py-24" />
                   )}

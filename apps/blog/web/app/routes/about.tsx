@@ -42,7 +42,7 @@ function Section({ id, title, html, markdown }: { id?: string; title: string; ht
     <section id={id} className="rise-in scroll-mt-24 rounded-3xl border bg-paper p-6 backdrop-blur-md md:p-10">
       <h2 className="mb-6 font-heading text-2xl font-bold">{title}</h2>
       {html !== undefined ? (
-        <div className="prose max-w-none prose-night" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="prose max-w-none prose-night reading" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         <Suspense>
           <Markdown source={markdown} />

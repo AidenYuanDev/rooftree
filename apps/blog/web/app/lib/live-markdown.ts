@@ -138,7 +138,7 @@ class TableWidget extends WidgetType {
 
   toDOM(view: EditorView) {
     const wrap = document.createElement('div')
-    wrap.className = 'prose max-w-none prose-night cm-lp-table-wrap'
+    wrap.className = 'prose reading max-w-none prose-night cm-lp-table-wrap'
     // Safe: markdownHtml renders via ReactMarkdown without raw HTML passthrough
     wrap.innerHTML = markdownHtml(this.source)
     for (const anchor of wrap.querySelectorAll('a')) {
@@ -557,7 +557,7 @@ export function liveMarkdown(): Extension {
 }
 
 export const editorTheme = EditorView.theme({
-  '&': { backgroundColor: 'transparent', color: 'var(--foreground)' },
+  '&': { backgroundColor: 'transparent', color: 'inherit' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'inherit', lineHeight: 'inherit' },
   '.cm-content': { caretColor: 'var(--foreground)', fontFamily: 'inherit', padding: '0.6rem 0' },
