@@ -8,6 +8,7 @@ import { getI18n } from '~/i18n'
 import { fetchSiteCached, fetchTimeline } from '~/lib/content'
 import { localePath, useLang } from '~/lib/lang'
 import { pageMeta } from '~/lib/meta'
+import { usePostTitleStyle } from '~/lib/post-transition'
 import { requireLang } from '~/lib/route'
 import type { Lang, TimelineItem } from '~/lib/schemas'
 
@@ -51,9 +52,28 @@ function useTimeZone() {
   )
 }
 
+function TimelinePost({ item, day }: { item: TimelineItem; day: string }) {
+  const { t } = useTranslation()
+  const to = itemPath(useLang(), item)
+  const titleStyle = usePostTitleStyle(to)
+  return (
+    <li className="relative">
+      <span className="absolute top-3 -left-[1.95rem] size-2.5 rounded-full border-2 border-background bg-primary" />
+      <Link to={to} viewTransition className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-card/70">
+        <time dateTime={item.publishedAt} className="w-12 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+          {day}
+        </time>
+        <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-label={t(`admin.on.${item.kind}`)} />
+        <span className="truncate group-hover:text-primary" style={titleStyle}>
+          {item.title}
+        </span>
+      </Link>
+    </li>
+  )
+}
+
 export default function Timeline({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation()
-  const lang = useLang()
   const timeZone = useTimeZone()
   const parts = (iso: string) => {
     const date = new Date(iso)
@@ -77,23 +97,9 @@ export default function Timeline({ loaderData }: Route.ComponentProps) {
             <span className="text-sm font-normal text-muted-foreground">{t('timeline.count', { count: items.length })}</span>
           </h2>
           <ol className="relative ml-2 space-y-1 border-l pl-6">
-            {items.map((item) => {
-              return (
-                <li key={`${item.kind}-${item.id}`} className="relative">
-                  <span className="absolute top-3 -left-[1.95rem] size-2.5 rounded-full border-2 border-background bg-primary" />
-                  <Link
-                    to={itemPath(lang, item)}
-                    className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-card/70"
-                  >
-                    <time dateTime={item.publishedAt} className="w-12 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-                      {parts(item.publishedAt).day}
-                    </time>
-                    <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-label={t(`admin.on.${item.kind}`)} />
-                    <span className="truncate group-hover:text-primary">{item.title}</span>
-                  </Link>
-                </li>
-              )
-            })}
+            {items.map((item) => (
+              <TimelinePost key={`${item.kind}-${item.id}`} item={item} day={parts(item.publishedAt).day} />
+            ))}
           </ol>
         </section>
       ))}

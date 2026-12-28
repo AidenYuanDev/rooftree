@@ -47,6 +47,7 @@ function DesktopNav() {
         <NavLink
           key={item.key}
           to={localePath(lang, item.path)}
+          viewTransition
           end={item.path === ''}
           className={cn(
             'relative rounded-full px-3.5 py-1.5 text-sm transition-colors',
@@ -83,7 +84,9 @@ function DesktopNav() {
         <DropdownMenuContent align="center">
           {moreNav.map((item) => (
             <DropdownMenuItem key={item.key} asChild>
-              <Link to={localePath(lang, item.path)}>{t(`nav.${item.key}`)}</Link>
+              <Link to={localePath(lang, item.path)} viewTransition>
+                {t(`nav.${item.key}`)}
+              </Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -121,6 +124,7 @@ function MobileNav() {
             <Link
               key={item.key}
               to={localePath(lang, item.path)}
+              viewTransition
               onClick={() => setOpen(false)}
               className={cn(
                 'rounded-lg px-3 py-2.5 transition-colors',
@@ -159,7 +163,7 @@ export function SiteHeader() {
         {t('site.skipToContent')}
       </a>
       <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
-        <Link to={localePath(lang)} className="flex items-center gap-2 justify-self-start" aria-label={t('nav.home')}>
+        <Link to={localePath(lang)} viewTransition className="flex items-center gap-2 justify-self-start" aria-label={t('nav.home')}>
           <CottageMark className="size-8" />
           <span className="hidden font-heading text-lg font-bold tracking-wide whitespace-nowrap sm:inline">{siteName}</span>
         </Link>

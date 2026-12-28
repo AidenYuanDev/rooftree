@@ -16,6 +16,7 @@ import { fetchPost, fetchSiteCached } from '~/lib/content'
 import { localePath } from '~/lib/lang'
 import { renderMarkdown } from '~/lib/markdown.server'
 import { pageMeta, publicOrigin } from '~/lib/meta'
+import { usePostTitleStyle } from '~/lib/post-transition'
 import { useCurrentUser } from '~/lib/queries'
 import { placeholderSlug, requireLang } from '~/lib/route'
 import type { Lang, Post } from '~/lib/schemas'
@@ -166,9 +167,10 @@ function PostArticle({ lang, post, html }: { lang: Lang; post: Post; html: strin
       { replace: true, preventScrollReset: true },
     )
 
+  const titleStyle = usePostTitleStyle(localePath(lang, `/posts/${post.slug}`))
   const header = (
     <>
-      <h1 className="font-heading text-3xl leading-tight font-bold md:text-4xl" lang={post.lang}>
+      <h1 className="font-heading text-3xl leading-tight font-bold md:text-4xl" lang={post.lang} style={titleStyle}>
         {post.title}
       </h1>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -177,7 +179,9 @@ function PostArticle({ lang, post, html }: { lang: Lang; post: Post; html: strin
         <span>{t('posts.readingTime', { minutes: readingMinutes(post.body) })}</span>
         {post.tags.map((tag) => (
           <Badge key={tag.slug} variant="secondary" asChild>
-            <Link to={localePath(lang, `/tags/${tag.slug}`)}>{tag.name}</Link>
+            <Link to={localePath(lang, `/tags/${tag.slug}`)} viewTransition>
+              {tag.name}
+            </Link>
           </Badge>
         ))}
         {canEdit && (

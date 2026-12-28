@@ -4,8 +4,18 @@ import { PostCard } from '~/components/post-card'
 import { Button } from '~/components/ui/button'
 import { errorMessage } from '~/i18n'
 import { fetchPostList } from '~/lib/content'
-import { useLang } from '~/lib/lang'
-import type { PostList } from '~/lib/schemas'
+import { localePath, useLang } from '~/lib/lang'
+import { usePostRise } from '~/lib/post-transition'
+import type { PostList, PostSummary } from '~/lib/schemas'
+
+function FeedPost({ post, index }: { post: PostSummary; index: number }) {
+  const rise = usePostRise(localePath(useLang(), `/posts/${post.slug}`), index)
+  return (
+    <div {...rise}>
+      <PostCard post={post} />
+    </div>
+  )
+}
 
 // The first page comes from the loader (prerendered); the next ones from the API in the browser
 export function PostFeed({ firstPage, tag }: { firstPage: PostList; tag?: string }) {
@@ -27,9 +37,7 @@ export function PostFeed({ firstPage, tag }: { firstPage: PostList; tag?: string
     <div>
       <div className="space-y-4">
         {posts.map((post, i) => (
-          <div key={post.id} className="rise-in" style={{ '--rise-index': Math.min(i, 8) } as React.CSSProperties}>
-            <PostCard post={post} />
-          </div>
+          <FeedPost key={post.id} post={post} index={i} />
         ))}
       </div>
       {feed.hasNextPage && (

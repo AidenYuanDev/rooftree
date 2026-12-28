@@ -13,7 +13,7 @@ export default function WriteLayout() {
   return (
     <RequireUser prompt={t('write.loginRequired')}>
       {(user) => (
-        <div className="grid gap-6">
+        <div className="scenery-quiet grid gap-6">
           <div className="border-b pb-3">
             <h1 className="text-2xl font-semibold tracking-tight">{t('write.title')}</h1>
             {!user.write && <p className="mt-1 text-sm text-muted-foreground">{t('write.invitedOnly')}</p>}

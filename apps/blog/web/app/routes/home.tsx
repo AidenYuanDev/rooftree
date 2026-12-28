@@ -11,6 +11,7 @@ import { getI18n } from '~/i18n'
 import { fetchPostList, fetchSiteCached, fetchTags } from '~/lib/content'
 import { localePath } from '~/lib/lang'
 import { pageMeta } from '~/lib/meta'
+import { usePostRise, usePostTitleStyle } from '~/lib/post-transition'
 import { requireLang } from '~/lib/route'
 import type { Lang, Site } from '~/lib/schemas'
 
@@ -127,6 +128,34 @@ function Hero({ site }: { site: Site }) {
   )
 }
 
+function RecentPost({ item, index, lang }: { item: Recent; index: number; lang: Lang }) {
+  const to = localePath(lang, item.path)
+  const rise = usePostRise(to, index)
+  const titleStyle = usePostTitleStyle(to)
+  return (
+    <li {...rise}>
+      <Link to={to} viewTransition className="group flex items-baseline gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-card/70">
+        <span className="font-mono text-sm text-muted-foreground tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate font-medium group-hover:text-primary" lang={item.lang} style={titleStyle}>
+              {item.title}
+            </span>
+          </span>
+          {item.summary && (
+            <span className="mt-0.5 block truncate text-sm text-muted-foreground" lang={item.lang}>
+              {item.summary}
+            </span>
+          )}
+        </span>
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
+          <LocalDate iso={item.publishedAt} lang={lang} />
+        </span>
+      </Link>
+    </li>
+  )
+}
+
 function RecentWriting({ loaderData, lang }: { loaderData: Route.ComponentProps['loaderData']; lang: Lang }) {
   const { t } = useTranslation()
   const { recent } = loaderData
@@ -140,34 +169,12 @@ function RecentWriting({ loaderData, lang }: { loaderData: Route.ComponentProps[
         ) : (
           <ol className="space-y-1">
             {recent.map((item, i) => (
-              <li key={item.key} className="rise-in" style={{ '--rise-index': i } as React.CSSProperties}>
-                <Link
-                  to={localePath(lang, item.path)}
-                  className="group flex items-baseline gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-card/70"
-                >
-                  <span className="font-mono text-sm text-muted-foreground tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-medium group-hover:text-primary" lang={item.lang}>
-                        {item.title}
-                      </span>
-                    </span>
-                    {item.summary && (
-                      <span className="mt-0.5 block truncate text-sm text-muted-foreground" lang={item.lang}>
-                        {item.summary}
-                      </span>
-                    )}
-                  </span>
-                  <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
-                    <LocalDate iso={item.publishedAt} lang={lang} />
-                  </span>
-                </Link>
-              </li>
+              <RecentPost key={item.key} item={item} index={i} lang={lang} />
             ))}
           </ol>
         )}
         <div className="mt-4 flex gap-4 px-3 text-sm">
-          <Link to={localePath(lang, '/posts')} className="inline-flex items-center gap-1 text-primary hover:underline">
+          <Link to={localePath(lang, '/posts')} viewTransition className="inline-flex items-center gap-1 text-primary hover:underline">
             {t('home.allPosts')}
             <ArrowRightIcon className="size-4" />
           </Link>
@@ -191,6 +198,7 @@ function Guestbook({ lang }: { lang: Lang }) {
       <p className="text-muted-foreground">{t('home.leaveMarkText')}</p>
       <Link
         to={localePath(lang, '/guestbook')}
+        viewTransition
         className="rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground transition hover:opacity-90"
       >
         {t('nav.guestbook')}

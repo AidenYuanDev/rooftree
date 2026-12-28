@@ -7,6 +7,7 @@ import { ReadingProgress, TableOfContents } from '~/components/article/toc'
 import { StarLoader } from '~/components/scenery/mark'
 import { Comments } from '~/components/comments'
 import { PostOwnerContext } from '~/lib/post-owner'
+import { usePostTitleStyle } from '~/lib/post-transition'
 import { Passages } from '~/components/passages'
 import { ReadingNow } from '~/components/live'
 import { Reactions } from '~/components/reactions'
@@ -33,6 +34,14 @@ function useHtml(html: string | null, markdown: string): string | null {
 export interface Neighbour {
   title: string
   to: string
+}
+
+function NeighbourTitle({ neighbour }: { neighbour: Neighbour }) {
+  return (
+    <span className="mt-1 block truncate font-heading font-bold group-hover:text-primary" style={usePostTitleStyle(neighbour.to)}>
+      {neighbour.title}
+    </span>
+  )
 }
 
 // A post to read: on paper over the painting, its table of contents and reading progress beside
@@ -71,7 +80,7 @@ export function Article({
 
   return (
     <PostOwnerContext.Provider value={comments.ownerId ?? null}>
-      <div className="grid justify-center gap-10 xl:grid-cols-[minmax(0,48rem)_14rem]">
+      <div className="scenery-quiet grid justify-center gap-10 xl:grid-cols-[minmax(0,48rem)_14rem]">
         {!editor && <ReadingProgress container={body} />}
         <div className="min-w-0">
           {editor ? (
@@ -103,13 +112,14 @@ export function Article({
                   {previous ? (
                     <Link
                       to={previous.to}
+                      viewTransition
                       className="group rounded-2xl border bg-card/60 p-4 backdrop-blur-md transition hover:border-primary/40"
                     >
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <ChevronLeftIcon className="size-3.5" />
                         {t('posts.previous')}
                       </span>
-                      <span className="mt-1 block truncate font-heading font-bold group-hover:text-primary">{previous.title}</span>
+                      <NeighbourTitle neighbour={previous} />
                     </Link>
                   ) : (
                     <span />
@@ -117,13 +127,14 @@ export function Article({
                   {next && (
                     <Link
                       to={next.to}
+                      viewTransition
                       className="group rounded-2xl border bg-card/60 p-4 text-right backdrop-blur-md transition hover:border-primary/40"
                     >
                       <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
                         {t('posts.next')}
                         <ChevronRightIcon className="size-3.5" />
                       </span>
-                      <span className="mt-1 block truncate font-heading font-bold group-hover:text-primary">{next.title}</span>
+                      <NeighbourTitle neighbour={next} />
                     </Link>
                   )}
                 </nav>

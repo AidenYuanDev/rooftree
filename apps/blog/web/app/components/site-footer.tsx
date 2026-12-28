@@ -51,7 +51,7 @@ export function SiteFooter() {
               <ul className="space-y-2 text-sm">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link to={localePath(lang, link.path)} className="hover:text-lamp">
+                    <Link to={localePath(lang, link.path)} viewTransition className="hover:text-lamp">
                       {t(link.label)}
                     </Link>
                   </li>
@@ -69,10 +69,10 @@ export function SiteFooter() {
           <span>
             © {new Date().getUTCFullYear()} {siteName}
           </span>
-          <Link to={localePath(lang, '/rss')} className="hover:text-lamp">
+          <Link to={localePath(lang, '/rss')} viewTransition className="hover:text-lamp">
             RSS
           </Link>
-          <Link to={localePath(lang, '/sitemap')} className="hover:text-lamp">
+          <Link to={localePath(lang, '/sitemap')} viewTransition className="hover:text-lamp">
             {t('footer.sitemap')}
           </Link>
           <OnlineNow />

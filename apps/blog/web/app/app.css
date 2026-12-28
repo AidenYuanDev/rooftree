@@ -103,6 +103,9 @@
   --veil-home: 0.25;
   /* Light in the painting: the sun by day, the lamp at night, the stars */
   --sun: oklch(0.95 0.1 85);
+  --leaf: oklch(0.36 0.12 285);
+  --leaf-lit: oklch(0.78 0.12 75);
+  --smoke: oklch(0.95 0.02 300);
   --lamp: oklch(0.8 0.14 78);
   --star: oklch(0.97 0.03 95);
   /* The cottage and tree of the logo */
@@ -227,13 +230,37 @@
   }
 }
 
-/* Theme switch: the new theme grows as a circle from the button (theme-toggle.tsx sets the origin) */
+/* From page to page (links with viewTransition): the old page fades into the new one, whose parts rise in as
+   ever; the painting is the same in both and stays. A post's title moves to its place on the other page
+   (lib/post-transition.ts) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
+  animation-duration: 0.22s;
+}
+::view-transition-group(.post-title) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(.post-title),
+::view-transition-new(.post-title) {
+  animation-duration: 0.25s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+/* Theme switch: the new theme grows as a circle from the button (theme-toggle.tsx sets the origin,
+   stores/theme.ts data-theme-reveal while it does) */
+:root[data-theme-reveal]::view-transition-old(root),
+:root[data-theme-reveal]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-::view-transition-new(root) {
+:root[data-theme-reveal]::view-transition-new(root) {
   animation: theme-reveal 0.55s ease-in-out;
 }
 @keyframes theme-reveal {

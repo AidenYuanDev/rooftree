@@ -41,7 +41,7 @@ export default function AdminLayout() {
           return <Navigate to={localePath(lang, '/admin/comments')} replace />
 
         return (
-          <div className="grid gap-6">
+          <div className="scenery-quiet grid gap-6">
             <nav aria-label={t('admin.title')} className="flex flex-wrap items-center gap-1 border-b pb-3">
               <span className="mr-4 font-semibold">{t('admin.title')}</span>
               {sections

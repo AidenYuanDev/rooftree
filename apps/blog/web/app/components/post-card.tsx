@@ -3,20 +3,19 @@ import { Link } from 'react-router'
 import { LocalDate } from '~/components/local-date'
 import { Badge } from '~/components/ui/badge'
 import { localePath, useLang } from '~/lib/lang'
+import { usePostTitleStyle } from '~/lib/post-transition'
 import type { Lang, PostSummary } from '~/lib/schemas'
 
 // linkLang: the language of the page it opens, the page's own unless said
 export function PostCard({ post, linkLang }: { post: PostSummary; linkLang?: Lang }) {
   const { t } = useTranslation()
   const lang = useLang()
+  const to = localePath(linkLang ?? lang, `/posts/${post.slug}`)
+  const titleStyle = usePostTitleStyle(to)
   return (
     <article className="group relative rounded-2xl border bg-card/60 p-5 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
-      <h2 className="font-heading text-xl font-bold">
-        <Link
-          to={localePath(linkLang ?? lang, `/posts/${post.slug}`)}
-          className="group-hover:text-primary after:absolute after:inset-0"
-          lang={post.lang}
-        >
+      <h2 className="font-heading text-xl font-bold" style={titleStyle}>
+        <Link to={to} viewTransition className="group-hover:text-primary after:absolute after:inset-0" lang={post.lang}>
           {post.title}
         </Link>
       </h2>
@@ -34,7 +33,9 @@ export function PostCard({ post, linkLang }: { post: PostSummary; linkLang?: Lan
         <div className="relative mt-3 flex flex-wrap gap-1.5">
           {post.tags.map((tag) => (
             <Badge key={tag.slug} variant="secondary" asChild>
-              <Link to={localePath(lang, `/tags/${tag.slug}`)}>{tag.name}</Link>
+              <Link to={localePath(lang, `/tags/${tag.slug}`)} viewTransition>
+                {tag.name}
+              </Link>
             </Badge>
           ))}
         </div>

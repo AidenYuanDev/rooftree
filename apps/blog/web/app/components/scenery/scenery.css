@@ -103,6 +103,54 @@
   opacity: 0;
 }
 
+/* The day's leaves, smoke and dust (drift.tsx), in a box over the painting: as large as "cover" makes it */
+.scenery {
+  container-type: size;
+}
+.scenery-drift {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 100cqh * var(--painting-ratio));
+  aspect-ratio: var(--painting-ratio);
+  translate: -50% -50%;
+  container-type: inline-size;
+}
+.scenery-drift span {
+  position: absolute;
+}
+.scenery-leaf,
+.scenery-smoke,
+.scenery-mote {
+  opacity: 0;
+}
+.scenery-leaf svg {
+  width: max(var(--size), 7px);
+}
+.scenery-smoke {
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) * -0.8) 0 0 calc(var(--size) * -0.5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--smoke), transparent);
+}
+.scenery-mote {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 6px 1px var(--sun);
+}
+/* Nothing flies about where one reads or writes */
+body:has(.scenery-quiet) .scenery-loose {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenery-drift {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .scenery-sparkle {
     animation: scenery-sparkle 3.6s ease-in-out infinite;
@@ -137,6 +185,20 @@
   }
   .scenery-sunlight {
     animation: scenery-sunlight 6s ease-in-out infinite alternate;
+  }
+
+  /* A leaf falls (each its own time, set on it), swinging from side to side and turning as it does */
+  .scenery-leaf {
+    animation: scenery-fall 14s linear infinite;
+  }
+  .scenery-leaf > span {
+    animation: scenery-sway 3s ease-in-out infinite alternate;
+  }
+  .scenery-smoke {
+    animation: scenery-smoke 10s linear infinite;
+  }
+  .scenery-mote {
+    animation: scenery-mote 8s ease-in-out infinite;
   }
 }
 
@@ -209,5 +271,63 @@
   }
   to {
     opacity: 0.9;
+  }
+}
+
+/* Then a while with nothing, before the next one */
+@keyframes scenery-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  5%,
+  80% {
+    opacity: 0.95;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+@keyframes scenery-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(-50deg);
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(65deg);
+  }
+}
+
+/* Up, spreading and thinning, with the same wind as the leaves */
+@keyframes scenery-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--size) * 2.2), calc(var(--size) * -4.5)) scale(2.6);
+  }
+}
+
+@keyframes scenery-mote {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: 0.8;
+  }
+  99% {
+    transform: translate(24px, -36px);
   }
 }

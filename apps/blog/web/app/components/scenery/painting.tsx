@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { Drift } from '~/components/scenery/drift'
 import { cn } from '~/lib/utils'
 
 // Behind every page: an oil painting of a cottage under a tree on a hillside. By day in violet with the
@@ -6,7 +7,8 @@ import { cn } from '~/lib/utils'
 // painting, narrow ones the portrait (public/scenery/, chosen in scenery.css, so only one is fetched).
 //
 // Over it, what moves: at night the painting's own stars twinkle, a star falls now and then and the
-// lamps behind the windows flicker; by day the light behind the tree and on the grass breathes. Drawn in
+// lamps behind the windows flicker; by day the light behind the tree and on the grass breathes, leaves
+// fall and the chimney smokes (drift.tsx). Drawn in
 // the painting's pixels, in an SVG that covers the window the way the background does (slice = cover),
 // so it stays on the painting at any size. The motions in scenery.css; none for "reduce motion".
 
@@ -231,6 +233,8 @@ export function Painting() {
       <div className="scenery-painting absolute inset-0" />
       <Overlay scene={scenes.wide} className="scenery-wide" />
       <Overlay scene={scenes.tall} className="scenery-tall" />
+      <Drift shape="wide" className="scenery-wide" />
+      <Drift shape="tall" className="scenery-tall" />
       {/* Between the painting and the page: enough to read over it */}
       <div className="scenery-veil absolute inset-0" />
     </div>

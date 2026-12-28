@@ -42,8 +42,11 @@ export function switchTheme(theme: Theme, x: number, y: number) {
   style.setProperty('--reveal-x', `${x}px`)
   style.setProperty('--reveal-y', `${y}px`)
   style.setProperty('--reveal-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`)
-  document.startViewTransition(() => {
+  const { dataset } = document.documentElement
+  dataset.themeReveal = ''
+  const transition = document.startViewTransition(() => {
     setTheme(theme)
     applyTheme(theme)
   })
+  void transition.finished.finally(() => delete dataset.themeReveal)
 }

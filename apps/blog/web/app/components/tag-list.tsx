@@ -11,7 +11,7 @@ export function TagList({ tags, current }: { tags: Tag[]; current?: string }) {
     <div className="flex flex-wrap gap-1.5">
       {used.map((tag) => (
         <Badge key={tag.slug} variant={tag.slug === current ? 'default' : 'outline'} asChild>
-          <Link to={localePath(lang, `/tags/${tag.slug}`)} className={cn(tag.slug === current && 'pointer-events-none')}>
+          <Link to={localePath(lang, `/tags/${tag.slug}`)} viewTransition className={cn(tag.slug === current && 'pointer-events-none')}>
             {lang === 'en' ? tag.nameEn : tag.nameZh}
             <span className="ml-1 text-xs opacity-60">{tag.postCount}</span>
           </Link>
