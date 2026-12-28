@@ -1,8 +1,10 @@
 # Builds and tests every push to main and every pull request, in Ubuntu 26.04 (24.04's OpenSSL is too
 # old) with PostgreSQL 18 beside it, so the database tests run too:
-#  - Release: everything, the C++ tests, then the blog's: lint, typecheck, web tests and build, and the
-#    API tests against the server just built
+#  - Image: what the others run in, .github/ci-image/Dockerfile, built when it isn't there yet
+#  - Release: everything, the C++ tests, then the blog's web build and API tests against the server
+#    just built
 #  - ASan: the C++ tests under the address sanitizer
+#  - Web: the blog's lint, typecheck and web tests, which need no server
 # Deploy (deploy.yml) ships Release's server from a successful run of this on the commit. Changes to
 # nothing but documentation run neither.
 
@@ -24,10 +26,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Kept in ghcr.io under a hash of what goes into it and the month, for the packages' updates
+  image:
+    name: Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      name: ${{ steps.name.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Name
+        id: name
+        run: |
+          hash=$(cat .github/ci-image/Dockerfile .github/scripts/install-deps.sh | sha256sum | cut -c1-12)
+          repository=${GITHUB_REPOSITORY,,}
+          echo "name=ghcr.io/$repository-ci:$hash-$(date -u +%Y%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Build it unless it is there
+        env:
+          IMAGE: ${{ steps.name.outputs.name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "$IMAGE is there"
+            exit 0
+          fi
+          docker build -t "$IMAGE" -f .github/ci-image/Dockerfile \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .github
+          docker push "$IMAGE"
+
   build:
     name: ${{ matrix.name }}
+    needs: image
     runs-on: ubuntu-latest
-    container: ubuntu:26.04
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.name }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -64,9 +108,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Dependencies
-        run: .github/scripts/install-deps.sh
-
       - uses: actions/cache@v6
         with:
           path: .ccache
@@ -87,11 +128,6 @@ jobs:
         if: matrix.id == 'release'
         working-directory: apps/blog
         run: pnpm install --frozen-lockfile
-
-      - name: Blog lint, typecheck and web tests
-        if: matrix.id == 'release'
-        working-directory: apps/blog
-        run: pnpm lint && pnpm -C web typecheck && pnpm test:web
 
       # Prerendering reads the API: against the server just built
       - name: Blog web build
@@ -117,3 +153,34 @@ jobs:
           path: build/bin/blog
           retention-days: 14
           if-no-files-found: error
+
+  web:
+    name: Web
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.name }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: apps/blog
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm -C web typecheck
+
+      - name: Web tests
+        run: pnpm test:web

@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { Client, lastMailTo, startServer } from './server.mjs'
+import { Client, mailTo, startServer } from './server.mjs'
 
 let server
 let files
@@ -68,7 +68,7 @@ test('JSON as it is, validation errors printed, unknown accounts and paths', () 
 test('--as another account: its own rights, not the admin\'s', async () => {
   const client = new Client()
   assert.equal((await client.post('/api/auth/register', { username: 'reader', displayName: '读者', email: 'reader@example.com', password: 'password reader' })).status, 201)
-  assert.equal((await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, 'reader@example.com').token })).status, 200)
+  assert.equal((await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, 'reader@example.com')).token })).status, 200)
 
   assert.match(server.console('api get /api/admin/site --as reader'), /as reader: 403/)
   const me = server.console('api patch /api/auth/me --as reader@example.com displayName=新名字')

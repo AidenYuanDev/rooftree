@@ -6,18 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { Client, lastMailTo, startServer } from './server.mjs'
-
-// Mails are written by a worker, maybe after the response
-async function waitForMail(outbox, address) {
-  for (let i = 0; i < 100; ++i) {
-    const mail = lastMailTo(outbox, address)
-    if (mail)
-      return mail
-    await new Promise((r) => setTimeout(r, 20))
-  }
-  assert.fail(`no mail to ${address}`)
-}
+import { Client, lastMailTo, mailTo, startServer } from './server.mjs'
 
 describe('captcha', () => {
   let server
@@ -86,7 +75,7 @@ describe('mail interval', () => {
   test('one mail per address per interval', async () => {
     const client = new Client()
     assert.equal((await client.post('/api/subscribe', { email: 'erin@example.com', lang: 'en' })).status, 200)
-    await waitForMail(server.outbox, 'erin@example.com')
+    await mailTo(server.outbox, 'erin@example.com')
 
     // Same address, any case: too soon, and when to come back
     const again = await client.post('/api/subscribe', { email: 'Erin@Example.com', lang: 'en' })
@@ -113,7 +102,7 @@ describe('mail interval', () => {
   test('a reset too soon gets the same answer, without a mail', async () => {
     const client = new Client()
     assert.equal((await client.post('/api/auth/forgot-password', { email: 'author@example.com' })).status, 200)
-    const first = await waitForMail(server.outbox, 'author@example.com')
+    const first = await mailTo(server.outbox, 'author@example.com')
 
     assert.equal((await client.post('/api/auth/forgot-password', { email: 'author@example.com' })).status, 200)
     await new Promise((r) => setTimeout(r, 200))

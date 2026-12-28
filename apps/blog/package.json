@@ -8,7 +8,7 @@
     "db:down": "dbmate --migrations-dir db/migrations --no-dump-schema down",
     "db:new": "dbmate --migrations-dir db/migrations new",
     "db:status": "dbmate --migrations-dir db/migrations status",
-    "test:api": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:api": "node --test --test-concurrency=4 tests/*.test.mjs",
     "totp": "node --input-type=module -e \"import { totp } from './tests/server.mjs'; console.log(totp(process.argv[1]))\"",
     "dev": "pnpm -C web dev",
     "build:web": "pnpm -C web build",

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, baseUrl, Client, lastMailTo, startServer, totp } from './server.mjs'
+import { adminPassword, baseUrl, Client, mailTo, startServer, totp } from './server.mjs'
 
 const fakePort = 18191
 const fakeUrl = `http://127.0.0.1:${fakePort}`
@@ -171,7 +171,7 @@ describe('the proxy page', () => {
     const reader = new Client()
     const email = 'reader@example.com'
     assert.equal((await reader.post('/api/auth/register', { username: 'reader', displayName: 'Reader', email, password: 'password reader' })).status, 201)
-    assert.equal((await reader.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })).status, 200)
+    assert.equal((await reader.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })).status, 200)
     assert.equal((await reader.post('/api/auth/login', { login: 'reader', password: 'password reader' })).status, 200)
     assert.equal((await reader.get('/api/admin/xui')).status, 403)
     assert.equal((await reader.get(`/api/admin/xui/qr?text=${encodeURIComponent('https://example.com')}`)).status, 403)

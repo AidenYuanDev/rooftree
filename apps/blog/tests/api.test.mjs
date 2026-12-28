@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, baseUrl, Client, lastMailTo, startServer, totp } from './server.mjs'
+import { adminPassword, baseUrl, Client, lastMailTo, mailTo, startServer, totp } from './server.mjs'
 
 let server
 
@@ -24,7 +24,7 @@ async function register(client, username, extra = {}) {
 async function registerAndLogin(username, extra) {
   const client = new Client()
   const { email, password } = await register(client, username, extra)
-  const verify = await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })
+  const verify = await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })
   assert.equal(verify.status, 200)
   const login = await client.post('/api/auth/login', { login: username, password })
   assert.equal(login.status, 200, JSON.stringify(login.json))
@@ -63,7 +63,7 @@ describe('accounts', () => {
     const client = new Client()
     const { email, password } = await register(client, 'alice', { displayName: '爱丽丝', locale: 'zh' })
 
-    const mail = lastMailTo(server.outbox, email)
+    const mail = await mailTo(server.outbox, email)
     assert.match(mail.text, /爱丽丝，你好/)
     assert.match(mail.text, /http:\/\/localhost:5173\/zh\/verify-email\?token=/)
 
@@ -130,7 +130,7 @@ describe('accounts', () => {
     assert.equal(lastMailTo(server.outbox, 'nobody@example.com'), undefined)
 
     assert.equal((await new Client().post('/api/auth/forgot-password', { email: 'carol@example.com' })).status, 200)
-    const mail = lastMailTo(server.outbox, 'carol@example.com')
+    const mail = await mailTo(server.outbox, 'carol@example.com', /reset-password/)
     assert.match(mail.text, /reset-password\?token=/)
 
     const reset = await new Client().post('/api/auth/reset-password', { token: mail.token, password: 'a new password' })

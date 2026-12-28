@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, baseUrl, Client, lastMailTo, startServer, totp } from './server.mjs'
+import { adminPassword, baseUrl, Client, mailTo, startServer, totp } from './server.mjs'
 
 let server
 let admin
@@ -36,7 +36,7 @@ async function reader(name) {
   const client = new Client()
   const email = `${name}@example.com`
   assert.equal((await client.post('/api/auth/register', { username: name, displayName: name, email, password: `password ${name}` })).status, 201)
-  assert.equal((await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })).status, 200)
+  assert.equal((await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })).status, 200)
   assert.equal((await client.post('/api/auth/login', { login: name, password: `password ${name}` })).status, 200)
   return client
 }
@@ -119,7 +119,7 @@ describe('readers', () => {
     const applied = (await neighbour.post('/api/friends', { name: '邻居', url: 'https://neighbour.example.com', description: '隔壁', message: '互链吗' })).json
     assert.match(server.console('friend list pending'), /邻居 .*https:\/\/neighbour\.example\.com +by neighbour .*\n +"互链吗"/)
     assert.match(server.console(`friend approve ${applied.id}`), /approved, the applicant is mailed/)
-    assert.match(lastMailTo(server.outbox, 'neighbour@example.com').text, /邻居/)
+    assert.match((await mailTo(server.outbox, 'neighbour@example.com', /邻居/)).text, /邻居/)
     assert.match(server.console(`friend edit ${applied.id} description 隔壁的猫`), /Saved\n.*隔壁的猫/)
 
     const added = server.console('friend add 自己 https://me.example.com 我的另一个站')
@@ -149,7 +149,7 @@ describe('readers', () => {
 describe('accounts and numbers', () => {
   test('create, show, role, deny, drive, kick, reset mail', async () => {
     assert.match(server.console('account create carol carol@example.com 卡罗尔'), /Created carol \(\d+\), a mail to carol@example.com/)
-    assert.ok(lastMailTo(server.outbox, 'carol@example.com').token)
+    assert.ok((await mailTo(server.outbox, 'carol@example.com')).token)
     assert.match(server.console('account show carol'), /carol \(\d+\), 卡罗尔 <carol@example.com> \(not confirmed\), user\n.*last seen never/)
     assert.match(server.console('account role carol moderator'), /carol is a moderator now/)
     assert.match(server.console('account deny carol comment'), /carol may not: comment/)

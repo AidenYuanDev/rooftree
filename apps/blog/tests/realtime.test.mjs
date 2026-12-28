@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { adminPassword, baseUrl, Client, lastMailTo, origin, startServer, totp, wsUrl } from './server.mjs'
+import { adminPassword, baseUrl, Client, mailTo, origin, startServer, totp, wsUrl } from './server.mjs'
 
 let server
 let admin
@@ -309,7 +309,7 @@ describe('subscriptions', () => {
     const anon = new Client()
     assert.equal((await anon.post('/api/subscribe', { email: 'nope' })).json.error.fields.email, 'invalid')
     assert.equal((await anon.post('/api/subscribe', { email: 'Fan@Example.com', lang: 'en' })).status, 200)
-    const confirm = lastMailTo(server.outbox, 'fan@example.com')
+    const confirm = await mailTo(server.outbox, 'fan@example.com')
     assert.match(confirm.text, /\/en\/subscribe\/confirm\?token=/)
 
     // Not yet confirmed: not mailed
@@ -354,7 +354,7 @@ describe('subscriptions', () => {
     assert.equal((await reader.get('/api/auth/subscription')).json.subscribed, false)
     // The address has to be confirmed first
     assert.equal((await reader.put('/api/auth/subscription', { subscribed: true })).json.error.code, 'email_unverified')
-    await reader.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })
+    await reader.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })
     assert.equal((await reader.put('/api/auth/subscription', { subscribed: true })).json.subscribed, true)
     assert.equal((await reader.get('/api/auth/subscription')).json.subscribed, true)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What CI builds and tests with, on Ubuntu 26.04 as root (the job's container): the packages of
+# What CI builds and tests with, on Ubuntu 26.04 as root (.github/ci-image/Dockerfile): the packages of
 # apps/blog/deploy/docker/Dockerfile's build stage, FlatBuffers built the same way, and for
 # the blog's tests node and pnpm. Keep the versions in step with the Dockerfile.
 

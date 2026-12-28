@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, Client, lastMailTo, origin, startServer, totp, wsUrl } from './server.mjs'
+import { adminPassword, Client, mailTo, origin, startServer, totp, wsUrl } from './server.mjs'
 
 let server
 let admin
@@ -58,7 +58,7 @@ describe('making accounts', () => {
   test('without a password: a mail to choose one', async () => {
     const created = await admin.post('/api/admin/users', { username: 'ivy', displayName: 'Ivy', email: 'ivy@example.com', locale: 'en' })
     assert.equal(created.status, 201)
-    const mail = lastMailTo(server.outbox, 'ivy@example.com')
+    const mail = await mailTo(server.outbox, 'ivy@example.com')
     assert.match(mail.text, /your username is ivy/)
     const ivy = new Client()
     assert.equal((await ivy.post('/api/auth/reset-password', { token: mail.token, password: 'password ivy' })).status, 200)
@@ -142,7 +142,7 @@ describe('changing accounts', () => {
     assert.equal((await client.post('/api/auth/login', { login: 'pat', password: 'a new password' })).status, 200)
 
     assert.equal((await admin.post(`/api/admin/users/${id}/password-reset`)).status, 200)
-    assert.ok(lastMailTo(server.outbox, 'pat@example.com').text.includes('reset-password?token='))
+    assert.ok((await mailTo(server.outbox, 'pat@example.com', /reset-password/)).text.includes('reset-password?token='))
 
     const setup = await client.post('/api/auth/totp/setup')
     assert.equal((await client.post('/api/auth/totp/enable', { code: totp(setup.json.secret) })).status, 200)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, baseUrl, Client, lastMailTo, origin, startServer, totp, wsUrl } from './server.mjs'
+import { adminPassword, baseUrl, Client, lastMailTo, mailTo, origin, startServer, totp, wsUrl } from './server.mjs'
 
 let server
 
@@ -29,7 +29,7 @@ async function makeUser(name) {
   const client = new Client()
   const email = `${name}@example.com`
   assert.equal((await client.post('/api/auth/register', { username: name, displayName: `${name} Name`, email, password: `password ${name}` })).status, 201)
-  assert.equal((await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })).status, 200)
+  assert.equal((await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })).status, 200)
   assert.equal((await client.post('/api/auth/login', { login: name, password: `password ${name}` })).status, 200)
   client.id = (await client.get('/api/auth/me')).json.user.id
   client.name = name

@@ -20,3 +20,5 @@ export interface TestServer {
 export function startServer(options?: { origins?: string[]; captcha?: boolean; mailInterval?: number; oauth?: string }): Promise<TestServer>
 
 export function lastMailTo(outbox: string, address: string): { mail: string; text: string; token: string | undefined } | undefined
+
+export function mailTo(outbox: string, address: string, pattern?: RegExp): Promise<{ mail: string; text: string; token: string | undefined }>

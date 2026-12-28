@@ -6,19 +6,36 @@
 //   TEST_DATABASE_URL   postgres://user:password@host:port/name?sslmode=disable of a database the tests may drop
 //                       (default postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable)
 //   TEST_PORT           default 18100
+//
+// A test file run by node --test has a database, a port and a log of its own, so that files run at once:
+// TEST_DATABASE_URL's name with the file's after it, dropped when the server stops, and TEST_PORT plus the file's place in
+// the directory. Everything else (the e2e tests, the web build) has the ones above as they are.
 
 import { spawn, execFileSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
 import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const blogDir = resolve(here, '..')
 const blogBin = resolve(process.env.BLOG_BIN ?? join(blogDir, '../../build/bin/blog'))
-const databaseUrl = process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable'
-const port = Number(process.env.TEST_PORT ?? 18100)
+
+// The test file of this process, none outside node --test
+const testFiles = readdirSync(here).filter((name) => name.endsWith('.test.mjs')).sort()
+const testIndex = testFiles.indexOf(basename(process.argv[1] ?? ''))
+const testName = testIndex < 0 ? '' : testFiles[testIndex].replace('.test.mjs', '')
+
+function testDatabaseUrl() {
+  const url = new URL(process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable')
+  if (testName)
+    url.pathname += `_${testName.replaceAll('-', '_')}`
+  return url.href
+}
+
+const databaseUrl = testDatabaseUrl()
+const port = Number(process.env.TEST_PORT ?? 18100) + testIndex + 1
 
 export const origin = 'http://localhost:5173'
 export const baseUrl = `http://127.0.0.1:${port}`
@@ -127,8 +144,8 @@ export async function startServer({ origins = [origin], captcha = false, mailInt
     '--display-name', 'The Author', '--totp'], { env: { ...process.env, BLOG_ADMIN_PASSWORD: adminPassword }, encoding: 'utf8' })
   const adminTotpSecret = created.match(/by hand: ([A-Z2-7]+)/)[1]
 
-  // Also in tests/.server.log, the last run's, for when a test fails
-  const logFile = join(here, '.server.log')
+  // Also in tests/.server.log (.server-<test file>.log), the last run's, for when a test fails
+  const logFile = join(here, testName ? `.server-${testName}.log` : '.server.log')
   writeFileSync(logFile, '')
   const log = []
   const child = spawn(blogBin, ['--config', configFile], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -166,6 +183,8 @@ export async function startServer({ origins = [origin], captcha = false, mailInt
     async stop() {
       child.kill('SIGTERM')
       await new Promise((r) => child.once('exit', r))
+      if (testName)
+        dbmate('drop')
       rmSync(dir, { recursive: true, force: true })
     },
   }
@@ -184,6 +203,17 @@ export function lastMailTo(outbox, address) {
     return { mail, text, token: text.match(/token=([A-Za-z0-9_-]+)/)?.[1] }
   }
   return undefined
+}
+
+// The newest mail to an address once one with pattern in its text is there: a worker of the server writes mails,
+// maybe after the answer
+export async function mailTo(outbox, address, pattern = /./) {
+  for (const until = Date.now() + 5000; Date.now() < until; await new Promise((r) => setTimeout(r, 10))) {
+    const mail = lastMailTo(outbox, address)
+    if (mail && pattern.test(mail.text))
+      return mail
+  }
+  throw new Error(`no mail to ${address} with ${pattern}`)
 }
 
 // A browser: keeps its cookies and the CSRF token of its login, sends our Origin

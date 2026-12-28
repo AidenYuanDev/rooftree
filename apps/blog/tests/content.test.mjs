@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, Client, lastMailTo, startServer, totp } from './server.mjs'
+import { adminPassword, Client, mailTo, startServer, totp } from './server.mjs'
 
 let server
 let admin
@@ -25,7 +25,7 @@ async function user(name) {
   const client = new Client()
   const email = `${name}@example.com`
   assert.equal((await client.post('/api/auth/register', { username: name, displayName: `${name} 名`, email, password: `password ${name}` })).status, 201)
-  assert.equal((await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })).status, 200)
+  assert.equal((await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })).status, 200)
   assert.equal((await client.post('/api/auth/login', { login: name, password: `password ${name}` })).status, 200)
   return client
 }
@@ -175,13 +175,13 @@ describe('the site', () => {
 
     const approved = await admin.patch(`/api/admin/friends/${applied.json.id}`, { status: 'approved' })
     assert.equal(approved.json.status, 'approved')
-    assert.match(lastMailTo(server.outbox, 'neighbour@example.com').text, /已经出现在黑猫与星空的友链里/)
+    assert.match((await mailTo(server.outbox, 'neighbour@example.com', /友链里/)).text, /已经出现在黑猫与星空的友链里/)
     assert.deepEqual((await new Client().get('/api/friends')).json.friends.map((f) => f.name), ['邻居'])
 
     // Another one, rejected with a reason
     const other = (await reader.post('/api/friends', { name: 'Spam', url: 'https://spam.example.com' })).json
     await admin.patch(`/api/admin/friends/${other.id}`, { status: 'rejected', rejectReason: '不相关' })
-    assert.match(lastMailTo(server.outbox, 'neighbour@example.com').text, /原因：不相关/)
+    assert.match((await mailTo(server.outbox, 'neighbour@example.com', /原因/)).text, /原因：不相关/)
 
     // Added by the author directly
     const own = await admin.post('/api/admin/friends', { name: 'Mine', url: 'https://mine.example.com', sort: -1 })

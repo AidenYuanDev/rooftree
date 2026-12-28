@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, Client, lastMailTo, origin, startServer, totp, wsUrl } from './server.mjs'
+import { adminPassword, Client, mailTo, origin, startServer, totp, wsUrl } from './server.mjs'
 
 const flatc = process.env.FLATC ?? 'flatc'
 const schemaFile = (name) => fileURLToPath(new URL(`../server/schema/${name}`, import.meta.url))
@@ -292,7 +292,7 @@ describe('admin packets', () => {
     assert.deepEqual((await ws.call('UsersUnban', { id }, 'IdRequest', 'Ok')).json, { ok: true })
 
     assert.deepEqual((await ws.call('UsersMailPasswordReset', { id }, 'IdRequest', 'Ok')).json, { ok: true })
-    assert.ok(lastMailTo(server.outbox, 'pat@example.com').token)
+    assert.ok((await mailTo(server.outbox, 'pat@example.com', /reset-password/)).token)
     const noTotp = await ws.call('UsersDisableTotp', { id }, 'IdRequest', 'Ok')
     assert.ok(noTotp.ok || noTotp.error.status === 409, JSON.stringify(noTotp))
 
@@ -497,7 +497,7 @@ describe('reader packets', () => {
     assert.deepEqual((await asAlice.read('SubscriptionSet', { subscribed: true }, 'SubscriptionSetRequest', 'Subscription')).json, { subscribed: true })
     assert.deepEqual((await asAlice.read('SubscriptionGet', {}, 'EmptyRequest', 'Subscription')).json, { subscribed: true })
     assert.deepEqual((await anonymous.read('Subscribe', { email: 'by-packet@example.com' }, 'SubscribeRequest', 'Ok')).json, { ok: true })
-    assert.ok(lastMailTo(server.outbox, 'by-packet@example.com').token)
+    assert.ok((await mailTo(server.outbox, 'by-packet@example.com')).token)
     assert.deepEqual((await anonymous.read('ForgotPassword', { email: 'rpalice@example.com' }, 'EmailRequest', 'Ok')).json, { ok: true })
   })
 

@@ -90,7 +90,7 @@ pnpm -s -C apps/blog totp WJP4B523CNHVJNSGU2LN2FYSS6Y334YM
 ### 测试
 
 ```sh
-pnpm test:api      # API：每次重建测试库 rooftree_blog_test（TEST_DATABASE_URL 可改，默认 postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable），目前 205 个场景；packets 的要 flatc（FLATC 可改路径）
+pnpm test:api      # API：四个文件一起跑，每个文件一个自己的测试库 rooftree_blog_test_<文件名>，跑完删掉（TEST_DATABASE_URL 可改，默认 postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable），目前 205 个场景；packets 的要 flatc（FLATC 可改路径）
 pnpm test:web      # 前端组件：Vitest + Testing Library + MSW
 pnpm test:e2e      # 端到端：Playwright，真实的 API + 前端开发服务器
 pnpm lint          # ESLint + Prettier

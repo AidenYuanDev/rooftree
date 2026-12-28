@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, baseUrl, Client, lastMailTo, startServer, totp } from './server.mjs'
+import { adminPassword, baseUrl, Client, mailTo, startServer, totp } from './server.mjs'
 
 let server
 let admin
@@ -50,7 +50,7 @@ async function user(name, { verify = true } = {}) {
   const email = `${name}@example.com`
   assert.equal((await client.post('/api/auth/register', { username: name, displayName: `${name} 名`, email, password: `password ${name}` })).status, 201)
   if (verify)
-    assert.equal((await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })).status, 200)
+    assert.equal((await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })).status, 200)
   assert.equal((await client.post('/api/auth/login', { login: name, password: `password ${name}` })).status, 200)
   return client
 }
@@ -345,8 +345,8 @@ describe('reply mails', () => {
       assert.equal((await client.patch('/api/auth/me', { replyMails: true })).json.user.replyMails, true)
 
     const reply = (await rook.post('/api/comments', { postId: zh, body: '有的\n第二行', replyTo: root.id })).json
+    const mail = (await mailTo(server.outbox, 'quill@example.com', /有的/)).text
     assert.equal(mailsTo('quill@example.com'), before + 1)
-    const mail = lastMailTo(server.outbox, 'quill@example.com').text
     assert.match(mail, /^quill 名，你好：/)
     assert.match(mail, /rook 名 在《回复提醒》下回复了你的评论：\n\n> 有的\n> 第二行\n/)
     assert.ok(mail.includes(`/zh/posts/reply-mails#comment-${reply.id}`))
@@ -355,7 +355,7 @@ describe('reply mails', () => {
     await quill.post('/api/comments', { postId: zh, body: '自己回自己', replyTo: root.id })
     assert.equal(mailsTo('quill@example.com'), before + 1)
     await quill.post('/api/comments', { postId: zh, body: '@rook 谢谢', replyTo: reply.id })
-    assert.match(lastMailTo(server.outbox, 'rook@example.com').text, /quill 名 在《回复提醒》下回复了你的评论/)
+    assert.match((await mailTo(server.outbox, 'rook@example.com', /回复了/)).text, /quill 名 在《回复提醒》下回复了你的评论/)
 
     // Turned off
     const off = await quill.patch('/api/auth/me', { replyMails: false })
@@ -367,7 +367,7 @@ describe('reply mails', () => {
     await quill.patch('/api/auth/me', { replyMails: true, locale: 'en' })
     const english = (await quill.post('/api/comments', { postId: en, body: 'hello' })).json
     await rook.post('/api/comments', { postId: en, body: 'hi quill', replyTo: english.id })
-    const mailEn = lastMailTo(server.outbox, 'quill@example.com').text
+    const mailEn = (await mailTo(server.outbox, 'quill@example.com', /hi quill/)).text
     assert.match(mailEn, /^Hi quill 名,/)
     assert.match(mailEn, /rook 名 replied to your comment under “Replies”:\n\n> hi quill\n/)
     assert.ok(mailEn.includes('/en/posts/reply-mails-en#comment-'))

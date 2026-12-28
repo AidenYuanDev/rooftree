@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { adminPassword, baseUrl, Client, lastMailTo, startServer, totp } from './server.mjs'
+import { adminPassword, baseUrl, Client, mailTo, startServer, totp } from './server.mjs'
 
 let server
 let admin
@@ -25,7 +25,7 @@ async function user(name) {
   const client = new Client()
   const email = `${name}@example.com`
   assert.equal((await client.post('/api/auth/register', { username: name, displayName: `${name} 名`, email, password: `password ${name}` })).status, 201)
-  assert.equal((await client.post('/api/auth/verify-email', { token: lastMailTo(server.outbox, email).token })).status, 200)
+  assert.equal((await client.post('/api/auth/verify-email', { token: (await mailTo(server.outbox, email)).token })).status, 200)
   assert.equal((await client.post('/api/auth/login', { login: name, password: `password ${name}` })).status, 200)
   client.id = (await client.get('/api/auth/me')).json.user.id
   return client
