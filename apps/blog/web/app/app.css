@@ -382,6 +382,98 @@ pre .passage-marker {
   background-color: color-mix(in oklch, var(--primary) 28%, transparent);
 }
 
+/* A post printed from its export menu (lib/export.ts): the article alone, on white paper or on the
+   night's. Any other printing of a page stays the browser's */
+[data-running] {
+  display: none;
+}
+@media print {
+  html[data-export] {
+    --sheet: white;
+    background: var(--sheet);
+    print-color-adjust: exact;
+    &.dark {
+      --sheet: var(--popover);
+    }
+    /* Fixed: painted on every sheet. Firefox gives the root's ground to the last one only */
+    & body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: var(--sheet);
+    }
+
+    /* All that neither holds the article nor is in it */
+    & body :not(:has([data-post]), [data-post], [data-post] *, [data-running], [data-running] *),
+    & [data-post] :is(.no-export, .passage-marker, button) {
+      display: none !important;
+    }
+    & :is(body, body :has([data-post]), [data-post]) {
+      display: block;
+      min-height: 0;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      animation: none;
+      /* The code's ground, the ticks and the avatars print too */
+      print-color-adjust: exact;
+    }
+    /* The margins, on every sheet: the page itself has none */
+    & article[data-post] {
+      padding: 18mm 16mm;
+      box-decoration-break: clone;
+    }
+    /* The header and the footer, if asked for: in those margins, fixed as the ground is */
+    & [data-running] {
+      position: fixed;
+      inset-inline: 16mm;
+      display: flex;
+      justify-content: space-between;
+      gap: 8mm;
+      font-size: 8pt;
+      line-height: 1.4;
+      color: var(--muted-foreground);
+      &[data-running='top'] {
+        top: 8mm;
+      }
+      &[data-running='bottom'] {
+        bottom: 8mm;
+      }
+      & > * {
+        flex: none;
+      }
+      /* A long title or address is cut, the site's name is not */
+      & > :first-child {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+    & .prose {
+      font-size: 11pt;
+      line-height: 1.7;
+    }
+    & .prose :is(h2, h3, h4) {
+      break-after: avoid;
+    }
+    & .prose :is(pre, img, table, tr, blockquote) {
+      break-inside: avoid;
+    }
+    /* Paper doesn't scroll */
+    & .prose pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 /* Where another editor's cursor is (lib/collab.ts): a line of its colour, its name above */
 .cm-peer-caret {
   position: relative;

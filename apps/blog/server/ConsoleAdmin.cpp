@@ -1459,6 +1459,9 @@ void PrintAccount(CommandHandler& handler, boost::json::value const& user) {
   out += Rooftree::StringFormat(
       "\n  writing: {}",
       Get(user, "write").is_bool() && Get(user, "write").as_bool() ? "on" : "off");
+  out += Rooftree::StringFormat(
+      "\n  exporting: {}",
+      Get(user, "exports").is_bool() && Get(user, "exports").as_bool() ? "on" : "off");
   if (boost::json::array const* sessions = Get(user, "sessions").if_array()) {
     out += Rooftree::StringFormat("\n  {} logged in devices:", sessions->size());
     for (boost::json::value const& session : *sessions) {
@@ -1549,20 +1552,31 @@ bool HandleAccountAllow(CommandHandler& handler, std::string_view args) {
   return HandleAccountDenied(handler, args, false);
 }
 
-bool HandleAccountWrite(CommandHandler& handler, std::string_view args) {
+// A permission that is only on or off
+bool HandleAccountGrant(
+    CommandHandler& handler,
+    std::string_view args,
+    ApiOp op,
+    std::string_view path) {
   std::vector<std::string> words = Words(args);
   Optional<bool> enabled = words.size() == 2 ? OnOff(words[1]) : Optional<bool>();
   if (!enabled)
     return false;
   return WithAccount(
       handler, words[0],
-      [enabled = *enabled](CommandHandler&, UserRow const& user) {
-        return UserCall(
-            &AdminSetUserWrite, user.Id, "/write", boost::json::object{{"enabled", enabled}});
+      [enabled = *enabled, op, path](CommandHandler&, UserRow const& user) {
+        return UserCall(op, user.Id, std::string(path), boost::json::object{{"enabled", enabled}});
       },
       [](CommandHandler& handler, boost::json::value const& user, AuthInfo const&) {
         PrintAccount(handler, user);
       });
+}
+
+bool HandleAccountWrite(CommandHandler& handler, std::string_view args) {
+  return HandleAccountGrant(handler, args, &AdminSetUserWrite, "/write");
+}
+bool HandleAccountExport(CommandHandler& handler, std::string_view args) {
+  return HandleAccountGrant(handler, args, &AdminSetUserExport, "/export");
 }
 
 bool HandleAccountDrive(CommandHandler& handler, std::string_view args) {
@@ -1993,6 +2007,9 @@ std::vector<Rooftree::Server::Command> GetConsoleAccountAdminCommands() {
           &HandleAccountAllow),
       Cmd("write", "Syntax: account write <account> on|off\nLets it write posts of its own.",
           &HandleAccountWrite),
+      Cmd("export",
+          "Syntax: account export <account> on|off\nLets it export posts from their pages.",
+          &HandleAccountExport),
       Cmd("drive",
           "Syntax: account drive <account> on|off [size|default] [trash days|default]\nsize like "
           "5G or 500M; left out, the account's stay.",

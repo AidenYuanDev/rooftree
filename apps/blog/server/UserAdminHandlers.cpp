@@ -753,31 +753,36 @@ Rooftree::Task<void> AdminSetUserDrive(Session& session, ApiRequest request) {
   RespondUserDetails(request, *details, sessionHash);
 }
 
-Rooftree::Task<void> AdminSetUserWrite(Session& session, ApiRequest request) {
+namespace {
+// Gives or takes one of GrantableActions that is only on or off (a drive has its size too); what: its
+// name in the log
+template <class Request>
+Rooftree::Task<void>
+SetUserGrant(Session& session, ApiRequest request, std::string_view grant, std::string_view what) {
   AuthInfo const* auth = &request->GetAuth();
-  Optional<uint32> id = GetUserId<Admin::UsersSetWriteRequest>(request);
+  Optional<uint32> id = GetUserId<Request>(request);
   if (!id)
     co_return RespondNotFound(request);
 
-  flatbuffers::Optional<bool> enabled = request->Get<Admin::UsersSetWriteRequest>().enabled();
+  flatbuffers::Optional<bool> enabled = request->Get<Request>().enabled();
   if (!enabled)
     co_return RespondValidation(request, {{"enabled", "required"}});
 
   auto by = auth->User.Username;
   auto sessionHash = auth->SessionHash;
   Optional<UserDetails> details =
-      co_await session.OnWorker([id = *id, enabled = *enabled]() -> Optional<UserDetails> {
+      co_await session.OnWorker([id = *id, enabled = *enabled, grant]() -> Optional<UserDetails> {
         Optional<UserRow> user = FindUserById(id);
         if (!user || user->Deleted)
           return {};
 
         std::vector<std::string> granted;
         for (std::string const& action : user->Granted) {
-          if (action != GrantWrite)
+          if (action != grant)
             granted.push_back(action);
         }
         if (enabled)
-          granted.emplace_back(GrantWrite);
+          granted.emplace_back(grant);
 
         BlogDatabasePreparedStatement* stmt =
             BlogDatabase.GetPreparedStatement(BLOG_UPD_USER_GRANTED);
@@ -791,8 +796,19 @@ Rooftree::Task<void> AdminSetUserWrite(Session& session, ApiRequest request) {
 
   sWorld->ForgetUserAuth(*id);
   RT_LOG_INFO(
-      "blog.admin", "{} {} writing to {} ({})", by, *enabled ? "gave" : "took",
-      details->Row.Username, *id);
+      "blog.admin", "{} {} {} ({}) {}", by, *enabled ? "gave" : "took from", details->Row.Username,
+      *id, what);
   RespondUserDetails(request, *details, sessionHash);
+}
+}  // namespace
+
+Rooftree::Task<void> AdminSetUserWrite(Session& session, ApiRequest request) {
+  return SetUserGrant<Admin::UsersSetWriteRequest>(
+      session, std::move(request), GrantWrite, "writing");
+}
+
+Rooftree::Task<void> AdminSetUserExport(Session& session, ApiRequest request) {
+  return SetUserGrant<Admin::UsersSetExportRequest>(
+      session, std::move(request), GrantExport, "exporting");
 }
 }  // namespace Blog

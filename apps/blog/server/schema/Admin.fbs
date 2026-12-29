@@ -58,6 +58,7 @@ enum Opcode : ushort {
   UsersBan = 0x018A,
   UsersUnban = 0x018B,
   UsersSetWrite = 0x018C,
+  UsersSetExport = 0x018D,
   IpBansList = 0x01A0,
   IpBansAdd = 0x01A1,
   IpBansDelete = 0x01A2,
@@ -490,6 +491,7 @@ table User {
   identities:[UserIdentity] (json_omit);
   sessions:[UserSession] (json_omit);
   write:bool;             // writes posts of its own
+  exports:bool;           // exports posts from their pages
 }
 
 table UsersList {
@@ -531,6 +533,11 @@ table UsersSetDriveRequest {
 }
 
 table UsersSetWriteRequest {
+  id:uint = null;
+  enabled:bool = null;
+}
+
+table UsersSetExportRequest {
   id:uint = null;
   enabled:bool = null;
 }

@@ -96,6 +96,10 @@ export const zh = {
     next: '下一篇',
     backToTop: '回到顶部',
     readingTime: '{{minutes}} 分钟读完',
+    export: '导出',
+    exportMarkdown: 'Markdown 文件',
+    exportPdf: 'PDF / 打印',
+    exportRunning: 'PDF 带页眉页脚',
   },
   rss: {
     title: 'RSS 订阅',
@@ -762,6 +766,12 @@ export const zh = {
     writingEnabled: '可以写文章',
     writingOn: '已开通写作',
     writingOff: '已关闭写作',
+    exporting: '导出文章',
+    exportingHint:
+      '开通以后，这个账号打开任何一篇文章，都能把它导出成 Markdown，或者打印、存为 PDF。文章本身是公开的，没有开通的人只是没有这个按钮。',
+    exportingEnabled: '可以导出文章',
+    exportingOn: '已开通导出',
+    exportingOff: '已关闭导出',
     drives: '网盘',
     stats: '统计',
     statsHint: '读者打开了哪些页面，从哪里来。不算爬虫，也不算你自己；同一个读者一天只算一个访客。',

@@ -515,6 +515,7 @@ table Account {
   replyMails:bool;
   write:bool;           // writes posts of its own (the admin always)
   editing:bool;         // invited to edit a post of someone else
+  exports:bool;         // exports posts from their pages (the admin always)
 }
 
 // Who is logged in, none for nobody; the token a change over HTTP sends as X-CSRF-Token

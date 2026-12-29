@@ -37,7 +37,10 @@ function ThemeSync() {
     applyTheme(theme)
     if (theme !== 'system') return
     const query = window.matchMedia('(prefers-color-scheme: dark)')
-    const listener = () => applyTheme('system')
+    const listener = () => {
+      // Firefox prints as a light system would: a post being exported (lib/export.ts) keeps its theme
+      if (!('export' in document.documentElement.dataset)) applyTheme('system')
+    }
     query.addEventListener('change', listener)
     return () => query.removeEventListener('change', listener)
   }, [theme])

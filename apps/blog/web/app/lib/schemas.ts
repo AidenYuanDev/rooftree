@@ -42,6 +42,8 @@ export const User = z.object({
   write: z.boolean().optional(),
   // Invited to edit someone else's post
   editing: z.boolean().optional(),
+  // Exports posts from their pages: the admin, and accounts the admin let
+  exports: z.boolean().optional(),
 })
 export type User = z.infer<typeof User>
 
@@ -334,6 +336,8 @@ export const AdminUser = z.object({
     .optional(),
   // Writes posts of its own
   write: z.boolean(),
+  // Exports posts from their pages
+  exports: z.boolean(),
 })
 export type AdminUser = z.infer<typeof AdminUser>
 

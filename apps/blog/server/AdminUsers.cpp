@@ -97,6 +97,7 @@ flatbuffers::Offset<Admin::User> AdminUserRow::BuildTable(
   user.add_drive(drive);
   user.add_online(onlineTable);
   user.add_write(Role == RoleAdmin || std::ranges::find(Granted, GrantWrite) != Granted.end());
+  user.add_exports(Role == RoleAdmin || std::ranges::find(Granted, GrantExport) != Granted.end());
   if (details) {
     user.add_reactionCount(details->ReactionCount);
     user.add_locale(details->Locale);

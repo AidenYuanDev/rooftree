@@ -97,6 +97,10 @@ export const en: Resources = {
     next: 'Next',
     backToTop: 'Back to top',
     readingTime: '{{minutes}} min read',
+    export: 'Export',
+    exportMarkdown: 'Markdown file',
+    exportPdf: 'PDF / print',
+    exportRunning: 'Header and footer in the PDF',
   },
   rss: {
     title: 'RSS',
@@ -771,6 +775,12 @@ export const en: Resources = {
     writingEnabled: 'Writes posts',
     writingOn: 'It writes posts now',
     writingOff: 'It writes no more posts',
+    exporting: 'Exporting posts',
+    exportingHint:
+      'It exports any post from its page, as Markdown or by printing it, to a PDF too. Posts are public: an account without this only lacks the button.',
+    exportingEnabled: 'Exports posts',
+    exportingOn: 'It exports posts now',
+    exportingOff: 'It exports no more posts',
     drives: 'Drives',
     stats: 'Statistics',
     statsHint: 'Which pages readers opened, and where they came from. Not bots, not you; a reader is one visitor a day.',

@@ -6,6 +6,7 @@ import type { Route } from './+types/post'
 import { NotFoundPage } from './not-found'
 import { PostEditorsDialog } from '~/components/admin/post-editors'
 import { Article } from '~/components/article/article'
+import { ExportMenu } from '~/components/article/export-menu'
 import { LocalDate } from '~/components/local-date'
 import { NotInLang } from '~/components/not-in-lang'
 import { UserAvatar } from '~/components/user-avatar'
@@ -184,13 +185,18 @@ function PostArticle({ lang, post, html }: { lang: Lang; post: Post; html: strin
             </Link>
           </Badge>
         ))}
-        {canEdit && (
-          <span className="ml-auto flex items-center gap-1">
-            <Button type="button" variant="outline" size="xs" onClick={openEdit}>
-              <PencilIcon />
-              {t('admin.edit')}
-            </Button>
-            <PostEditorsDialog postId={post.id} size="xs" />
+        {(canEdit || user?.exports) && (
+          <span className="no-export ml-auto flex items-center gap-1">
+            {user?.exports && <ExportMenu post={post} />}
+            {canEdit && (
+              <>
+                <Button type="button" variant="outline" size="xs" onClick={openEdit}>
+                  <PencilIcon />
+                  {t('admin.edit')}
+                </Button>
+                <PostEditorsDialog postId={post.id} size="xs" />
+              </>
+            )}
           </span>
         )}
       </div>

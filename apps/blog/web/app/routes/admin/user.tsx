@@ -36,7 +36,7 @@ import { applyFieldErrors } from '~/lib/form-errors'
 import { formatBytes } from '~/lib/drive'
 import { displayName, email, password, username } from '~/lib/forms'
 import { localePath, useLang } from '~/lib/lang'
-import { useAdminUser, useDeleteUser, useSetUserDrive, useSetUserWrite, useUnbanUser, useUpdateUser, useUserSecurity } from '~/lib/queries'
+import { useAdminUser, useDeleteUser, useSetUserDrive, useSetUserGrant, useUnbanUser, useUpdateUser, useUserSecurity } from '~/lib/queries'
 import { type AdminUserDetails, deniableActions, Lang, langs } from '~/lib/schemas'
 import { describeUserAgent } from '~/lib/user-agent'
 import { useNow } from '~/lib/use-now'
@@ -188,7 +188,7 @@ const GiB = 1024 ** 3
 // Writing: posts of its own, which it edits and invites others to edit (the admin always writes)
 function Writing({ user }: { user: AdminUserDetails }) {
   const { t, i18n } = useTranslation()
-  const save = useSetUserWrite(user.id)
+  const save = useSetUserGrant(user.id, 'write')
   return (
     <Card>
       <CardHeader>
@@ -208,6 +208,34 @@ function Writing({ user }: { user: AdminUserDetails }) {
           }
         />
         <Label htmlFor="write-enabled">{t('admin.writingEnabled')}</Label>
+      </CardContent>
+    </Card>
+  )
+}
+
+// Exporting: a button on every post's page (the admin always has it)
+function Exporting({ user }: { user: AdminUserDetails }) {
+  const { t, i18n } = useTranslation()
+  const save = useSetUserGrant(user.id, 'export')
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('admin.exporting')}</CardTitle>
+        <CardDescription>{t('admin.exportingHint')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex items-center gap-2">
+        <Switch
+          id="export-enabled"
+          checked={user.exports}
+          disabled={save.isPending}
+          onCheckedChange={(enabled) =>
+            save.mutate(enabled, {
+              onSuccess: () => toast.success(t(enabled ? 'admin.exportingOn' : 'admin.exportingOff')),
+              onError: (error) => toast.error(errorMessage(i18n, error)),
+            })
+          }
+        />
+        <Label htmlFor="export-enabled">{t('admin.exportingEnabled')}</Label>
       </CardContent>
     </Card>
   )
@@ -592,6 +620,7 @@ export default function AdminUser() {
         {managed && !data.deleted && <Security user={data} />}
         {/* Also the admin's own: its size starts at 0 like everyone's */}
         {!data.deleted && data.role !== 'admin' && <Writing user={data} />}
+        {!data.deleted && data.role !== 'admin' && <Exporting user={data} />}
         {!data.deleted && <Drive user={data} />}
         <Activity user={data} />
       </div>

@@ -282,6 +282,9 @@ describe('admin packets', () => {
     const drive = await ws.call('UsersSetDrive', { id, enabled: true, quota: 5 * 1024 ** 3, trashDays: 3 }, 'UsersSetDriveRequest', 'User')
     assert.deepEqual([drive.json.drive.enabled, drive.json.drive.quota, drive.json.drive.trashDays], [true, 5 * 1024 ** 3, 3])
 
+    const exporter = await ws.call('UsersSetExport', { id, enabled: true }, 'UsersSetExportRequest', 'User')
+    assert.equal(exporter.json.exports, true)
+
     const list = await ws.call('UsersList', { q: 'pat' }, 'UsersListRequest', 'UsersList')
     const httpList = (await admin.get('/api/admin/users?q=pat')).json
     assertSame({ ...httpList, users: httpList.users.map((user, i) => ({ ...user, lastSeenAt: list.json.users[i]?.lastSeenAt })) }, list.json)

@@ -1386,10 +1386,11 @@ export function useSetUserDrive(id: number) {
   })
 }
 
-export function useSetUserWrite(id: number) {
+// Permissions that are only on or off
+export function useSetUserGrant(id: number, grant: 'write' | 'export') {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (enabled: boolean) => api(`/api/admin/users/${id}/write`, AdminUserDetails, { method: 'PUT', body: { enabled } }),
+    mutationFn: (enabled: boolean) => api(`/api/admin/users/${id}/${grant}`, AdminUserDetails, { method: 'PUT', body: { enabled } }),
     onSuccess: (user) => queryClient.setQueryData(['admin', 'user', id], user),
   })
 }

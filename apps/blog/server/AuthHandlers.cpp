@@ -306,7 +306,8 @@ flatbuffers::Offset<Reader::Account> AccountTable(
       user.IsGranted(GrantDrive),
       user.ReplyMails,
       user.IsGranted(GrantWrite),
-      user.EditsPosts);
+      user.EditsPosts,
+      user.IsGranted(GrantExport));
 }
 
 // The routes that log in answer with the account and the token too: a Me, as the Me operation does

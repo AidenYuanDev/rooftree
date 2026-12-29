@@ -162,6 +162,24 @@ describe('writing and editing posts', () => {
     assert.equal((await writer.get(`/api/admin/posts/${postId}`)).status, 404)
   })
 
+  test('exporting posts is given and taken by the admin alone, and leaves the other permissions', async () => {
+    assert.equal((await admin.get('/api/auth/me')).json.user.exports, true)
+    assert.equal((await stranger.get('/api/auth/me')).json.user.exports, false)
+    assert.equal((await stranger.put(`/api/admin/users/${stranger.id}/export`, { enabled: true })).status, 403)
+    assert.equal((await admin.put(`/api/admin/users/${stranger.id}/export`, {})).status, 400)
+
+    await admin.put(`/api/admin/users/${stranger.id}/write`, { enabled: true })
+    const given = await admin.put(`/api/admin/users/${stranger.id}/export`, { enabled: true })
+    assert.equal(given.status, 200)
+    assert.deepEqual([given.json.exports, given.json.write], [true, true])
+    assert.equal((await stranger.get('/api/auth/me')).json.user.exports, true)
+
+    await admin.put(`/api/admin/users/${stranger.id}/write`, { enabled: false })
+    assert.match(server.console('account export stranger off'), /writing: off\n {2}exporting: off/)
+    assert.equal((await stranger.get('/api/auth/me')).json.user.exports, false)
+    assert.match(server.console('account export stranger on'), /exporting: on/)
+  })
+
   test('the console: writing, editors, the owner', async () => {
     assert.match(server.console('account write stranger on'), /writing: on/)
     assert.match(server.console('post editor add by-admin stranger publish,editors'), /owner: author[^\n]*\n {2}stranger \(stranger 名\), since .+: its text, publish, editors/)

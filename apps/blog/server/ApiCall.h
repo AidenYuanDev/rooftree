@@ -348,6 +348,7 @@ Rooftree::Task<void> AdminDeleteSession(Rooftree::Server::Session& session, ApiR
 Rooftree::Task<void> AdminOnline(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> AdminSetUserDrive(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> AdminSetUserWrite(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> AdminSetUserExport(Rooftree::Server::Session& session, ApiRequest request);
 // StatsHandlers.cpp
 Rooftree::Task<void> AdminStats(Rooftree::Server::Session& session, ApiRequest request);
 // CommentHandlers.cpp

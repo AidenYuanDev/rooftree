@@ -39,7 +39,10 @@ inline constexpr std::string_view DeniableActions[] = {
 inline constexpr std::string_view GrantDrive = "drive";
 // Writes posts of its own (and edits the ones it is invited to, which needs nothing)
 inline constexpr std::string_view GrantWrite = "write";
-inline constexpr std::string_view GrantableActions[] = {GrantDrive, GrantWrite};
+// Exports posts from their pages, as Markdown or for printing. The pages' own button: a post's text is
+// public, no route refuses it
+inline constexpr std::string_view GrantExport = "export";
+inline constexpr std::string_view GrantableActions[] = {GrantDrive, GrantWrite, GrantExport};
 
 // What an editor of a post may do on top of editing its text (post_editor.rights): publish it (and
 // take it back, or schedule it), change its settings (address, cover, tags, languages, comments),

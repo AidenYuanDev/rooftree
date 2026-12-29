@@ -21,6 +21,7 @@
 | 评论（文章、留言板）、表情回应、有人回复时发邮件提醒（默认关，读者在账号页打开） | `CommentHandlers.cpp`、`ReactionHandlers.cpp` |
 | 段落评论：选中文章的一段来评论，楼主选中处显示 💬 和回复数，讨论在旁边（手机上从底部弹出），点中哪条评论就高亮它的段落；回复默认沿用所回复评论的段落，也可以另选。文章的每个已发布版本都留着，改了以后找不到原文的评论交给作者处理（保留，或在文章里重选），读者在「原文已修改」里看到当时的原文 | `CommentHandlers.cpp`、`PostHandlers.cpp`（`WorkerSyncPostRevisions`）、`web/app/lib/passage.ts`、`components/passages.tsx` |
 | 写作者和协作：管理员给账号开通写作权限后，它拥有自己的文章（`/zh/write`），可以邀请协作者，按人给发布、改设置、管理协作者的权限；多人实时编辑工作副本（`post_draft`），发布后读者才看到；在文章页上直接编辑，Markdown 所见即所得；站点可以要求写作者的发布先审核（`site review`）；公开主页 `/zh/u/<用户名>` | `PostHandlers.cpp`、`PostAccess.h`、`Collab.cpp`、`web/app/components/editor/`、`web/app/routes/write/`、`routes/person.tsx` |
+| 导出文章：在文章页存成 Markdown，或者用浏览器打印、存为 PDF；只给管理员和管理员开通的账号（`account export`） | `web/app/lib/export.ts`、`UserAdminHandlers.cpp` |
 | 版本历史：每次发布和手动保存都留一个版本，可以对比、还原 | `PostHandlers.cpp`（`post_revision`） |
 | 好友：申请、同意、拒绝、解除，看到好友是否在线 | `UserFriendHandlers.cpp`、`web/app/routes/person.tsx`、`routes/account.tsx` |
 | 聊天：广场、好友私聊、群聊（最多 100 人），已读和未读，引用回复、图片和文件、@提醒（不在线时按回复邮件的开关发邮件）、搜索、撤回和编辑、置顶和免打扰、群主管理群；消息只发给能看的人，文件只给能看这个聊天的人下载，版主可以管理广场和群聊 | `ChatHandlers.cpp`、`Chat.h`、`Presence.cpp`、`web/app/components/chat/`、`web/app/routes/chat.tsx` |

@@ -87,10 +87,10 @@ export function Article({
             <div className="rounded-3xl border bg-paper p-6 shadow-sm backdrop-blur-md md:p-10">{editor}</div>
           ) : (
             <>
-              <article className="rise-in rounded-3xl border bg-paper p-6 shadow-sm backdrop-blur-md md:p-10">
+              <article data-post className="rise-in rounded-3xl border bg-paper p-6 shadow-sm backdrop-blur-md md:p-10">
                 <header className="mb-8">
                   {header}
-                  <ReadingNow className="mt-3 block text-sm text-muted-foreground" />
+                  <ReadingNow className="no-export mt-3 block text-sm text-muted-foreground" />
                 </header>
                 {cover && <img src={cover} alt="" className="mb-8 w-full rounded-xl border object-cover" />}
                 <div ref={body}>
@@ -104,7 +104,7 @@ export function Article({
                   <Passages container={body} target={comments.target} lang={lang} enabled={comments.enabled} contentKey={shown} />
                 )}
                 <ImageViewer container={body} contentKey={shown ?? markdown} />
-                <Reactions target={comments.target} className="mt-10 border-t pt-6" />
+                <Reactions target={comments.target} className="no-export mt-10 border-t pt-6" />
               </article>
 
               {(previous || next) && (

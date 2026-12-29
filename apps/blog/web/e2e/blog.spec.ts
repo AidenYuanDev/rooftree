@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { loginAsAdmin, mailTo, settled } from './helpers'
 
@@ -395,6 +396,53 @@ test('two pages edit a post together, live', async ({ page, browser }) => {
   await published.getByRole('button', { name: 'Back to the working copy' }).click()
   await expect(page.getByText('It is the working copy again')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Summary' })).toHaveText('[theirs] Written in an end to end test, together (mine)')
+})
+
+test('the admin exports a post as Markdown and prints it alone; a reader has no such button', async ({ page, browser }) => {
+  const reader = await browser.newPage()
+  await reader.goto('/en/login')
+  await reader.getByLabel('User name or email').fill('reader')
+  await reader.getByLabel('Password', { exact: true }).fill('a long password')
+  await reader.getByRole('button', { name: 'Log in' }).click()
+  await expect(reader.getByRole('button', { name: '读者' })).toBeVisible()
+
+  await loginAsAdmin(page)
+  await page.goto('/en/posts')
+  await settled(page)
+  const post = page.locator('article h2 a').first()
+  const title = await post.innerText()
+  await post.click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await reader.goto(page.url())
+  await expect(reader.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await expect(reader.getByRole('button', { name: '读者' })).toBeVisible()
+  await expect(reader.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
+  await reader.close()
+
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Markdown file' }).click()
+  expect(readFileSync(await (await download).path(), 'utf8')).toContain(`title: ${JSON.stringify(title)}\n`)
+
+  // The dialog itself is the browser's: what it would print
+  await page.evaluate(() => (window.print = () => {}))
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html.dark')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Header and footer in the PDF' }).click()
+  await page.getByRole('menuitem', { name: 'PDF / print' }).click()
+  await expect(page.locator('html[data-export]')).toHaveCount(1)
+  // In the site's theme, though Firefox prints as a light system would
+  await page.emulateMedia({ media: 'print', colorScheme: 'light' })
+  await expect(page.locator('html[data-export].dark')).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await expect(page.locator('header nav').first()).toBeHidden()
+  await expect(page.locator('footer')).toBeHidden()
+  await expect(page.locator('[data-running=top]')).toContainText(title)
+  await expect(page.locator('[data-running=bottom]')).toBeVisible()
+  await expect(page.locator('[data-running=bottom]')).toHaveText(page.url())
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await expect(page.locator('html[data-export], [data-running]')).toHaveCount(0)
 })
 
 test('a reader the admin lets write publishes a post of its own, which names it', async ({ page }) => {
