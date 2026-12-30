@@ -176,11 +176,12 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
   // A new resume's font
   await expect(sheet).toHaveAttribute('data-font', 'sans')
   expect(await wenkai()).toEqual([false, false])
-  await author.getByRole('button', { name: '和博客一样' }).click()
+  expect(await face('p')).toContain('Noto Sans SC')
+  await author.getByRole('button', { name: '文楷 + Geist' }).click()
   await expect(sheet).toHaveAttribute('data-font', 'blog')
-  expect(await wenkai()).toEqual([true, false])
+  expect(await wenkai()).toEqual([true, true])
   await evidence(author, 'preview-blog')
-  await author.getByRole('button', { name: '文楷' }).click()
+  await author.getByRole('button', { name: '文楷', exact: true }).click()
   await expect(sheet).toHaveAttribute('data-font', 'kai')
   await author.reload()
   await settled(author)
@@ -220,7 +221,7 @@ test('the PDF turns its pages where the preview does', async () => {
   for (const [template, font] of [
     ['经典', '黑体'],
     ['现代', '文楷'],
-    ['博客主题', '和博客一样'],
+    ['博客主题', '文楷 + Geist'],
   ] as const) {
     await author.getByRole('button', { name: template, exact: true }).click()
     await expect(author.getByRole('button', { name: template, exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -287,8 +288,9 @@ test('others see what was published, and as much of the contacts as they may', a
   await expect.poll(() => told.length).toBeGreaterThan(0)
   expect(told.join()).not.toContain(link.split('/').at(-1))
   await visitor.setViewportSize({ width: 390, height: 844 })
+  // The sheet follows the window a frame later
+  await expect.poll(() => visitor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await evidence(visitor, 'link-phone')
-  expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   // Not in English
   await visitor.goto('/en/u/linxiao/resume')

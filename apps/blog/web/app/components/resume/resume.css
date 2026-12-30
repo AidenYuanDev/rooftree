@@ -19,18 +19,22 @@
   padding: 13mm 15mm;
   zoom: var(--resume-zoom, 1);
   color: var(--resume-ink);
-  /* data-font=blog: like the site, headings in WenKai and text in the system's sans */
-  --resume-font: var(--font-sans);
-  --resume-heading: var(--font-heading);
-  font-family: var(--resume-font);
+  /* The site's own fonts, not the reader's system's: the same sheet on every computer.
+     data-font=blog: Chinese in WenKai, the rest in Geist; kai: all in WenKai; sans: Noto Sans SC and Geist */
+  font-family: 'Geist Variable', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', serif;
   &[data-font='kai'] {
-    --resume-font: var(--font-heading);
+    font-family: var(--font-heading);
   }
   &[data-font='sans'] {
-    --resume-heading: var(--font-sans);
+    font-family: 'Geist Variable', 'Noto Sans SC Variable', var(--font-sans);
   }
   & :is(h1, h2, h3, h4) {
-    font-family: var(--resume-heading);
+    font-family: inherit;
+  }
+  /* WenKai's bold is hardly bolder than its regular (app.css, reading) */
+  &:is([data-font='blog'], [data-font='kai']) :is(h1, h2, h3, h4, strong, th) {
+    font-weight: 600;
+    -webkit-text-stroke: var(--kai-bold);
   }
   font-size: 11pt;
   line-height: 1.6;
@@ -125,9 +129,9 @@
   & .resume-aside {
     margin-left: auto;
     color: var(--resume-time);
-    font-family: var(--resume-font);
     font-size: 10.5pt;
     font-weight: 400;
+    -webkit-text-stroke: 0;
     white-space: nowrap;
   }
   & p {

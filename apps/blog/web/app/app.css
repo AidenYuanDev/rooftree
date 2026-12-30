@@ -88,6 +88,8 @@
   --chart-4: oklch(0.55 0.08 150);
   --chart-5: oklch(0.4 0.05 283);
   --radius: 0.75rem;
+  /* What the bold of WenKai lacks, as an outline */
+  --kai-bold: 0.02em;
   --sidebar: oklch(0.95 0.02 292);
   --sidebar-foreground: oklch(0.26 0.07 283);
   --sidebar-primary: oklch(0.45 0.16 281);
@@ -215,6 +217,13 @@
   color: var(--ink);
   @variant md {
     font-size: 1.1875rem;
+  }
+  /* WenKai's boldest is a medium: an outline of its own color makes it bold. */
+  & :is(strong, b, th, h1, h2, h3, h4, .cm-lp-strong, .cm-lp-heading) {
+    -webkit-text-stroke: var(--kai-bold);
+  }
+  & :is(code, .cm-lp-mark, .cm-lp-code) {
+    -webkit-text-stroke: 0;
   }
 }
 

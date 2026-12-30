@@ -615,7 +615,7 @@ export const en: Resources = {
     template: 'Style',
     templates: { classic: 'Classic', modern: 'Modern', blog: 'Blog theme' },
     font: 'Font',
-    fonts: { blog: 'Like the blog', kai: 'WenKai', sans: 'Sans' },
+    fonts: { blog: 'WenKai + Geist', kai: 'WenKai', sans: 'Sans' },
     history: 'Published versions',
     historyHint: 'The last 50 in each language.',
     historyEmpty: 'Never published.',

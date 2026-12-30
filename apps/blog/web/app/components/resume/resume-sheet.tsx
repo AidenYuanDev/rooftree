@@ -1,3 +1,5 @@
+// Its files are fetched only for the characters of a resume in it
+import '@fontsource-variable/noto-sans-sc'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { MailIcon, PhoneIcon } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'

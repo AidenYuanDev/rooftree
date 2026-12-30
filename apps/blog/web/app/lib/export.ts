@@ -82,7 +82,7 @@ export function printPost(title: string, running: Running | null) {
 
 // The same with a resume (resume.css), always as by day
 export async function printResume(title: string) {
-  // WenKai comes in many small files, each asked for when a character of it shows; the editor's
+  // The fonts come in many small files, each asked for when a character of it shows; the editor's
   // preview may never have. Without them the dialog would open on another font
   const sheet = document.querySelector<HTMLElement>('[data-resume]')
   if (sheet) {

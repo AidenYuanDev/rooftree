@@ -19,6 +19,10 @@ export default defineConfig({
   // Pre-bundle the dependencies of every page when the dev server starts: discovering them on the first
   // visit to each page reloads it, which breaks a page being used (and the e2e tests on a cold cache)
   optimizeDeps: { entries: ['./app/**/*.tsx'] },
+  build: {
+    // Small fonts stay files: the server's Content-Security-Policy has no data: for them (server/Main.cpp)
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
   server: {
     port: 5173,
     strictPort: true,
