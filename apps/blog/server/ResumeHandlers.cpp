@@ -48,7 +48,7 @@ constexpr std::string_view ShowPublic = "public";
 
 struct Settings {
   std::string Template = "classic";
-  std::string Font = "sans";
+  std::string Font = "blog";
   bool Public = false;
   std::string Link;
   std::string Phone;
@@ -127,22 +127,44 @@ void WorkerEnsureResume(uint32 userId) {
   BlogDatabase.DirectExecute(stmt);
 }
 
-void WorkerSaveSettings(uint32 userId, Settings const& settings) {
+// What a request changes of the settings: none, as it is
+struct SettingsChange {
+  Optional<std::string> Template;
+  Optional<std::string> Font;
+  Optional<bool> Public;
+  Optional<std::string> Phone;
+  Optional<std::string> Email;
+  Optional<std::string> ShowPhone;
+  Optional<std::string> ShowEmail;
+  Optional<std::string> ShowPhoto;
+  Optional<std::string> Link;  // off, on (the one there is, else a new one), new
+};
+
+void WorkerChangeSettings(uint32 userId, SettingsChange const& change) {
   WorkerEnsureResume(userId);
   BlogDatabasePreparedStatement* stmt = BlogDatabase.GetPreparedStatement(BLOG_UPD_RESUME);
-  stmt->setString(0, settings.Template);
-  stmt->setBool(1, settings.Public);
-  if (settings.Link.empty())
-    stmt->setNull(2);
+  auto set = [stmt](uint8 index, Optional<std::string> const& value) {
+    if (value)
+      stmt->setString(index, *value);
+    else
+      stmt->setNull(index);
+  };
+  set(0, change.Template);
+  if (change.Public)
+    stmt->setBool(1, *change.Public);
   else
-    stmt->setString(2, settings.Link);
-  stmt->setString(3, settings.Phone);
-  stmt->setString(4, settings.Email);
-  stmt->setString(5, settings.ShowPhone);
-  stmt->setString(6, settings.ShowEmail);
-  stmt->setString(7, settings.ShowPhoto);
-  stmt->setString(8, settings.Font);
-  stmt->setUInt32(9, userId);
+    stmt->setNull(1);
+  set(2, change.Phone);
+  set(3, change.Email);
+  set(4, change.ShowPhone);
+  set(5, change.ShowEmail);
+  set(6, change.ShowPhoto);
+  set(7, change.Font);
+  set(8, change.Link);
+  std::string token = Rooftree::Server::GenerateToken(24);
+  stmt->setString(9, token);
+  stmt->setString(10, token);
+  stmt->setUInt32(11, userId);
   BlogDatabase.DirectExecute(stmt);
 }
 
@@ -390,8 +412,9 @@ Rooftree::Task<void> SetResumeSettings(Session& session, ApiRequest request) {
   Reader::ResumeSettingsRequest const& in = request->Get<Reader::ResumeSettingsRequest>();
   TableFields fields(request->GetErrors());
   std::vector<std::string_view> const shows{ShowNever, ShowLink, ShowPublic};
-  std::string look = fields.Choice("template", in.template_(), {"classic", "modern", "blog"}, false);
-  std::string font = fields.Choice("font", in.font(), {"sans", "blog", "kai"}, false);
+  std::string look =
+      fields.Choice("template", in.template_(), {"classic", "modern", "blog"}, false);
+  std::string font = fields.Choice("font", in.font(), {"blog", "sans", "kai"}, false);
   std::string phone = fields.Text("phone", in.phone(), 0, MaxPhoneLength, false);
   std::string email;
   if (in.email() && in.email()->size())
@@ -402,33 +425,30 @@ Rooftree::Task<void> SetResumeSettings(Session& session, ApiRequest request) {
   if (!fields.IsValid())
     co_return RespondValidation(request, fields.TakeErrors());
 
-  uint32 userId = request->GetAuth().User.Id;
-  std::string answer = co_await session.OnWorker([=, setPhone = in.phone() != nullptr,
-                                                  setEmail = in.email() != nullptr,
-                                                  open = in.public_(), link = in.link()] {
-    Settings settings = WorkerSettings(userId);
-    auto set = [](std::string& value, std::string const& sent) {
-      if (!sent.empty())
-        value = sent;
-    };
-    set(settings.Template, look);
-    set(settings.Font, font);
-    set(settings.ShowPhone, showPhone);
-    set(settings.ShowEmail, showEmail);
-    set(settings.ShowPhoto, showPhoto);
-    if (setPhone)
-      settings.Phone = phone;
-    if (setEmail)
-      settings.Email = email;
-    if (open)
-      settings.Public = *open;
-    if (link && !*link)
-      settings.Link.clear();
-    else if (link && settings.Link.empty())
-      settings.Link = Rooftree::Server::GenerateToken(24);
-    WorkerSaveSettings(userId, settings);
-    return WorkerMine(userId);
-  });
+  auto sent = [](std::string value) {
+    return value.empty() ? Optional<std::string>() : Optional<std::string>(std::move(value));
+  };
+  SettingsChange change;
+  change.Template = sent(std::move(look));
+  change.Font = sent(std::move(font));
+  change.ShowPhone = sent(std::move(showPhone));
+  change.ShowEmail = sent(std::move(showEmail));
+  change.ShowPhoto = sent(std::move(showPhoto));
+  // "" clears these
+  if (in.phone())
+    change.Phone = std::move(phone);
+  if (in.email())
+    change.Email = std::move(email);
+  if (in.public_())
+    change.Public = *in.public_();
+  if (in.link())
+    change.Link = *in.link() ? "on" : "off";
+
+  std::string answer =
+      co_await session.OnWorker([userId = request->GetAuth().User.Id, change = std::move(change)] {
+        WorkerChangeSettings(userId, change);
+        return WorkerMine(userId);
+      });
   sWorld->GetReadCache().Invalidate();
   request->Respond(std::move(answer));
 }
@@ -438,9 +458,9 @@ Rooftree::Task<void> RenewResumeLink(Session& session, ApiRequest request) {
   if (!CheckMayWrite(request))
     co_return;
   request->Respond(co_await session.OnWorker([userId = request->GetAuth().User.Id] {
-    Settings settings = WorkerSettings(userId);
-    settings.Link = Rooftree::Server::GenerateToken(24);
-    WorkerSaveSettings(userId, settings);
+    SettingsChange change;
+    change.Link = "new";
+    WorkerChangeSettings(userId, change);
     return WorkerMine(userId);
   }));
 }

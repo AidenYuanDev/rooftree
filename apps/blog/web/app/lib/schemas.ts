@@ -878,8 +878,8 @@ export const resumeTemplates = ['classic', 'modern', 'blog'] as const
 export const ResumeTemplate = z.enum(resumeTemplates)
 export type ResumeTemplate = z.infer<typeof ResumeTemplate>
 
-// Noto Sans SC (a new resume's), Chinese in WenKai and the rest in Geist, all in WenKai
-export const resumeFonts = ['sans', 'blog', 'kai'] as const
+// Chinese in WenKai and the rest in Geist (a new resume's), Noto Sans SC, all in WenKai
+export const resumeFonts = ['blog', 'sans', 'kai'] as const
 export const ResumeFont = z.enum(resumeFonts)
 export type ResumeFont = z.infer<typeof ResumeFont>
 

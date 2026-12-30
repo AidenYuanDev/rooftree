@@ -58,7 +58,7 @@ describe('resumes', () => {
     const mine = await ann.get('/api/resume')
     assert.equal(mine.status, 200)
     assert.deepEqual(mine.json, {
-      settings: { template: 'classic', font: 'sans', public: false, link: null, phone: '', email: '', showPhone: 'never', showEmail: 'never', showPhoto: 'never' },
+      settings: { template: 'classic', font: 'blog', public: false, link: null, phone: '', email: '', showPhone: 'never', showEmail: 'never', showPhoto: 'never' },
       texts: [],
       photo: null,
     })
@@ -147,6 +147,19 @@ describe('resumes', () => {
     assert.deepEqual(invalid.json.error.fields, { template: 'invalid', font: 'invalid', email: 'invalid', showPhone: 'invalid' })
     // "" clears one
     assert.equal((await ann.patch('/api/resume', { phone: '' })).json.settings.phone, '')
+  })
+
+  test('settings changed at the same time are all kept', async () => {
+    const before = (await ann.get('/api/resume')).json.settings
+    for (let round = 0; round < 20; round++) {
+      const sent = { phone: `1${round}`, email: `a${round}@work.example`, public: round % 2 === 0, template: round % 2 ? 'modern' : 'blog' }
+      const answers = await Promise.all(Object.entries(sent).map(([key, value]) => ann.patch('/api/resume', { [key]: value })))
+      assert.ok(answers.every((answer) => answer.status === 200))
+      const { phone, email, public: open, template } = (await ann.get('/api/resume')).json.settings
+      assert.deepEqual({ phone, email, public: open, template }, sent)
+    }
+    const { link: _link, ...rest } = before
+    await ann.patch('/api/resume', rest)
   })
 
   test('the photo: checked at every read, never cached', async () => {

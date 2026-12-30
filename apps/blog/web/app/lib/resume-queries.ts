@@ -53,6 +53,8 @@ function useChangeMine<Input>(change: (input: Input) => Promise<ResumeMine>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: change,
+    // One after the other: an earlier answer must not come last
+    scope: { id: 'resume' },
     onSuccess: (changed) => queryClient.setQueryData<ResumeMine>(mineKey, (mine) => (mine ? { ...changed, texts: mine.texts } : changed)),
   })
 }

@@ -174,10 +174,6 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
       .evaluate((element) => getComputedStyle(element).fontFamily)
   const wenkai = async () => [await face('h2'), await face('p')].map((family) => family.includes('WenKai'))
   // A new resume's font
-  await expect(sheet).toHaveAttribute('data-font', 'sans')
-  expect(await wenkai()).toEqual([false, false])
-  expect(await face('p')).toContain('Noto Sans SC')
-  await author.getByRole('button', { name: '文楷 + Geist' }).click()
   await expect(sheet).toHaveAttribute('data-font', 'blog')
   expect(await wenkai()).toEqual([true, true])
   await evidence(author, 'preview-blog')
@@ -190,7 +186,8 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
   await pdf(author, 'modern-kai')
   await author.getByRole('button', { name: '黑体' }).click()
   await expect(sheet).toHaveAttribute('data-font', 'sans')
-  expect(await face('h2')).not.toContain('WenKai')
+  expect(await wenkai()).toEqual([false, false])
+  expect(await face('p')).toContain('Noto Sans SC')
   await author.getByRole('tab', { name: '预览' }).click()
   await evidence(author, 'preview-sans')
 

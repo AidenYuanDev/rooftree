@@ -1128,10 +1128,15 @@ void BlogDatabaseConnection::DoPrepareStatements() {
       "r.show_photo, p.updated_at, r.font FROM resume r "
       "LEFT JOIN resume_photo p ON p.user_id = r.user_id "
       "WHERE r.user_id = ?");
+  // NULL: as it is. In one statement, for two changes may come at the same time
   PrepareStatement(
       BLOG_UPD_RESUME,
-      "UPDATE resume SET template = ?, is_public = ?, link_token = ?, phone = ?, email = ?, "
-      "show_phone = ?, show_email = ?, show_photo = ?, font = ?, updated_at = utc_now() "
+      "UPDATE resume SET template = COALESCE(?, template), is_public = COALESCE(?, is_public), "
+      "phone = COALESCE(?, phone), email = COALESCE(?, email), "
+      "show_phone = COALESCE(?, show_phone), show_email = COALESCE(?, show_email), "
+      "show_photo = COALESCE(?, show_photo), font = COALESCE(?, font), "
+      "link_token = CASE ?::text WHEN 'off' THEN NULL WHEN 'on' THEN COALESCE(link_token, ?) "
+      "WHEN 'new' THEN ? ELSE link_token END, updated_at = utc_now() "
       "WHERE user_id = ?");
   PrepareStatement(BLOG_DEL_RESUME, "DELETE FROM resume WHERE user_id = ?");
   PrepareStatement(
