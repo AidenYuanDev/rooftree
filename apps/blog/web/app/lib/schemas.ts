@@ -874,7 +874,7 @@ export type XuiLink = z.infer<typeof XuiLink>
 export const XuiQr = z.object({ svg: z.string() })
 
 // Resumes (ResumeHandlers.cpp)
-export const resumeTemplates = ['classic', 'modern'] as const
+export const resumeTemplates = ['classic', 'modern', 'blog'] as const
 export const ResumeTemplate = z.enum(resumeTemplates)
 export type ResumeTemplate = z.infer<typeof ResumeTemplate>
 

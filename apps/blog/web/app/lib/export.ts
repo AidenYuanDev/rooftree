@@ -2,6 +2,7 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
+import { paginate } from './resume-pages'
 import type { Post } from './schemas'
 
 // A post taken out of the site: its Markdown as a file, or its page printed (to paper, or to a PDF by the
@@ -79,7 +80,7 @@ export function printPost(title: string, running: Running | null) {
   return printAlone('[data-post]', 'post', title, running ? runningLines(title, running) : [])
 }
 
-// The same with a resume (resume.css), always on white
+// The same with a resume (resume.css), always as by day
 export async function printResume(title: string) {
   // WenKai comes in many small files, each asked for when a character of it shows; the editor's
   // preview may never have. Without them the dialog would open on another font
@@ -89,7 +90,16 @@ export async function printResume(title: string) {
     const loads = [...families].flatMap((family) =>
       [400, 700].map((weight) => document.fonts.load(`${weight} 16px ${family}`, sheet.textContent)),
     )
+    // And the painting, if it stands at the top
+    const painting = /url\("([^"]+)"\)/.exec(getComputedStyle(sheet.querySelector('header') ?? sheet).backgroundImage)?.[1]
+    if (painting)
+      loads.push(
+        Object.assign(new Image(), { src: painting })
+          .decode()
+          .then(() => []),
+      )
     await Promise.race([Promise.allSettled(loads), new Promise((resolve) => setTimeout(resolve, imageWait))])
+    paginate(sheet)
   }
   return printAlone('[data-resume]', 'resume', title, [])
 }

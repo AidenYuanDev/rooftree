@@ -1,8 +1,10 @@
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { MailIcon, PhoneIcon } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { apiOrigin } from '~/lib/api'
 import { rehypeResume } from '~/lib/resume'
+import { paginate } from '~/lib/resume-pages'
 import type { Lang, ResumeFont, ResumeTemplate } from '~/lib/schemas'
 
 export interface SheetResume {
@@ -24,40 +26,92 @@ const components: Components = {
 }
 const disallowed = ['img']
 
-// A resume on its sheet of paper, white by day and by night, as the PDF has it. The looks are in
+// A4 at 96 pixels an inch, and the width under which a sheet scaled down is too small to read
+const sheetWidth = (210 * 96) / 25.4
+const smallest = 600
+
+// Puts the resume on its sheets, and those in the width there is: scaled down a little if need be; on a
+// phone the text flows on one long sheet
+function usePages(resume: SheetResume) {
+  const ref = useRef<HTMLElement>(null)
+  const [pages, setPages] = useState(1)
+  const [width, setWidth] = useState(sheetWidth)
+  const { lang, template, font, name, headline, body, phone, email, photo } = resume
+
+  useLayoutEffect(() => {
+    const update = () => {
+      if (ref.current) setPages(paginate(ref.current))
+    }
+    update()
+    // A font that comes later is wider or narrower. (Not in the tests' DOM)
+    const fonts = document.fonts as FontFaceSet | undefined
+    fonts?.addEventListener('loadingdone', update)
+    return () => fonts?.removeEventListener('loadingdone', update)
+  }, [lang, template, font, name, headline, body, phone, email, photo])
+
+  useLayoutEffect(() => {
+    const frame = ref.current?.parentElement
+    if (!frame) return
+    // 0: hidden, in the editor's other tab
+    const update = () => setWidth((current) => frame.clientWidth || current)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+
+  return { ref, pages, flow: width < smallest, zoom: Math.min(1, width / sheetWidth) }
+}
+
+// A resume on its sheets of A4, bright by day and by night, as the PDF has it. The looks are in
 // resume.css, by data-template and data-font
 export function ResumeSheet({ resume }: { resume: SheetResume }) {
   const { lang, template, font, name, headline, body, phone, email, photo } = resume
+  const { ref, pages, flow, zoom } = usePages(resume)
   return (
-    <article data-resume data-template={template} data-font={font} lang={lang} className="resume">
-      <header>
-        <div className="resume-who">
-          <h1>{name}</h1>
-          {headline && <p className="resume-headline">{headline}</p>}
-          {(phone || email) && (
-            <p className="resume-contacts">
-              {phone && (
-                <span>
-                  <PhoneIcon aria-hidden />
-                  {phone}
-                </span>
-              )}
-              {email && (
-                <a href={`mailto:${email}`}>
-                  <MailIcon aria-hidden />
-                  {email}
-                </a>
-              )}
-            </p>
-          )}
+    <div className="resume-frame">
+      <article
+        ref={ref}
+        data-resume
+        data-template={template}
+        data-font={font}
+        data-flow={flow || undefined}
+        lang={lang}
+        className="resume"
+        style={{ '--resume-pages': pages, '--resume-zoom': zoom } as CSSProperties}
+      >
+        {Array.from({ length: pages }, (_, page) => (
+          <div key={page} aria-hidden className="resume-paper" style={{ '--resume-page': page } as CSSProperties} />
+        ))}
+        <header>
+          <div className="resume-who">
+            <h1>{name}</h1>
+            {headline && <p className="resume-headline">{headline}</p>}
+            {(phone || email) && (
+              <p className="resume-contacts">
+                {phone && (
+                  <span>
+                    <PhoneIcon aria-hidden />
+                    {phone}
+                  </span>
+                )}
+                {email && (
+                  <a href={`mailto:${email}`}>
+                    <MailIcon aria-hidden />
+                    {email}
+                  </a>
+                )}
+              </p>
+            )}
+          </div>
+          {photo && <img src={`${apiOrigin}${photo}`} alt={name} className="resume-photo" />}
+        </header>
+        <div className="resume-body">
+          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeResume]} components={components} disallowedElements={disallowed}>
+            {body}
+          </ReactMarkdown>
         </div>
-        {photo && <img src={`${apiOrigin}${photo}`} alt={name} className="resume-photo" />}
-      </header>
-      <div className="resume-body">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeResume]} components={components} disallowedElements={disallowed}>
-          {body}
-        </ReactMarkdown>
-      </div>
-    </article>
+      </article>
+    </div>
   )
 }

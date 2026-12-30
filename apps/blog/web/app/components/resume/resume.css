@@ -1,20 +1,23 @@
-/* A resume's sheet (resume-sheet.tsx): dark ink on white whatever the site's theme, in sizes of print,
-   so the page and the PDF look the same. A template is a data-template with its own rules */
+/* A resume's sheets of A4 (resume-sheet.tsx): dark ink on white whatever the site's theme, in sizes of
+   print, so the page and the PDF look the same. lib/resume-pages.ts knows the height, the padding and
+   the gap too. A template is a data-template with its own rules */
 .resume {
   --resume-ink: #1f2328;
   --resume-soft: #57606a;
   --resume-time: #3d444d;
   --resume-line: #d0d7de;
   --resume-accent: #1f2328;
+  --resume-paper: white;
+  --resume-gap: 8mm;
   color-scheme: light;
-  max-width: 210mm;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: calc(var(--resume-pages, 1) * (297mm + var(--resume-gap)) - var(--resume-gap));
   margin-inline: auto;
-  padding: clamp(1.25rem, 5vw, 14mm) clamp(1.1rem, 5vw, 15mm);
-  border-radius: var(--radius-lg);
-  background: white;
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 12%),
-    0 8px 30px rgb(0 0 0 / 12%);
+  padding: 13mm 15mm;
+  zoom: var(--resume-zoom, 1);
   color: var(--resume-ink);
   /* data-font=blog: like the site, headings in WenKai and text in the system's sans */
   --resume-font: var(--font-sans);
@@ -32,6 +35,19 @@
   font-size: 11pt;
   line-height: 1.6;
   overflow-wrap: anywhere;
+
+  & .resume-paper {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--resume-page) * (297mm + var(--resume-gap)));
+    z-index: -1;
+    height: 297mm;
+    border-radius: 2px;
+    background: var(--resume-paper);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 12%),
+      0 8px 30px rgb(0 0 0 / 12%);
+  }
 
   & header {
     display: flex;
@@ -184,11 +200,20 @@
     border: 1px solid var(--resume-line);
     text-align: left;
   }
-  /* "---": where the PDF starts a new page */
+  /* "---": a new sheet */
   & hr {
     margin: 1.2em 0;
     border: 0;
     border-top: 1px dashed var(--resume-line);
+  }
+
+  &:not([data-flow]) {
+    & hr {
+      visibility: hidden;
+    }
+    & .resume-body [data-page-start] {
+      margin-top: var(--resume-turn);
+    }
   }
 
   /* One column, black on white: what a recruiter's program reads best */
@@ -219,6 +244,109 @@
       color: var(--resume-accent);
     }
   }
+
+  /* The site by day (app.css, :root): the painting at the top, indigo ink, the sun's gold */
+  &[data-template='blog'] {
+    --resume-paper: #fbfaff;
+    --resume-ink: #26244a;
+    --resume-soft: #55527f;
+    --resume-line: #d3cfe8;
+    --resume-accent: #4a3fa8;
+    --resume-time: #40388f;
+    --resume-gold: #dda63f;
+    & header {
+      align-items: center;
+      min-height: 46mm;
+      margin: -13mm -15mm 0;
+      padding: 7mm 15mm;
+      background:
+        linear-gradient(to top, var(--resume-paper), transparent 9mm),
+        linear-gradient(to right, rgb(251 250 255 / 94%) 30%, rgb(251 250 255 / 72%) 55%, rgb(251 250 255 / 12%) 85%),
+        url('/scenery/day-wide-2x.webp') center 58% / cover no-repeat;
+    }
+    & h1 {
+      color: #2f2872;
+      letter-spacing: 0.04em;
+    }
+    & .resume-headline {
+      color: var(--resume-ink);
+    }
+    & .resume-photo {
+      border: 1mm solid white;
+      border-radius: 2mm;
+      box-shadow: 0 1mm 4mm rgb(38 36 74 / 30%);
+    }
+    & h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      padding-bottom: 0.2em;
+      border-bottom: 1px solid var(--resume-line);
+      &::before {
+        content: '';
+        flex: none;
+        width: 0.3em;
+        height: 1em;
+        border-radius: 1em;
+        background: var(--resume-gold);
+      }
+    }
+    & li::marker {
+      color: var(--resume-gold);
+    }
+    & a {
+      text-decoration-color: var(--resume-gold);
+    }
+    & code {
+      background: #f7e9ee;
+      color: #a8293f;
+    }
+    & pre {
+      background: #f0eefa;
+      & code {
+        background: none;
+        color: inherit;
+      }
+    }
+  }
+
+  /* A phone: the text as wide as the screen, on one long sheet. The PDF is on A4 all the same */
+  &[data-flow] {
+    @media screen {
+      width: auto;
+      min-height: 0;
+      padding: 1.25rem 1.1rem;
+      border-radius: var(--radius-lg);
+      background: var(--resume-paper);
+      box-shadow:
+        0 1px 3px rgb(0 0 0 / 12%),
+        0 8px 30px rgb(0 0 0 / 12%);
+      zoom: 1;
+      & .resume-paper {
+        display: none;
+      }
+      &[data-template='blog'] header {
+        margin: -1.25rem -1.1rem 0;
+        padding: 1.25rem 1.1rem;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      }
+    }
+  }
+}
+
+/* As wide as there is room, never as its sheets */
+.resume-frame {
+  width: 100%;
+  min-width: 0;
+}
+/* Where lib/resume-pages.ts measures, never seen */
+.resume-measure {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 210mm;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Printed alone (lib/export.ts) */
@@ -240,15 +368,32 @@
       backdrop-filter: none;
       animation: none;
     }
+    /* The tint of the paper, on every sheet to its edges (app.css has a post's) */
+    &:has([data-resume][data-template='blog']) {
+      background: #fbfaff;
+      & body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: #fbfaff;
+      }
+    }
     & .resume {
-      max-width: none;
+      width: auto;
+      min-height: 0;
       margin: 0;
-      /* On every sheet: the page itself has no margins */
-      padding: 13mm 15mm;
+      zoom: 1;
+      /* The padding on every sheet: the page itself has no margins */
       box-decoration-break: clone;
-      border-radius: 0;
-      box-shadow: none;
       print-color-adjust: exact;
+      & .resume-paper {
+        display: none;
+      }
+      & .resume-body [data-page-start] {
+        break-before: page;
+        margin-top: 0;
+      }
       & :is(h2, h3, h4) {
         break-after: avoid;
       }
@@ -260,10 +405,7 @@
         break-inside: auto;
       }
       & hr {
-        break-after: page;
-        height: 0;
-        margin: 0;
-        border: 0;
+        display: none;
       }
     }
   }

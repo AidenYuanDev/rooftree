@@ -152,6 +152,7 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
   expect(Math.abs(right)).toBeLessThan(1)
   await evidence(author, 'preview-classic')
   // --- starts the second page
+  await expect(sheet.locator('.resume-paper')).toHaveCount(2)
   expect(await pdf(author, 'classic')).toBe(2)
 
   await author.getByRole('button', { name: '现代' }).click()
@@ -159,7 +160,7 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
   await author.emulateMedia({ colorScheme: 'dark' })
   await expect(author.locator('html.dark')).toHaveCount(1)
   // White paper at night too
-  await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(sheet.locator('.resume-paper').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await author.waitForTimeout(600) // the colours fade over
   await evidence(author, 'preview-modern-dark')
   expect(await pdf(author, 'modern')).toBe(2)
@@ -192,12 +193,58 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
   await author.getByRole('tab', { name: '预览' }).click()
   await evidence(author, 'preview-sans')
 
+  await author.getByRole('button', { name: '博客主题' }).click()
+  await expect(author.locator('[data-resume][data-template=blog]')).toBeVisible()
+  await evidence(author, 'preview-blog-theme')
+  expect(await pdf(author, 'blog-theme')).toBe(2)
+
   await author.getByRole('switch', { name: '带照片' }).click()
   await expect(sheet.locator('.resume-photo')).toHaveCount(0)
   await pdf(author, 'modern-no-photo')
   await author.getByRole('switch', { name: '带照片' }).click()
   // The draft alone is nobody else's
   expect((await author.request.get('/api/people/linxiao/resume?lang=zh')).status()).toBe(404)
+})
+
+test('the PDF turns its pages where the preview does', async () => {
+  test.slow()
+  const job = (index: number) =>
+    `### 第 ${index} 家公司 - 工程师 | 20${index + 10}.01 - 20${index + 11}.01\n\n一段说明，${'写得长一点，要占好几行才行，'.repeat(index % 4)}就这样。\n\n` +
+    `- 第一件事，${'细节'.repeat((index * 7) % 40)}\n  - 其中一部分\n  - 另一部分\n- 第二件事\n`
+  const long = `## 工作经历\n\n${Array.from({ length: 14 }, (_, index) => job(index + 1)).join('\n')}\n## 技能\n\n| 语言 | 年数 |\n| - | - |\n| C++ | 6 |\n`
+  await author.getByRole('tab', { name: '编辑' }).click()
+  await author.locator('.cm-content').fill(long)
+  await expect(author.getByRole('status').filter({ hasText: '草稿已保存' })).toBeVisible()
+  await author.getByRole('tab', { name: '预览' }).click()
+  const sheet = author.locator('[data-resume]')
+  for (const [template, font] of [
+    ['经典', '黑体'],
+    ['现代', '文楷'],
+    ['博客主题', '和博客一样'],
+  ] as const) {
+    await author.getByRole('button', { name: template, exact: true }).click()
+    await expect(author.getByRole('button', { name: template, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await author.getByRole('button', { name: font, exact: true }).click()
+    await expect(author.getByRole('button', { name: font, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await settled(author)
+    const papers = await sheet.locator('.resume-paper').count()
+    expect(papers).toBeGreaterThan(2)
+    expect(await sheet.locator('[data-page-start]').count()).toBe(papers - 1)
+    // Nothing of the text is between two sheets
+    const between = await sheet.evaluate((article) => {
+      const papers = [...article.querySelectorAll('.resume-paper')].map((paper) => paper.getBoundingClientRect())
+      return [...article.querySelectorAll('.resume-body :is(h2, h3, p, li > ul > li, table)')].filter((element) => {
+        const { top, bottom } = element.getBoundingClientRect()
+        return !papers.some((paper) => top >= paper.top + 30 && bottom <= paper.bottom - 30)
+      }).length
+    })
+    expect(between).toBe(0)
+    expect(await pdf(author, `long-${template}`)).toBe(papers)
+    await evidence(author, `long-${template}`)
+  }
+  await author.getByRole('tab', { name: '编辑' }).click()
+  await author.locator('.cm-content').fill(body)
+  await expect(author.getByRole('status').filter({ hasText: '草稿已保存' })).toBeVisible()
 })
 
 test('others see what was published, and as much of the contacts as they may', async ({ browser }) => {
@@ -224,6 +271,9 @@ test('others see what was published, and as much of the contacts as they may', a
   await expect(sheet).not.toContainText('138 0000 0000')
   await expect(sheet).not.toContainText('linxiao@example.com')
   await expect(visitor.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+  // A4, at 96 pixels an inch
+  const paper = (await sheet.locator('.resume-paper').first().boundingBox())!
+  expect([Math.round(paper.width), Math.round(paper.height)]).toEqual([794, 1123])
   await evidence(visitor, 'public')
 
   // The link's page has the phone number too; the server hears of neither the link nor who follows it

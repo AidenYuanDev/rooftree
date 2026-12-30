@@ -123,10 +123,10 @@ describe('resumes', () => {
     const token = set.json.settings.link
     assert.match(token, /^[A-Za-z0-9_-]{32}$/)
     // Kept by a change of something else, and by asking for one again
-    assert.equal((await ann.patch('/api/resume', { template: 'modern', font: 'kai', link: true })).json.settings.link, token)
+    assert.equal((await ann.patch('/api/resume', { template: 'blog', font: 'kai', link: true })).json.settings.link, token)
 
     const open = (await nobody.get('/api/people/ann/resume')).json
-    assert.deepEqual([open.template, open.font, open.phone, open.email], ['modern', 'kai', null, 'ann@work.example'])
+    assert.deepEqual([open.template, open.font, open.phone, open.email], ['blog', 'kai', null, 'ann@work.example'])
     const linked = (await nobody.get(`/api/resume-links/${token}`)).json
     assert.deepEqual([linked.phone, linked.email], ['123 456', 'ann@work.example'])
 

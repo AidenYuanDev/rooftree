@@ -1030,7 +1030,7 @@ table ResumeText {
 }
 
 table ResumeSettings {
-  template:string;          // classic, modern
+  template:string;          // classic, modern, blog
   public:bool;              // at /u/<username>/resume
   link:string (json_null);  // the token of its link, none without one
   phone:string;

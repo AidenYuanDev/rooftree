@@ -390,7 +390,7 @@ Rooftree::Task<void> SetResumeSettings(Session& session, ApiRequest request) {
   Reader::ResumeSettingsRequest const& in = request->Get<Reader::ResumeSettingsRequest>();
   TableFields fields(request->GetErrors());
   std::vector<std::string_view> const shows{ShowNever, ShowLink, ShowPublic};
-  std::string look = fields.Choice("template", in.template_(), {"classic", "modern"}, false);
+  std::string look = fields.Choice("template", in.template_(), {"classic", "modern", "blog"}, false);
   std::string font = fields.Choice("font", in.font(), {"sans", "blog", "kai"}, false);
   std::string phone = fields.Text("phone", in.phone(), 0, MaxPhoneLength, false);
   std::string email;
