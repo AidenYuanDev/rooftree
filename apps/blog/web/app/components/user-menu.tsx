@@ -1,5 +1,6 @@
 import {
   CloudIcon,
+  FileUserIcon,
   HardDriveIcon,
   LogOutIcon,
   MessageCircleIcon,
@@ -94,6 +95,12 @@ export function UserMenu() {
           <Link to={localePath(lang, '/chat')}>
             <MessageCircleIcon />
             {t('nav.chat')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to={localePath(lang, '/resume')}>
+            <FileUserIcon />
+            {t('nav.resume')}
           </Link>
         </DropdownMenuItem>
         {user.drive && (

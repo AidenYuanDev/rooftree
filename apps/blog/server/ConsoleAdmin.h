@@ -25,9 +25,10 @@
  *   upload <file>                                  an image for posts, its address
  *   account show|sessions|kick [session]|reset-mail <account>
  *   account create <name> <email> [display name], account role <account> user|moderator
- *   account deny|allow <account> comment|react|avatar|friend
+ *   account deny|allow <account> comment|react|avatar|friend|chat|resume
  *   account drive <account> on|off [size like 5G|default] [trash days|default]
  *   account write <account> on|off, account export <account> on|off
+ *   resume list [page], resume show <account> [zh|en]      the public ones
  *   online, stats [days], status
  *
  * <post> is a slug or an id, <account> a user name or an address, <file> a path on the server.

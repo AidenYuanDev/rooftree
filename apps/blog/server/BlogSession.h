@@ -98,6 +98,10 @@ class BlogSession final : public Rooftree::Server::Session {
   Rooftree::Task<void> HandleDriveDownload(Request request);
   // ChatHandlers.cpp: a chat message's file
   Rooftree::Task<void> HandleChatFile(Request request);
+  // ResumeHandlers.cpp: a resume's photo, to its owner, to those with the link, to everyone
+  Rooftree::Task<void> HandleMyResumePhoto(Request request);
+  Rooftree::Task<void> HandlePersonResumePhoto(Request request);
+  Rooftree::Task<void> HandleLinkedResumePhoto(Request request);
   Rooftree::Task<void> HandleDriveZip(Request request);
   Rooftree::Task<void> HandleDriveThumb(Request request);
   Rooftree::Task<void> HandleDriveSetThumb(Request request);

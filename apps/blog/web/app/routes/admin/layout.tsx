@@ -14,6 +14,7 @@ const sections = [
   ['/comments', 'admin.comments', true],
   ['/users', 'admin.users', true],
   ['/drives', 'admin.drives', false],
+  ['/resumes', 'admin.resumes', false],
   ['/stats', 'admin.stats', false],
   ['/tags', 'admin.tags', false],
   ['/friends', 'admin.friends', false],

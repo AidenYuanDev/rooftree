@@ -844,7 +844,9 @@ Rooftree::Task<void> GetPerson(Session& session, ApiRequest request) {
             posts.push_back(PostSummaryTable(builder, ReadPostSummary(rows->Fetch()), lang));
           } while (rows->NextRow());
         }
-        builder.Finish(Reader::CreatePerson(builder, person, since, builder.CreateVector(posts)));
+        builder.Finish(
+            Reader::CreatePerson(
+                builder, person, since, builder.CreateVector(posts), fields[5].GetBool()));
         return Bytes(builder);
       });
   if (!answer)
@@ -2498,7 +2500,7 @@ Rooftree::Task<void> BlogSession::HandleSitemap(Request request) {
 void BlogSession::HandleRobots(Request const& request) {
   std::string text = "User-agent: *\n";
   for (std::string_view lang : {"zh", "en"}) {
-    for (std::string_view page : {"/admin", "/account", "/status", "/proxy"})
+    for (std::string_view page : {"/admin", "/account", "/status", "/proxy", "/resume"})
       text += Rooftree::StringFormat("Disallow: /{}{}\n", lang, page);
   }
   text += "\nSitemap: " + sWorld->GetSettings().PublicOrigin + "/sitemap.xml\n";

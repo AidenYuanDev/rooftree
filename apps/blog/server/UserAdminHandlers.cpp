@@ -520,7 +520,8 @@ Rooftree::Task<void> AdminDeleteUser(Session& session, ApiRequest request) {
     } else {
       Drive::WorkerDeleteAccountDrive(id, driveDirectory);
       for (BlogDatabaseStatements statement :
-           {BLOG_DEL_USER_IDENTITIES, BLOG_DEL_USER_ALL_EMAIL_TOKENS, BLOG_DEL_USER_SESSIONS}) {
+           {BLOG_DEL_USER_IDENTITIES, BLOG_DEL_USER_ALL_EMAIL_TOKENS, BLOG_DEL_USER_SESSIONS,
+            BLOG_DEL_RESUME}) {
         stmt = BlogDatabase.GetPreparedStatement(statement);
         stmt->setUInt32(0, id);
         BlogDatabase.DirectExecute(stmt);

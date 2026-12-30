@@ -129,8 +129,12 @@ JsonRequest ChatFileFromMultipart(
           reinterpret_cast<char const*>(builder.GetBufferPointer()), builder.GetSize())};
 }
 
-// An account's picture: the multipart's file
-JsonRequest AvatarFromMultipart(std::string_view contentType, std::string_view body) {
+// A picture alone, an account's or its resume's: the multipart's file. create makes the request's table
+template <typename Create>
+JsonRequest PictureFromMultipart(
+    std::string_view contentType,
+    std::string_view body,
+    Create create) {
   Optional<std::vector<Rooftree::Net::Http::MultipartPart>> parts =
       Rooftree::Net::Http::ParseMultipartFormData(contentType, body);
   if (!parts)
@@ -143,7 +147,7 @@ JsonRequest AvatarFromMultipart(std::string_view contentType, std::string_view b
                   ? builder.CreateVector(
                         reinterpret_cast<uint8 const*>(file->Data.data()), file->Data.size())
                   : 0;
-  builder.Finish(Reader::CreateAvatarUploadRequest(builder, data));
+  builder.Finish(create(builder, data));
   return {
       .Request = std::string(
           reinterpret_cast<char const*>(builder.GetBufferPointer()), builder.GetSize())};
@@ -170,7 +174,9 @@ JsonRequest RequestFromJson(
       operation.Opcode.Value == uint16(Admin::Opcode::PostsUpload))
     return UploadFromMultipart(contentType, body, path);
   if (operation.Opcode.Value == uint16(Reader::Opcode::AvatarUpload))
-    return AvatarFromMultipart(contentType, body);
+    return PictureFromMultipart(contentType, body, &Reader::CreateAvatarUploadRequest);
+  if (operation.Opcode.Value == uint16(Reader::Opcode::ResumePhotoSet))
+    return PictureFromMultipart(contentType, body, &Reader::CreateResumePhotoRequest);
   if (operation.Opcode.Value == uint16(Reader::Opcode::ChatFileSend))
     return ChatFileFromMultipart(contentType, body, path);
 

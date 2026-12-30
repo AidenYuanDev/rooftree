@@ -75,9 +75,28 @@ function runningLines(title: string, { site, url }: Running): HTMLElement[] {
 
 // The browser's print dialog with the post alone (app.css, [data-export]), in the theme the site is in; the
 // title is the file name it offers
-export async function printPost(title: string, running: Running | null) {
+export function printPost(title: string, running: Running | null) {
+  return printAlone('[data-post]', 'post', title, running ? runningLines(title, running) : [])
+}
+
+// The same with a resume (resume.css), always on white
+export async function printResume(title: string) {
+  // WenKai comes in many small files, each asked for when a character of it shows; the editor's
+  // preview may never have. Without them the dialog would open on another font
+  const sheet = document.querySelector<HTMLElement>('[data-resume]')
+  if (sheet) {
+    const families = new Set([sheet, ...sheet.querySelectorAll('h1, h2, h3, h4')].map((element) => getComputedStyle(element).fontFamily))
+    const loads = [...families].flatMap((family) =>
+      [400, 700].map((weight) => document.fonts.load(`${weight} 16px ${family}`, sheet.textContent)),
+    )
+    await Promise.race([Promise.allSettled(loads), new Promise((resolve) => setTimeout(resolve, imageWait))])
+  }
+  return printAlone('[data-resume]', 'resume', title, [])
+}
+
+async function printAlone(selector: string, kind: 'post' | 'resume', title: string, lines: HTMLElement[]) {
   // Images further down load only when scrolled to
-  const images = [...document.querySelectorAll<HTMLImageElement>('[data-post] img')]
+  const images = [...document.querySelectorAll<HTMLImageElement>(`${selector} img`)]
   for (const image of images) image.loading = 'eager'
   await Promise.race([Promise.allSettled(images.map((image) => image.decode())), new Promise((resolve) => setTimeout(resolve, imageWait))])
 
@@ -86,8 +105,7 @@ export async function printPost(title: string, running: Running | null) {
   // No margins of the page: browsers print the address and the date there, and leave them white. The
   // article has its own
   const page = document.createElement('style')
-  page.textContent = '@page { margin: 0 }'
-  const lines = running ? runningLines(title, running) : []
+  page.textContent = kind === 'resume' ? '@page { size: A4; margin: 0 }' : '@page { margin: 0 }'
   window.addEventListener(
     'afterprint',
     () => {
@@ -100,7 +118,7 @@ export async function printPost(title: string, running: Running | null) {
   )
   document.head.append(page)
   document.body.append(...lines)
-  root.dataset.export = ''
+  root.dataset.export = kind
   document.title = title
   window.print()
 }

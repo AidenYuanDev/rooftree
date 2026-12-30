@@ -74,6 +74,7 @@ enum Opcode : ushort {
   ChatMessageDelete = 0x01D2,
   ChatChannelClear = 0x01D3,
   ChatGroupDelete = 0x01D4,
+  ResumesList = 0x01E0,
 }
 
 // What has nothing more to say than that it worked: a delete, a mail sent
@@ -805,6 +806,28 @@ table ChatChannelRequest {
 // How many messages went
 table ChatRemoved {
   removed:uint;
+}
+
+// Resumes (ResumeHandlers.cpp): the public ones, which everyone reads. Not the private ones and those
+// with a link only: their owners'. Taken down by denying the account "resume"
+
+table ResumesListRequest {
+  page:uint = null;
+}
+
+table ResumeItem {
+  userId:uint;
+  username:string;
+  displayName:string;
+  name:string;              // on the resume, in the first language it is published in
+  langs:[string];
+  updatedAt:string;
+  denied:bool;              // taken down
+}
+
+table ResumesList {
+  resumes:[ResumeItem];
+  hasMore:bool;
 }
 
 // Any: flatc embeds the binary schema (OkBinarySchema) only for a file with a root type

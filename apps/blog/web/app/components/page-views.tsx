@@ -2,6 +2,7 @@ import { isbot } from 'isbot'
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { apiOrigin } from '~/lib/api'
+import { reportedPath } from '~/lib/lang'
 import { useMe } from '~/lib/queries'
 
 // Tells the server which page was read, for the admin's statistics (StatsHandlers.cpp): once per
@@ -20,7 +21,7 @@ export function PageViews() {
     void fetch(`${apiOrigin}/api/views`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: pathname, referrer: first ? document.referrer : '' }),
+      body: JSON.stringify({ path: reportedPath(pathname), referrer: first ? document.referrer : '' }),
       credentials: 'same-origin',
       keepalive: true,
     }).catch(() => {})

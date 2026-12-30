@@ -32,8 +32,10 @@ inline constexpr std::string_view DenyReact = "react";
 inline constexpr std::string_view DenyAvatar = "avatar";
 inline constexpr std::string_view DenyFriend = "friend";
 inline constexpr std::string_view DenyChat = "chat";
-inline constexpr std::string_view DeniableActions[] = {
-    DenyComment, DenyReact, DenyAvatar, DenyFriend, DenyChat};
+// Its resume: no changes to it, and others no longer see it
+inline constexpr std::string_view DenyResume = "resume";
+inline constexpr std::string_view DeniableActions[] = {DenyComment, DenyReact, DenyAvatar,
+                                                       DenyFriend,  DenyChat,  DenyResume};
 
 // What the admin can give an account on top of its role (user.granted); the admin has all of them
 inline constexpr std::string_view GrantDrive = "drive";

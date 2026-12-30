@@ -6,6 +6,7 @@
 @import 'lxgw-wenkai-webfont/lxgwwenkai-regular.css';
 @import 'lxgw-wenkai-webfont/lxgwwenkai-bold.css';
 @import './components/scenery/scenery.css';
+@import './components/resume/resume.css';
 
 @custom-variant dark (&:is(.dark *));
 @plugin '@tailwindcss/typography';
@@ -388,7 +389,7 @@ pre .passage-marker {
   display: none;
 }
 @media print {
-  html[data-export] {
+  html[data-export='post'] {
     --sheet: white;
     background: var(--sheet);
     print-color-adjust: exact;

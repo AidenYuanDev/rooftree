@@ -25,6 +25,7 @@ const staticPages = [
   '/proxy',
   '/drive',
   '/chat',
+  '/resume',
   '/subscribe/confirm',
   '/unsubscribe',
 ]

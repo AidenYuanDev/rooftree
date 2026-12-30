@@ -607,6 +607,39 @@ describe('reader packets', () => {
     assert.equal((await carl.get(`/api/chat/groups/${groupId}/members`)).status, 403)
   })
 
+  test('a resume', async () => {
+    const saved = await asAlice.read('ResumeSave', { lang: 'zh', name: '爱丽丝', body: '## 工作' }, 'ResumeSaveRequest', 'ResumeText')
+    assert.ok(saved.ok, JSON.stringify(saved.error))
+    assert.equal((await asAlice.read('ResumeSave', { lang: 'zh', name: 'x', body: 'y' }, 'ResumeSaveRequest', 'ResumeText')).error.code, 'resume_changed')
+    const published = await asAlice.read('ResumePublish', { lang: 'zh', version: saved.json.version }, 'ResumePublishRequest', 'ResumeText')
+    assert.ok(published.json.publishedAt)
+    const photo = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex')
+    assert.ok((await asAlice.read('ResumePhotoSet', { file: [...photo] }, 'ResumePhotoRequest', 'ResumeMine')).json.photo)
+    const set = await asAlice.read('ResumeSettings', { public: true, link: true, showPhoto: 'public' }, 'ResumeSettingsRequest', 'ResumeMine')
+    assert.equal(set.json.settings.public, true)
+    assertSame((await alice.get('/api/resume')).json, (await asAlice.read('ResumeMine', {}, 'EmptyRequest', 'ResumeMine')).json)
+
+    const anon = new Client()
+    assertSame((await anon.get('/api/people/rpalice/resume')).json,
+      (await anonymous.read('ResumeOfPerson', { username: 'rpalice' }, 'ResumeOfPersonRequest', 'Resume')).json)
+    const token = (await asAlice.read('ResumeRenewLink', {}, 'EmptyRequest', 'ResumeMine')).json.settings.link
+    assertSame((await anon.get(`/api/resume-links/${token}`)).json,
+      (await anonymous.read('ResumeByLink', { token }, 'ResumeByLinkRequest', 'Resume')).json)
+    const versions = await asAlice.read('ResumeRevisions', { lang: 'zh' }, 'ResumeLangRequest', 'ResumeRevisions')
+    assertSame((await alice.get('/api/resume/texts/zh/revisions')).json, versions.json)
+    const id = versions.json.revisions[0].id
+    assertSame((await alice.get(`/api/resume/revisions/${id}`)).json,
+      (await asAlice.read('ResumeRevisionGet', { id }, 'ResumeRevisionRequest', 'ResumeRevision')).json)
+
+    const asAdmin = await connect(admin)
+    assertSame((await admin.get('/api/admin/resumes')).json, (await asAdmin.call('ResumesList', {}, 'ResumesListRequest', 'ResumesList')).json)
+    asAdmin.close()
+    assert.equal((await anonymous.read('ResumeMine', {}, 'EmptyRequest', 'ResumeMine')).error.status, 401)
+    assert.equal((await asAlice.read('ResumePhotoDelete', {}, 'EmptyRequest', 'ResumeMine')).json.photo, undefined)
+    assert.deepEqual((await asAlice.read('ResumeDeleteText', { lang: 'zh' }, 'ResumeLangRequest', 'Ok')).json, { ok: true })
+    assert.deepEqual((await asAlice.read('ResumeDelete', {}, 'EmptyRequest', 'Ok')).json, { ok: true })
+  })
+
   test('a friend link: a login asks, anyone may not', async () => {
     const anonymousApplies = await anonymous.read('FriendsApply', { name: 'x', url: 'https://x.example.com' }, 'FriendApplication', 'FriendApplied')
     assert.equal(anonymousApplies.error.status, 401)

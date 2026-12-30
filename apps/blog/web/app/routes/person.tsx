@@ -1,7 +1,8 @@
-import { CheckIcon, ClockIcon, MessageSquareIcon, MoreHorizontalIcon, UserMinusIcon, UserPlusIcon } from 'lucide-react'
+import { CheckIcon, ClockIcon, FileUserIcon, MessageSquareIcon, MoreHorizontalIcon, UserMinusIcon, UserPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { Link } from 'react-router'
 import type { Route } from './+types/person'
 import { NotFoundPage } from './not-found'
 import { errorMessage } from '~/i18n'
@@ -25,7 +26,7 @@ import { Input } from '~/components/ui/input'
 import { Skeleton } from '~/components/ui/skeleton'
 import { UserAvatar } from '~/components/user-avatar'
 import { ApiError } from '~/lib/api'
-import { useLang } from '~/lib/lang'
+import { localePath, useLang } from '~/lib/lang'
 import { privateMeta } from '~/lib/page'
 import {
   useAcceptFriendRequest,
@@ -227,7 +228,7 @@ export default function PersonPage({ params }: Route.ComponentProps) {
   if (person.error instanceof ApiError && person.error.status === 404) return <NotFoundPage />
   if (!person.data) return <FormError error={person.error} />
 
-  const { person: who, since, posts } = person.data
+  const { person: who, since, posts, resume } = person.data
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -240,7 +241,17 @@ export default function PersonPage({ params }: Route.ComponentProps) {
             </p>
           </div>
         </div>
-        <FriendshipAction username={who.username} displayName={who.displayName} />
+        <div className="flex flex-wrap items-center gap-2">
+          {resume && (
+            <Button asChild size="sm" variant="outline" className="gap-1.5 text-xs">
+              <Link to={localePath(lang, `/u/${encodeURIComponent(who.username)}/resume`)}>
+                <FileUserIcon className="size-3.5" />
+                {t('nav.resume')}
+              </Link>
+            </Button>
+          )}
+          <FriendshipAction username={who.username} displayName={who.displayName} />
+        </div>
       </header>
       <section className="grid gap-4">
         <h2 className="text-lg font-semibold">{t('person.posts', { count: posts.length })}</h2>

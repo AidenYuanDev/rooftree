@@ -219,6 +219,22 @@ Rooftree::Task<void> AdminDeleteChatMessage(Rooftree::Server::Session& session, 
 Rooftree::Task<void> AdminClearChatChannel(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> AdminDeleteChatGroup(Rooftree::Server::Session& session, ApiRequest request);
 
+// ResumeHandlers.cpp
+Rooftree::Task<void> GetMyResume(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> SetResumeSettings(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> SaveResume(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> PublishResume(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> DeleteResumeText(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> DeleteResume(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> RenewResumeLink(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> ListResumeRevisions(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> GetResumeRevision(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> SetResumePhoto(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> DeleteResumePhoto(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> GetPersonResume(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> GetLinkedResume(Rooftree::Server::Session& session, ApiRequest request);
+Rooftree::Task<void> AdminListResumes(Rooftree::Server::Session& session, ApiRequest request);
+
 // PostHandlers.cpp
 Rooftree::Task<void> ListPosts(Rooftree::Server::Session& session, ApiRequest request);
 Rooftree::Task<void> GetPost(Rooftree::Server::Session& session, ApiRequest request);

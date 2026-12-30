@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { localePath, useLang } from '~/lib/lang'
+import { localePath, reportedPath, useLang } from '~/lib/lang'
 import { addChatMessage, queryKeys, removeChatMessages, replaceChatMessage, useMe } from '~/lib/queries'
 import { type ChatChannelsList, ChatMessageItem, ServerStatus } from '~/lib/schemas'
 import { mergeStatus } from '~/lib/status'
@@ -30,7 +30,7 @@ export function Live() {
   const { pathname } = useLocation()
   const queryClient = useQueryClient()
   const socket = useRef<WebSocket | null>(null)
-  const path = useRef(pathname)
+  const path = useRef(reportedPath(pathname))
   const setCounts = useLiveStore((state) => state.set)
   const contentChanged = useLiveStore((state) => state.contentChanged)
   const watching = useLiveStore((state) => state.watching)
@@ -179,7 +179,7 @@ export function Live() {
   // effects have settled, so navigating sends once instead of twice)
   const watchKey = Object.keys(watching).sort().join(' ')
   useEffect(() => {
-    path.current = pathname
+    path.current = reportedPath(pathname)
     watch.current = watchKey ? watchKey.split(' ') : []
     const timer = setTimeout(() => {
       if (socket.current?.readyState === WebSocket.OPEN)

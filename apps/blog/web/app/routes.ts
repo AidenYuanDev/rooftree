@@ -33,6 +33,9 @@ export default [
     route('chat', 'routes/chat.tsx'),
     route('s/:token', 'routes/share.tsx'),
     route('u/:username', 'routes/person.tsx'),
+    route('u/:username/resume', 'routes/resume-view.tsx', { id: 'resume-of-person' }),
+    route('r/:token', 'routes/resume-view.tsx', { id: 'resume-by-link' }),
+    route('resume', 'routes/resume.tsx'),
     route('write', 'routes/write/layout.tsx', [
       index('routes/write/posts.tsx'),
       route('new', 'routes/write/post-edit.tsx', { id: 'write-post-new' }),
@@ -51,6 +54,7 @@ export default [
       route('users/:id', 'routes/admin/user.tsx'),
       route('users/:id/drive', 'routes/admin/user-drive.tsx'),
       route('drives', 'routes/admin/drives.tsx'),
+      route('resumes', 'routes/admin/resumes.tsx'),
       route('stats', 'routes/admin/stats.tsx'),
     ]),
     route('*', 'routes/not-found.tsx'),

@@ -1,0 +1,271 @@
+/* A resume's sheet (resume-sheet.tsx): dark ink on white whatever the site's theme, in sizes of print,
+   so the page and the PDF look the same. A template is a data-template with its own rules */
+.resume {
+  --resume-ink: #1f2328;
+  --resume-soft: #57606a;
+  --resume-line: #d0d7de;
+  --resume-accent: #1f2328;
+  color-scheme: light;
+  max-width: 210mm;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 14mm) clamp(1.1rem, 5vw, 15mm);
+  border-radius: var(--radius-lg);
+  background: white;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 12%),
+    0 8px 30px rgb(0 0 0 / 12%);
+  color: var(--resume-ink);
+  /* data-font=blog: like the site, headings in WenKai and text in the system's sans */
+  --resume-font: var(--font-sans);
+  --resume-heading: var(--font-heading);
+  font-family: var(--resume-font);
+  &[data-font='kai'] {
+    --resume-font: var(--font-heading);
+  }
+  &[data-font='sans'] {
+    --resume-heading: var(--font-sans);
+  }
+  & :is(h1, h2, h3, h4) {
+    font-family: var(--resume-heading);
+  }
+  font-size: 10.5pt;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  & header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+  & .resume-who {
+    min-width: 0;
+    flex: 1;
+  }
+  & h1 {
+    font-size: 21pt;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  & .resume-headline {
+    margin-top: 0.2em;
+    color: var(--resume-soft);
+    font-size: 11.5pt;
+  }
+  & .resume-contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 1.4em;
+    margin-top: 0.6em;
+    & > * {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+    }
+    & svg {
+      width: 1em;
+      height: 1em;
+      color: var(--resume-accent);
+    }
+  }
+  & .resume-photo {
+    flex: none;
+    width: 24mm;
+    height: 32mm;
+    border-radius: 2px;
+    object-fit: cover;
+  }
+
+  & .resume-body {
+    margin-top: 1em;
+    & > :first-child {
+      margin-top: 0;
+    }
+  }
+  & h2 {
+    margin: 1.1em 0 0.5em;
+    color: var(--resume-accent);
+    font-size: 13pt;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  & h3 {
+    margin: 0.8em 0 0.25em;
+    font-size: 11pt;
+    font-weight: 650;
+  }
+  & h4 {
+    margin: 0.6em 0 0.2em;
+    font-weight: 650;
+  }
+  /* "### Company - Job | 2024 - now": the time at the right */
+  & :is(h2, h3, h4):has(> .resume-aside) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1.5em;
+  }
+  & .resume-aside {
+    margin-left: auto;
+    color: var(--resume-soft);
+    font-family: var(--resume-font);
+    font-size: 10pt;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  & p {
+    margin: 0.3em 0;
+  }
+  & ul,
+  & ol {
+    margin: 0.3em 0;
+    padding-left: 1.35em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ul ul {
+    list-style: circle;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & li {
+    margin: 0.15em 0;
+    &::marker {
+      color: var(--resume-soft);
+    }
+    & > p {
+      margin: 0;
+    }
+  }
+  & strong {
+    font-weight: 650;
+  }
+  & a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--resume-line);
+    text-underline-offset: 0.2em;
+  }
+  & .resume-contacts a {
+    text-decoration: none;
+  }
+  & code {
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    background: #f3f4f6;
+    font-size: 0.9em;
+  }
+  & pre {
+    margin: 0.5em 0;
+    padding: 0.7em;
+    border-radius: 4px;
+    background: #f3f4f6;
+    white-space: pre-wrap;
+    & code {
+      padding: 0;
+    }
+  }
+  & blockquote {
+    margin: 0.4em 0;
+    padding-left: 0.8em;
+    border-left: 3px solid var(--resume-line);
+    color: var(--resume-soft);
+  }
+  & table {
+    width: 100%;
+    margin: 0.5em 0;
+    border-collapse: collapse;
+  }
+  & :is(th, td) {
+    padding: 0.25em 0.5em;
+    border: 1px solid var(--resume-line);
+    text-align: left;
+  }
+  /* "---": where the PDF starts a new page */
+  & hr {
+    margin: 1.2em 0;
+    border: 0;
+    border-top: 1px dashed var(--resume-line);
+  }
+
+  /* One column, black on white: what a recruiter's program reads best */
+  &[data-template='classic'] h2 {
+    padding-bottom: 0.15em;
+    border-bottom: 1.5px solid var(--resume-ink);
+  }
+
+  &[data-template='modern'] {
+    --resume-accent: #2f5fa8;
+    --resume-line: #c9d6ea;
+    & header {
+      padding-bottom: 1em;
+      border-bottom: 3px solid var(--resume-accent);
+    }
+    & h1 {
+      color: var(--resume-accent);
+      letter-spacing: 0.02em;
+    }
+    & h2 {
+      padding: 0.15em 0.6em;
+      border-left: 4px solid var(--resume-accent);
+      border-radius: 0 4px 4px 0;
+      background: #eef3fb;
+    }
+    & .resume-aside {
+      color: var(--resume-accent);
+    }
+    & li::marker {
+      color: var(--resume-accent);
+    }
+  }
+}
+
+/* Printed alone (lib/export.ts) */
+@media print {
+  html[data-export='resume'] {
+    background: white;
+    & body :not(:has([data-resume]), [data-resume], [data-resume] *) {
+      display: none !important;
+    }
+    & :is(body, body :has([data-resume])) {
+      display: block !important;
+      min-height: 0;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      animation: none;
+    }
+    & .resume {
+      max-width: none;
+      margin: 0;
+      /* On every sheet: the page itself has no margins */
+      padding: 13mm 15mm;
+      box-decoration-break: clone;
+      border-radius: 0;
+      box-shadow: none;
+      print-color-adjust: exact;
+      & :is(h2, h3, h4) {
+        break-after: avoid;
+      }
+      & :is(li, table, blockquote, header) {
+        break-inside: avoid;
+      }
+      /* A long list in an item may break */
+      & li:has(ul, ol) {
+        break-inside: auto;
+      }
+      & hr {
+        break-after: page;
+        height: 0;
+        margin: 0;
+        border: 0;
+      }
+    }
+  }
+}

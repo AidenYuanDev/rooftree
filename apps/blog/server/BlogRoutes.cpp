@@ -66,6 +66,14 @@ void RegisterRoutes(Rooftree::Server::WorldHttpService& service) {
       verb::get, "/api/shares/{token}/files/{id}/thumb", "drive.share",
       &BlogSession::HandleShareThumb, binary);
   service.Route(verb::get, "/api/chat/files/{id}", "chat", &BlogSession::HandleChatFile, binary);
+  service.Route(
+      verb::get, "/api/resume/photo", "resume", &BlogSession::HandleMyResumePhoto, binary);
+  service.Route(
+      verb::get, "/api/people/{username}/resume/photo", "resume",
+      &BlogSession::HandlePersonResumePhoto, binary);
+  service.Route(
+      verb::get, "/api/resume-links/{token}/photo", "resume", &BlogSession::HandleLinkedResumePhoto,
+      binary);
 
   // The operations', the readers' and the admin's
   for (ApiOperation const& operation : GetApiOperations()) {

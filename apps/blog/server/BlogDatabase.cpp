@@ -25,6 +25,21 @@
   "u.granted, u.drive_quota, u.drive_trash_days, u.reply_mails, EXISTS (SELECT 1 FROM "           \
   "post_editor pe WHERE pe.user_id = u.id)"
 
+// Whether others may see the resume of u: not a banned account's, nor one it was taken from
+#define BLOG_RESUME_SHOWN                                                            \
+  "u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until < utc_now()) " \
+  "AND NOT ('resume' = ANY(string_to_array(u.denied, ',')))"
+#define BLOG_RESUME_SHOWN_SELECT                                                                 \
+  "SELECT u.id, u.username, r.template, r.phone, r.email, r.show_phone, r.show_email, "          \
+  "r.show_photo, p.updated_at, t.lang, t.published_name, t.published_headline, t.published_md, " \
+  "t.published_at, r.font FROM resume r JOIN users u ON u.id = r.user_id "                       \
+  "JOIN resume_text t ON t.user_id = r.user_id AND t.published_at IS NOT NULL "                  \
+  "LEFT JOIN resume_photo p ON p.user_id = r.user_id WHERE " BLOG_RESUME_SHOWN " AND "
+#define BLOG_RESUME_TEXT_COLUMNS                                                       \
+  "lang, name, headline, body_md, version, updated_at, published_at, "                 \
+  "(published_at IS NULL OR name <> published_name OR headline <> published_headline " \
+  "OR body_md <> published_md)"
+
 // Columns of a user in the admin's list, in the order
 // AdminUserRow::FromFields (AdminUsers.cpp) reads them
 #define BLOG_ADMIN_USER_COLUMNS                                                                 \
@@ -1010,8 +1025,12 @@ void BlogDatabaseConnection::DoPrepareStatements() {
   // Someone's page (PersonGet): the account, the published posts it owns or edits in a language
   PrepareStatement(
       BLOG_SEL_PERSON,
-      "SELECT id, username, display_name, avatar, created_at "
-      "FROM users WHERE username = ? AND deleted_at IS NULL");
+      "SELECT u.id, u.username, u.display_name, u.avatar, u.created_at, "
+      "EXISTS (SELECT 1 FROM resume r JOIN resume_text t ON t.user_id = r.user_id "
+      "WHERE r.user_id = u.id AND r.is_public AND t.published_at IS NOT NULL "
+      "AND " BLOG_RESUME_SHOWN
+      ") "
+      "FROM users u WHERE u.username = ? AND u.deleted_at IS NULL");
   PrepareStatement(
       BLOG_SEL_PERSON_POSTS,
       "SELECT p.id, p.slug, p.cover, p.published_at, p.updated_at, p.original_lang, "
@@ -1099,6 +1118,80 @@ void BlogDatabaseConnection::DoPrepareStatements() {
       BLOG_SEL_USER_FOR_FRIEND_BY_ID,
       "SELECT id, username, display_name, avatar FROM users "
       "WHERE id = ? AND deleted_at IS NULL AND (banned_until IS NULL OR banned_until < utc_now())");
+
+  // Resumes
+  PrepareStatement(
+      BLOG_INS_RESUME, "INSERT INTO resume (user_id) VALUES (?) ON CONFLICT DO NOTHING");
+  PrepareStatement(
+      BLOG_SEL_RESUME,
+      "SELECT r.template, r.is_public, r.link_token, r.phone, r.email, r.show_phone, r.show_email, "
+      "r.show_photo, p.updated_at, r.font FROM resume r "
+      "LEFT JOIN resume_photo p ON p.user_id = r.user_id "
+      "WHERE r.user_id = ?");
+  PrepareStatement(
+      BLOG_UPD_RESUME,
+      "UPDATE resume SET template = ?, is_public = ?, link_token = ?, phone = ?, email = ?, "
+      "show_phone = ?, show_email = ?, show_photo = ?, font = ?, updated_at = utc_now() "
+      "WHERE user_id = ?");
+  PrepareStatement(BLOG_DEL_RESUME, "DELETE FROM resume WHERE user_id = ?");
+  PrepareStatement(
+      BLOG_SEL_RESUME_TEXTS,
+      "SELECT " BLOG_RESUME_TEXT_COLUMNS " FROM resume_text WHERE user_id = ? ORDER BY lang DESC");
+  // Nothing back when there is one already, or when it changed since
+  PrepareStatement(
+      BLOG_INS_RESUME_TEXT,
+      "INSERT INTO resume_text (user_id, lang, name, headline, body_md) VALUES (?, ?, ?, ?, ?) "
+      "ON CONFLICT DO NOTHING RETURNING " BLOG_RESUME_TEXT_COLUMNS);
+  PrepareStatement(
+      BLOG_UPD_RESUME_TEXT,
+      "UPDATE resume_text SET name = ?, headline = ?, body_md = ?, version = version + 1, "
+      "updated_at = utc_now() WHERE user_id = ? AND lang = ? AND version = ? "
+      "RETURNING " BLOG_RESUME_TEXT_COLUMNS);
+  // Published and kept as a version, at once
+  PrepareStatement(
+      BLOG_UPD_RESUME_PUBLISH,
+      "WITH published AS (UPDATE resume_text SET published_name = name, "
+      "published_headline = headline, published_md = body_md, published_at = utc_now() "
+      "WHERE user_id = ? AND lang = ? AND version = ? RETURNING *), "
+      "kept AS (INSERT INTO resume_revision (user_id, lang, name, headline, body_md) "
+      "SELECT user_id, lang, name, headline, body_md FROM published), "
+      "touched AS (UPDATE resume SET updated_at = utc_now() "
+      "WHERE user_id IN (SELECT user_id FROM published)) "
+      "SELECT " BLOG_RESUME_TEXT_COLUMNS " FROM published");
+  PrepareStatement(BLOG_DEL_RESUME_TEXT, "DELETE FROM resume_text WHERE user_id = ? AND lang = ?");
+  PrepareStatement(
+      BLOG_DEL_RESUME_OLD_REVISIONS,
+      "DELETE FROM resume_revision WHERE user_id = ? AND lang = ? AND id NOT IN "
+      "(SELECT id FROM resume_revision WHERE user_id = ? AND lang = ? ORDER BY id DESC LIMIT 50)");
+  PrepareStatement(
+      BLOG_SEL_RESUME_REVISIONS,
+      "SELECT id, lang, name, headline, '', created_at FROM resume_revision "
+      "WHERE user_id = ? AND lang = ? ORDER BY id DESC");
+  PrepareStatement(
+      BLOG_SEL_RESUME_REVISION,
+      "SELECT id, lang, name, headline, body_md, created_at FROM resume_revision "
+      "WHERE user_id = ? AND id = ?");
+  PrepareStatement(
+      BLOG_UPS_RESUME_PHOTO,
+      "INSERT INTO resume_photo (user_id, mime, data) VALUES (?, ?, ?) ON CONFLICT (user_id) "
+      "DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = utc_now()");
+  PrepareStatement(BLOG_DEL_RESUME_PHOTO, "DELETE FROM resume_photo WHERE user_id = ?");
+  PrepareStatement(BLOG_SEL_RESUME_PHOTO, "SELECT mime, data FROM resume_photo WHERE user_id = ?");
+  // For others: the public one of a user name, the one of a link. In every language it is published in
+  PrepareStatement(
+      BLOG_SEL_RESUME_PUBLIC,
+      BLOG_RESUME_SHOWN_SELECT "u.username = ? AND r.is_public ORDER BY t.lang DESC");
+  PrepareStatement(
+      BLOG_SEL_RESUME_LINKED, BLOG_RESUME_SHOWN_SELECT "r.link_token = ? ORDER BY t.lang DESC");
+  PrepareStatement(
+      BLOG_SEL_ADMIN_RESUMES,
+      "SELECT u.id, u.username, u.display_name, "
+      "(array_agg(t.published_name ORDER BY t.lang DESC))[1], "
+      "string_agg(t.lang, ',' ORDER BY t.lang DESC), r.updated_at, u.denied "
+      "FROM resume r JOIN users u ON u.id = r.user_id "
+      "JOIN resume_text t ON t.user_id = r.user_id AND t.published_at IS NOT NULL "
+      "WHERE r.is_public AND u.deleted_at IS NULL GROUP BY u.id, r.user_id "
+      "ORDER BY r.updated_at DESC, u.id DESC LIMIT ? OFFSET ?");
 
   // Chat
   PrepareStatement(

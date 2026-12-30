@@ -15,7 +15,7 @@ export type Role = z.infer<typeof Role>
 export const canModerate = (user: { role: Role } | null | undefined) => user?.role === 'admin' || user?.role === 'moderator'
 
 // What the admin can take from an account, one by one
-export const deniableActions = ['comment', 'react', 'avatar', 'friend', 'chat'] as const
+export const deniableActions = ['comment', 'react', 'avatar', 'friend', 'chat', 'resume'] as const
 export const DeniableAction = z.enum(deniableActions)
 export type DeniableAction = z.infer<typeof DeniableAction>
 
@@ -126,6 +126,8 @@ export const Person = z.object({
   person: z.object({ id: z.number(), username: z.string(), displayName: z.string(), avatar: z.string().nullish() }),
   since: z.string(),
   posts: z.array(PostSummary),
+  // Has a public resume
+  resume: z.boolean().optional(),
 })
 export type Person = z.infer<typeof Person>
 
@@ -870,3 +872,90 @@ export const Xui = z.object({
 export type XuiClient = z.infer<typeof XuiClient>
 export type XuiLink = z.infer<typeof XuiLink>
 export const XuiQr = z.object({ svg: z.string() })
+
+// Resumes (ResumeHandlers.cpp)
+export const resumeTemplates = ['classic', 'modern'] as const
+export const ResumeTemplate = z.enum(resumeTemplates)
+export type ResumeTemplate = z.infer<typeof ResumeTemplate>
+
+// Like the site (headings in WenKai), all in WenKai, all in the system's sans
+export const resumeFonts = ['blog', 'kai', 'sans'] as const
+export const ResumeFont = z.enum(resumeFonts)
+export type ResumeFont = z.infer<typeof ResumeFont>
+
+// Who sees a phone number, an address, the photo: nobody else, those with the link too, everyone
+export const resumeShows = ['never', 'link', 'public'] as const
+export const ResumeShow = z.enum(resumeShows)
+export type ResumeShow = z.infer<typeof ResumeShow>
+
+// The working copy in a language, its owner's alone
+export const ResumeText = z.object({
+  lang: Lang,
+  name: z.string(),
+  headline: z.string(),
+  body: z.string(),
+  version: z.number(),
+  updatedAt: z.string(),
+  publishedAt: z.string().nullable(),
+  changed: z.boolean(),
+})
+export type ResumeText = z.infer<typeof ResumeText>
+
+export const ResumeSettings = z.object({
+  template: ResumeTemplate,
+  font: ResumeFont,
+  public: z.boolean(),
+  link: z.string().nullable(),
+  phone: z.string(),
+  email: z.string(),
+  showPhone: ResumeShow,
+  showEmail: ResumeShow,
+  showPhoto: ResumeShow,
+})
+export type ResumeSettings = z.infer<typeof ResumeSettings>
+
+export const ResumeMine = z.object({ settings: ResumeSettings, texts: z.array(ResumeText), photo: z.string().nullable() })
+export type ResumeMine = z.infer<typeof ResumeMine>
+
+export const ResumeRevision = z.object({
+  id: z.number(),
+  lang: Lang,
+  name: z.string(),
+  headline: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+})
+export type ResumeRevision = z.infer<typeof ResumeRevision>
+export const ResumeRevisions = z.object({ revisions: z.array(ResumeRevision) })
+
+// As others see it
+export const Resume = z.object({
+  username: z.string(),
+  lang: Lang,
+  langs: z.array(Lang),
+  template: ResumeTemplate,
+  font: ResumeFont,
+  name: z.string(),
+  headline: z.string(),
+  body: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  photo: z.string().nullable(),
+  publishedAt: z.string(),
+})
+export type Resume = z.infer<typeof Resume>
+
+export const AdminResumes = z.object({
+  resumes: z.array(
+    z.object({
+      userId: z.number(),
+      username: z.string(),
+      displayName: z.string(),
+      name: z.string(),
+      langs: z.array(Lang),
+      updatedAt: z.string(),
+      denied: z.boolean(),
+    }),
+  ),
+  hasMore: z.boolean(),
+})

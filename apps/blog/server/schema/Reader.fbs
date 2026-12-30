@@ -101,6 +101,19 @@ enum Opcode : ushort {
   ChatGroupAddMembers = 0x02BE,
   ChatGroupRemoveMember = 0x02BF,
   ChatGroupTransfer = 0x02C0,
+  ResumeMine = 0x02D0,
+  ResumeSettings = 0x02D1,
+  ResumeSave = 0x02D2,
+  ResumePublish = 0x02D3,
+  ResumeDeleteText = 0x02D4,
+  ResumeDelete = 0x02D5,
+  ResumeRenewLink = 0x02D6,
+  ResumeRevisions = 0x02D7,
+  ResumeRevisionGet = 0x02D8,
+  ResumePhotoSet = 0x02D9,
+  ResumePhotoDelete = 0x02DA,
+  ResumeOfPerson = 0x02DB,
+  ResumeByLink = 0x02DC,
 }
 
 table EmptyRequest {
@@ -157,6 +170,7 @@ table Person {
   person:Contributor;
   since:string;         // when the account was made
   posts:[PostSummary];  // published, newest first, at most 100
+  resume:bool;          // has a public resume, in a language or both
 }
 
 table PostsGetRequest {
@@ -1001,5 +1015,113 @@ table ChatGroupActionRequest {
   id:uint;
 }
 
+// Resumes (ResumeHandlers.cpp)
 
+// The working copy in a language, its owner's alone
+table ResumeText {
+  lang:string;
+  name:string;
+  headline:string;
+  body:string;              // Markdown
+  version:ulong;            // to send back with the next save
+  updatedAt:string;
+  publishedAt:string (json_null);  // none: never published
+  changed:bool;             // differs from what is published
+}
 
+table ResumeSettings {
+  template:string;          // classic, modern
+  public:bool;              // at /u/<username>/resume
+  link:string (json_null);  // the token of its link, none without one
+  phone:string;
+  email:string;
+  showPhone:string;         // never, link, public
+  showEmail:string;
+  showPhoto:string;
+  font:string;              // blog, kai, sans
+}
+
+table ResumeMine {
+  settings:ResumeSettings;
+  texts:[ResumeText];
+  photo:string (json_null); // its address, new with every picture; none without one
+}
+
+// What isn't sent stays. link: true makes one if there is none, false ends it
+table ResumeSettingsRequest {
+  template:string;
+  public:bool = null;
+  link:bool = null;
+  phone:string;
+  email:string;
+  showPhone:string;
+  showEmail:string;
+  showPhoto:string;
+  font:string;
+}
+
+// version: of the text it was made from, 0 for the first
+table ResumeSaveRequest {
+  lang:string;
+  name:string;
+  headline:string;
+  body:string;
+  version:ulong;
+}
+
+table ResumePublishRequest {
+  lang:string;
+  version:ulong;
+}
+
+table ResumeLangRequest {
+  lang:string;
+}
+
+table ResumeRevisionRequest {
+  id:ulong = null;
+}
+
+table ResumeRevision {
+  id:ulong;
+  lang:string;
+  name:string;
+  headline:string;
+  body:string;              // "" in the list
+  createdAt:string;
+}
+
+// Newest first
+table ResumeRevisions {
+  revisions:[ResumeRevision];
+}
+
+table ResumePhotoRequest {
+  file:[ubyte];
+}
+
+table ResumeOfPersonRequest {
+  username:string;
+  lang:string;              // zh unless en
+}
+
+table ResumeByLinkRequest {
+  token:string;
+  lang:string;
+}
+
+// As others see it, with only what its owner shows them
+table Resume {
+  username:string;
+  lang:string;
+  langs:[string];           // the languages it is published in
+  template:string;
+  name:string;
+  headline:string;
+  body:string;
+  phone:string (json_null);
+  email:string (json_null);
+  photo:string (json_null); // its address
+  publishedAt:string;
+  font:string;
+}

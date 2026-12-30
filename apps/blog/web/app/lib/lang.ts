@@ -18,6 +18,12 @@ export function switchLang(pathname: string, lang: Lang): string {
   return `/${lang}${rest}`
 }
 
+// A page's address as the server is told it (who is where, what is read): without a resume's link in it,
+// which opens the resume
+export function reportedPath(pathname: string): string {
+  return pathname.replace(/^(\/(?:zh|en)\/r)\/.*$/, '$1')
+}
+
 // The reader's preferred language of ours, for "/"
 export function preferredLang(languages: readonly string[]): Lang {
   for (const language of languages) {

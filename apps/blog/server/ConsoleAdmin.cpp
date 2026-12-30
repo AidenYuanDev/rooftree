@@ -1422,6 +1422,58 @@ bool WithAccount(
   return true;
 }
 
+bool HandleResumeList(CommandHandler& handler, std::string_view args) {
+  std::vector<std::string> words = Words(args);
+  Optional<uint32> page = words.empty() ? 1u : Rooftree::StringTo<uint32>(words[0]);
+  if (words.size() > 1 || !page || !*page)
+    return false;
+  RunAsAdmin(
+      handler,
+      {.Op = &AdminListResumes,
+       .Target = Rooftree::StringFormat("/api/admin/resumes?page={}", *page)},
+      [page = *page](CommandHandler& handler, boost::json::value const& body, AuthInfo const&) {
+        boost::json::array const* resumes = Get(body, "resumes").if_array();
+        if (!resumes || resumes->empty())
+          return handler.SendSysMessage(page > 1 ? "No more resumes" : "No public resumes");
+        std::string out;
+        for (boost::json::value const& resume : *resumes) {
+          bool denied = Get(resume, "denied").is_bool() && Get(resume, "denied").as_bool();
+          out += Rooftree::StringFormat(
+              "{}{:<20}  {:<24}  {:<6}  changed {}{}", out.empty() ? "" : "\n",
+              Str(resume, "username"), Excerpt(Str(resume, "name"), 24), Join(Get(resume, "langs")),
+              ShortTime(Str(resume, "updatedAt")), denied ? "  taken down" : "");
+        }
+        if (Get(body, "hasMore").is_bool() && Get(body, "hasMore").as_bool())
+          out += Rooftree::StringFormat("\nMore: resume list {}", page + 1);
+        handler.SendSysMessage(out);
+      });
+  return true;
+}
+
+// As a reader gets it: a private one is not found, for the admin too
+bool HandleResumeShow(CommandHandler& handler, std::string_view args) {
+  std::vector<std::string> words = Words(args);
+  if (words.empty() || words.size() > 2 || (words.size() == 2 && !IsLang(words[1])))
+    return false;
+  std::string lang = words.size() == 2 ? words[1] : "zh";
+  return WithAccount(
+      handler, words[0],
+      [lang](CommandHandler&, UserRow const& user) {
+        return CallSpec{
+            .Op = &GetPersonResume,
+            .Target = Rooftree::StringFormat("/api/people/{}/resume?lang={}", user.Username, lang),
+            .Path = {{"username", user.Username}}};
+      },
+      [](CommandHandler& handler, boost::json::value const& resume, AuthInfo const&) {
+        handler.PSendSysMessage(
+            "{}{}{}\n  phone: {}, email: {}, photo: {}\n\n{}", Str(resume, "name"),
+            Str(resume, "headline").empty() ? "" : " - ", Str(resume, "headline"),
+            Str(resume, "phone").empty() ? "not shown" : Str(resume, "phone"),
+            Str(resume, "email").empty() ? "not shown" : Str(resume, "email"),
+            Str(resume, "photo").empty() ? "not shown" : "shown", Str(resume, "body"));
+      });
+}
+
 void PrintAccount(CommandHandler& handler, boost::json::value const& user) {
   std::string out = Rooftree::StringFormat(
       "{} ({}), {} <{}>{}, {}", Str(user, "username"), Str(user, "id"), Str(user, "displayName"),
@@ -1942,6 +1994,19 @@ std::vector<Rooftree::Server::Command> GetConsoleAdminCommands() {
               },
       },
       {
+          .Name = "resume",
+          .Help = "The accounts' public resumes; private ones only their owners read",
+          .Subcommands =
+              {
+                  Cmd("list",
+                      "Syntax: resume list [page]\nTake one down with 'account deny <account> "
+                      "resume'.",
+                      &HandleResumeList),
+                  Cmd("show", "Syntax: resume show <account> [zh|en]\nAs readers see it.",
+                      &HandleResumeShow),
+              },
+      },
+      {
           .Name = "friend",
           .Help = "Friends' links: the author's and readers' applications",
           .Subcommands =
@@ -1999,11 +2064,11 @@ std::vector<Rooftree::Server::Command> GetConsoleAccountAdminCommands() {
           &HandleAccountCreate),
       Cmd("role", "Syntax: account role <account> user|moderator", &HandleAccountRole),
       Cmd("deny",
-          "Syntax: account deny <account> comment|react|avatar|friend|chat\nTakes that from the "
+          "Syntax: account deny <account> comment|react|avatar|friend|chat|resume\nTakes that from the "
           "account.",
           &HandleAccountDeny),
       Cmd("allow",
-          "Syntax: account allow <account> comment|react|avatar|friend|chat\nGives it back.",
+          "Syntax: account allow <account> comment|react|avatar|friend|chat|resume\nGives it back.",
           &HandleAccountAllow),
       Cmd("write", "Syntax: account write <account> on|off\nLets it write posts of its own.",
           &HandleAccountWrite),

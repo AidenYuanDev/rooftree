@@ -180,6 +180,16 @@ export async function startServer({ origins = [origin], captcha = false, mailInt
       return execFileSync(blogBin, ['--config', configFile, '--console', '--socket', join(dir, 'console.sock')],
         { input: lines.join('\n') + '\n', encoding: 'utf8' })
     },
+    // How many rows a table has, from the database itself; undefined where there is no psql
+    count(table) {
+      try {
+        return Number(execFileSync('psql', [databaseUrl, '-At', '-c', `SELECT COUNT(*) FROM ${table}`], { encoding: 'utf8' }))
+      } catch (error) {
+        if (error.code === 'ENOENT')
+          return undefined
+        throw error
+      }
+    },
     async stop() {
       child.kill('SIGTERM')
       await new Promise((r) => child.once('exit', r))

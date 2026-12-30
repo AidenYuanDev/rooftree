@@ -13,7 +13,7 @@
 
 前面没有 nginx：TLS、静态文件、gzip、超时和连接数限制都由服务器自己做，见 [docs/30](../../docs/30-static-files-and-tls.md)。
 
-内容有文章、时间线、留言板、友链、项目和关于页，管理员还能「看云」，看服务器此刻怎么样；管理员开通了网盘的账号可以存文件，分享链接给登录的读者（可设密码、有效期，能看到谁打开过），管理员可以查看和管理每个账号的网盘和分享；读者可以注册、评论（有人回复会收到邮件）、点表情、申请友链、订阅邮件，互加好友，在浮动聊天窗或聊天页（`/zh/chat`）里聊天（广场、私聊、群聊：引用回复、发图片和文件（一次最多 20 个，每个一条消息）、@提醒、搜索聊天记录、撤回和编辑、置顶和免打扰，群主可以改群名、邀请、移出成员、转让群主）；开通了写作权限的账号可以写自己的文章，和受邀的协作者一起实时编辑。作者在后台写作、审核和改站点设置（名称、头像、简介、社交链接、关于页），还能管理用户：新建、改资料、改角色（普通用户或版主）、单独收回评论/表情/换头像/申请友链的权限、改密码或发重置邮件、关两步验证、让某台设备退出登录、注销或彻底删除，并看到谁在线、在线多久、正在看哪个页面。版主只能隐藏评论、封禁普通用户、管理广场和群聊的消息（后台没有查看私聊的入口）。
+内容有文章、时间线、留言板、友链、项目和关于页，管理员还能「看云」，看服务器此刻怎么样；管理员开通了网盘的账号可以存文件，分享链接给登录的读者（可设密码、有效期，能看到谁打开过），管理员可以查看和管理每个账号的网盘和分享；读者可以注册、评论（有人回复会收到邮件）、点表情、申请友链、订阅邮件，互加好友，在浮动聊天窗或聊天页（`/zh/chat`）里聊天（广场、私聊、群聊：引用回复、发图片和文件（一次最多 20 个，每个一条消息）、@提醒、搜索聊天记录、撤回和编辑、置顶和免打扰，群主可以改群名、邀请、移出成员、转让群主），还可以写一份自己的简历（默认私密，可以公开或只发链接，能存为 PDF）；开通了写作权限的账号可以写自己的文章，和受邀的协作者一起实时编辑。作者在后台写作、审核和改站点设置（名称、头像、简介、社交链接、关于页），还能管理用户：新建、改资料、改角色（普通用户或版主）、单独收回评论/表情/换头像/申请友链的权限、改密码或发重置邮件、关两步验证、让某台设备退出登录、注销或彻底删除，并看到谁在线、在线多久、正在看哪个页面。版主只能隐藏评论、封禁普通用户、管理广场和群聊的消息（后台没有查看私聊的入口）。
 
 | 功能 | 在哪里 |
 |---|---|
@@ -30,6 +30,7 @@
 | 看云（`/zh/status`，只有管理员能看，入口在头像菜单里）：运行时长、在线读者、每分钟请求、主循环耗时、CPU、内存、负载、磁盘，一分钟一个样本，保留一天 | `ServerStatus.cpp`、`web/app/routes/status.tsx`、`status-chart.tsx` |
 | 订阅（`/zh/proxy`，只有管理员能看，入口在头像菜单里）：用 API 令牌读 x-ui 面板（3x-ui）的用户、入站和节点，列出每个用户的流量、到期、所在节点和订阅链接（可复制、看二维码），顶部的按钮打开面板；挂在家里入站上的用户另有三份串流配置 `/sub/<subId>/{v2rayn.json,mihomo.yaml,shadowrocket.yaml}`（都带格式后缀，下载的文件名也是 `home-sunshine.json`/`.yaml`；Shadowrocket 按文件名认格式，不带 `.yaml` 会当成它自己的 .conf 解析而失败；不带后缀的旧链接仍然可用）：家里内网走家里的节点、其余直连，Moonlight 的端口转发在 127.0.0.1 上。面板连不上时用上次的结果 | `Xui.cpp`、`XuiHandlers.cpp`、`web/app/routes/proxy.tsx` |
 | 网盘（`/zh/drive`）：文件夹、分片上传（断了接着传）、在线预览图片/音视频/PDF、回收站、打包下载 zip、缩略图、分享链接（`/zh/s/<token>`，登录后可看） | `Drive.cpp`、`DriveHandlers.cpp`、`ZipStream.cpp`、`web/app/routes/drive.tsx`、`share.tsx`、`components/drive/` |
+| 简历（`/zh/resume` 编辑，`/zh/u/<用户名>/resume` 公开页，`/zh/r/<token>` 分享链接，后台 `/zh/admin/resumes`）：草稿自动保存、发布、发布记录、两套样式、照片、PDF | `ResumeHandlers.cpp`、`web/app/routes/resume.tsx`、`resume-view.tsx`、`components/resume/`、`lib/resume.ts` |
 | 阅读统计（后台「统计」）：每天的阅读和访客、读得最多的页面、来源网站；不算爬虫和管理员，不存 IP | `Analytics.cpp`、`StatsHandlers.cpp`、`web/app/components/page-views.tsx`、`routes/admin/stats.tsx` |
 | 用户管理、版主、谁在线 | `UserAdminHandlers.cpp`、`AdminHandlers.cpp`、`AdminUsers.cpp`、`web/app/routes/admin/users.tsx`、`user.tsx` |
 | 邮件订阅（双重确认、一键退订、发布时限速群发） | `NewsletterHandlers.cpp`、`Newsletter.cpp` |
@@ -91,7 +92,7 @@ pnpm -s -C apps/blog totp WJP4B523CNHVJNSGU2LN2FYSS6Y334YM
 ### 测试
 
 ```sh
-pnpm test:api      # API：四个文件一起跑，每个文件一个自己的测试库 rooftree_blog_test_<文件名>，跑完删掉（TEST_DATABASE_URL 可改，默认 postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable），目前 205 个场景；packets 的要 flatc（FLATC 可改路径）
+pnpm test:api      # API：四个文件一起跑，每个文件一个自己的测试库 rooftree_blog_test_<文件名>，跑完删掉（TEST_DATABASE_URL 可改，默认 postgres://postgres:postgres@127.0.0.1:5432/rooftree_blog_test?sslmode=disable），目前 216 个场景；packets 的要 flatc（FLATC 可改路径）
 pnpm test:web      # 前端组件：Vitest + Testing Library + MSW
 pnpm test:e2e      # 端到端：Playwright，真实的 API + 前端开发服务器
 pnpm lint          # ESLint + Prettier
@@ -211,6 +212,7 @@ systemctl enable --now blog-backup.timer
 - **证书续期**：certbot 的定时任务自动续期，`certbot-deploy-hook.sh` 复制证书并让服务器重新读，不用重启。
 - **主线程卡死**：超过 `Server.MaxCoreStuckTime`（60 秒）没有更新，服务器主动退出，systemd 重启它。
 - **日志**：每 `Server.StatsInterval`（60 秒）记一次帧数和帧耗时（`server.world`），超出 AntiDOS 限制的请求记在 `server.antidos`。
+- **简历**：只有邮箱确认过的账号能写，每个账号一份，中英文分开。后台和控制台（`resume list`、`resume show <账号> [zh|en]`）只列公开的；下架是收回账号的 `resume` 权限（`account deny <账号> resume`），别人就看不到，作者也不能改。私密的简历后台不显示，但和别的数据一样存在数据库和备份里。
 - **备份**：每天 4 点，`/srv/blog/backups` 里保留 14 天。恢复（到一个空库）：`gunzip -c blog-….sql.gz | psql rooftree_blog`，`tar -xzf uploads-….tar.gz -C /srv/blog`。备份也要复制到别的机器上。网盘（`/srv/blog/drive`）可能很大，不在每天的备份里，要的话单独用 rsync 之类同步到别处（和数据库备份配对：文件名只在数据库里有对应）。
 
 ### 升级
