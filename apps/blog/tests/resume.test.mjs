@@ -58,7 +58,7 @@ describe('resumes', () => {
     const mine = await ann.get('/api/resume')
     assert.equal(mine.status, 200)
     assert.deepEqual(mine.json, {
-      settings: { template: 'classic', font: 'blog', public: false, link: null, phone: '', email: '', showPhone: 'never', showEmail: 'never', showPhoto: 'never' },
+      settings: { template: 'classic', public: false, link: null, phone: '', email: '', showPhone: 'never', showEmail: 'never', showPhoto: 'never' },
       texts: [],
       photo: null,
     })
@@ -123,10 +123,10 @@ describe('resumes', () => {
     const token = set.json.settings.link
     assert.match(token, /^[A-Za-z0-9_-]{32}$/)
     // Kept by a change of something else, and by asking for one again
-    assert.equal((await ann.patch('/api/resume', { template: 'blog', font: 'kai', link: true })).json.settings.link, token)
+    assert.equal((await ann.patch('/api/resume', { template: 'blog', link: true })).json.settings.link, token)
 
     const open = (await nobody.get('/api/people/ann/resume')).json
-    assert.deepEqual([open.template, open.font, open.phone, open.email], ['blog', 'kai', null, 'ann@work.example'])
+    assert.deepEqual([open.template, open.phone, open.email], ['blog', null, 'ann@work.example'])
     const linked = (await nobody.get(`/api/resume-links/${token}`)).json
     assert.deepEqual([linked.phone, linked.email], ['123 456', 'ann@work.example'])
 
@@ -143,8 +143,8 @@ describe('resumes', () => {
     assert.equal((await nobody.get(`/api/resume-links/${renewed}`)).status, 404)
     assert.equal((await nobody.get('/api/resume-links/short')).status, 404)
 
-    const invalid = await ann.patch('/api/resume', { template: 'neon', font: 'comic', showPhone: 'friends', email: 'nowhere' })
-    assert.deepEqual(invalid.json.error.fields, { template: 'invalid', font: 'invalid', email: 'invalid', showPhone: 'invalid' })
+    const invalid = await ann.patch('/api/resume', { template: 'neon', showPhone: 'friends', email: 'nowhere' })
+    assert.deepEqual(invalid.json.error.fields, { template: 'invalid', email: 'invalid', showPhone: 'invalid' })
     // "" clears one
     assert.equal((await ann.patch('/api/resume', { phone: '' })).json.settings.phone, '')
   })

@@ -173,23 +173,11 @@ test('writes one, with a photo, in either style, and prints it', async ({ page, 
       .first()
       .evaluate((element) => getComputedStyle(element).fontFamily)
   const wenkai = async () => [await face('h2'), await face('p')].map((family) => family.includes('WenKai'))
-  // A new resume's font
-  await expect(sheet).toHaveAttribute('data-font', 'blog')
   expect(await wenkai()).toEqual([true, true])
-  await evidence(author, 'preview-blog')
-  await author.getByRole('button', { name: '文楷', exact: true }).click()
-  await expect(sheet).toHaveAttribute('data-font', 'kai')
   await author.reload()
   await settled(author)
-  await expect(sheet).toHaveAttribute('data-font', 'kai')
-  expect(await face('p')).toContain('WenKai')
-  await pdf(author, 'modern-kai')
-  await author.getByRole('button', { name: '黑体' }).click()
-  await expect(sheet).toHaveAttribute('data-font', 'sans')
-  expect(await wenkai()).toEqual([false, false])
-  expect(await face('p')).toContain('Noto Sans SC')
+  await pdf(author, 'modern-unseen')
   await author.getByRole('tab', { name: '预览' }).click()
-  await evidence(author, 'preview-sans')
 
   await author.getByRole('button', { name: '博客主题' }).click()
   await expect(author.locator('[data-resume][data-template=blog]')).toBeVisible()
@@ -215,15 +203,9 @@ test('the PDF turns its pages where the preview does', async () => {
   await expect(author.getByRole('status').filter({ hasText: '草稿已保存' })).toBeVisible()
   await author.getByRole('tab', { name: '预览' }).click()
   const sheet = author.locator('[data-resume]')
-  for (const [template, font] of [
-    ['经典', '黑体'],
-    ['现代', '文楷'],
-    ['博客主题', '文楷 + Geist'],
-  ] as const) {
+  for (const template of ['经典', '现代', '博客主题']) {
     await author.getByRole('button', { name: template, exact: true }).click()
     await expect(author.getByRole('button', { name: template, exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await author.getByRole('button', { name: font, exact: true }).click()
-    await expect(author.getByRole('button', { name: font, exact: true })).toHaveAttribute('aria-pressed', 'true')
     await settled(author)
     const papers = await sheet.locator('.resume-paper').count()
     expect(papers).toBeGreaterThan(2)

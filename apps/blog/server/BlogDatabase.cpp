@@ -32,7 +32,7 @@
 #define BLOG_RESUME_SHOWN_SELECT                                                                 \
   "SELECT u.id, u.username, r.template, r.phone, r.email, r.show_phone, r.show_email, "          \
   "r.show_photo, p.updated_at, t.lang, t.published_name, t.published_headline, t.published_md, " \
-  "t.published_at, r.font FROM resume r JOIN users u ON u.id = r.user_id "                       \
+  "t.published_at FROM resume r JOIN users u ON u.id = r.user_id "                               \
   "JOIN resume_text t ON t.user_id = r.user_id AND t.published_at IS NOT NULL "                  \
   "LEFT JOIN resume_photo p ON p.user_id = r.user_id WHERE " BLOG_RESUME_SHOWN " AND "
 #define BLOG_RESUME_TEXT_COLUMNS                                                       \
@@ -1125,7 +1125,7 @@ void BlogDatabaseConnection::DoPrepareStatements() {
   PrepareStatement(
       BLOG_SEL_RESUME,
       "SELECT r.template, r.is_public, r.link_token, r.phone, r.email, r.show_phone, r.show_email, "
-      "r.show_photo, p.updated_at, r.font FROM resume r "
+      "r.show_photo, p.updated_at FROM resume r "
       "LEFT JOIN resume_photo p ON p.user_id = r.user_id "
       "WHERE r.user_id = ?");
   // NULL: as it is. In one statement, for two changes may come at the same time
@@ -1134,7 +1134,7 @@ void BlogDatabaseConnection::DoPrepareStatements() {
       "UPDATE resume SET template = COALESCE(?, template), is_public = COALESCE(?, is_public), "
       "phone = COALESCE(?, phone), email = COALESCE(?, email), "
       "show_phone = COALESCE(?, show_phone), show_email = COALESCE(?, show_email), "
-      "show_photo = COALESCE(?, show_photo), font = COALESCE(?, font), "
+      "show_photo = COALESCE(?, show_photo), "
       "link_token = CASE ?::text WHEN 'off' THEN NULL WHEN 'on' THEN COALESCE(link_token, ?) "
       "WHEN 'new' THEN ? ELSE link_token END, updated_at = utc_now() "
       "WHERE user_id = ?");

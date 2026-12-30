@@ -48,17 +48,7 @@ import {
   useSetResumePhoto,
   useSetResumeSettings,
 } from '~/lib/resume-queries'
-import {
-  type Lang,
-  langs,
-  type ResumeMine,
-  type ResumeShow,
-  resumeFonts,
-  resumeShows,
-  resumeTemplates,
-  type ResumeText,
-  type User,
-} from '~/lib/schemas'
+import { type Lang, langs, type ResumeMine, type ResumeShow, resumeShows, resumeTemplates, type ResumeText, type User } from '~/lib/schemas'
 import { useResumeDraft } from '~/lib/use-resume-draft'
 
 // The account's own resume, in the page's language: its text (saved as it is written, seen by others
@@ -302,7 +292,6 @@ function Editor({
             resume={{
               lang,
               template: settings.template,
-              font: settings.font,
               ...shown,
               phone: isShown(settings.showPhone, viewer) ? settings.phone : null,
               email: isShown(settings.showEmail, viewer) ? settings.email : null,
@@ -589,24 +578,6 @@ function Style({ mine, disabled }: { mine: ResumeMine; disabled: boolean }) {
             {t(`resume.templates.${template}`)}
           </Button>
         ))}
-      </CardContent>
-      <CardContent className="grid gap-2">
-        <span className="text-sm font-medium">{t('resume.font')}</span>
-        <div className="flex flex-wrap gap-2">
-          {resumeFonts.map((font) => (
-            <Button
-              key={font}
-              type="button"
-              size="sm"
-              variant={mine.settings.font === font ? 'default' : 'outline'}
-              aria-pressed={mine.settings.font === font}
-              disabled={disabled || pending}
-              onClick={() => set({ font })}
-            >
-              {t(`resume.fonts.${font}`)}
-            </Button>
-          ))}
-        </div>
       </CardContent>
     </Card>
   )

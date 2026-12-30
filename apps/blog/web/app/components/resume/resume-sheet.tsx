@@ -1,5 +1,3 @@
-// Its files are fetched only for the characters of a resume in it
-import '@fontsource-variable/noto-sans-sc'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { MailIcon, PhoneIcon } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
@@ -7,12 +5,11 @@ import remarkGfm from 'remark-gfm'
 import { apiOrigin } from '~/lib/api'
 import { rehypeResume } from '~/lib/resume'
 import { paginate } from '~/lib/resume-pages'
-import type { Lang, ResumeFont, ResumeTemplate } from '~/lib/schemas'
+import type { Lang, ResumeTemplate } from '~/lib/schemas'
 
 export interface SheetResume {
   lang: Lang
   template: ResumeTemplate
-  font: ResumeFont
   name: string
   headline: string
   body: string
@@ -38,7 +35,7 @@ function usePages(resume: SheetResume) {
   const ref = useRef<HTMLElement>(null)
   const [pages, setPages] = useState(1)
   const [width, setWidth] = useState(sheetWidth)
-  const { lang, template, font, name, headline, body, phone, email, photo } = resume
+  const { lang, template, name, headline, body, phone, email, photo } = resume
 
   useLayoutEffect(() => {
     const update = () => {
@@ -49,7 +46,7 @@ function usePages(resume: SheetResume) {
     const fonts = document.fonts as FontFaceSet | undefined
     fonts?.addEventListener('loadingdone', update)
     return () => fonts?.removeEventListener('loadingdone', update)
-  }, [lang, template, font, name, headline, body, phone, email, photo])
+  }, [lang, template, name, headline, body, phone, email, photo])
 
   useLayoutEffect(() => {
     const frame = ref.current?.parentElement
@@ -66,9 +63,9 @@ function usePages(resume: SheetResume) {
 }
 
 // A resume on its sheets of A4, bright by day and by night, as the PDF has it. The looks are in
-// resume.css, by data-template and data-font
+// resume.css, by data-template
 export function ResumeSheet({ resume }: { resume: SheetResume }) {
-  const { lang, template, font, name, headline, body, phone, email, photo } = resume
+  const { lang, template, name, headline, body, phone, email, photo } = resume
   const { ref, pages, flow, zoom } = usePages(resume)
   return (
     <div className="resume-frame">
@@ -76,7 +73,6 @@ export function ResumeSheet({ resume }: { resume: SheetResume }) {
         ref={ref}
         data-resume
         data-template={template}
-        data-font={font}
         data-flow={flow || undefined}
         lang={lang}
         className="resume"

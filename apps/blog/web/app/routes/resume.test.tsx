@@ -11,7 +11,6 @@ const me = {
 }
 const settings = {
   template: 'classic',
-  font: 'blog',
   public: false,
   link: null,
   phone: '123',

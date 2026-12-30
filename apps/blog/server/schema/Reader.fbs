@@ -1038,7 +1038,7 @@ table ResumeSettings {
   showPhone:string;         // never, link, public
   showEmail:string;
   showPhoto:string;
-  font:string;              // blog, sans, kai
+  font:string (deprecated);
 }
 
 table ResumeMine {
@@ -1057,7 +1057,7 @@ table ResumeSettingsRequest {
   showPhone:string;
   showEmail:string;
   showPhoto:string;
-  font:string;
+  font:string (deprecated);
 }
 
 // version: of the text it was made from, 0 for the first
@@ -1123,5 +1123,5 @@ table Resume {
   email:string (json_null);
   photo:string (json_null); // its address
   publishedAt:string;
-  font:string;
+  font:string (deprecated);
 }

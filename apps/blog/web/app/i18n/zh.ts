@@ -603,8 +603,6 @@ export const zh = {
     showOf: '谁能看到{{what}}',
     template: '样式',
     templates: { classic: '经典', modern: '现代', blog: '博客主题' },
-    font: '字体',
-    fonts: { blog: '文楷 + Geist', kai: '文楷', sans: '黑体' },
     history: '发布记录',
     historyHint: '每种语言保留最近 50 次。',
     historyEmpty: '还没有发布过。',

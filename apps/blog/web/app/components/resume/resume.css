@@ -20,19 +20,13 @@
   zoom: var(--resume-zoom, 1);
   color: var(--resume-ink);
   /* The site's own fonts, not the reader's system's: the same sheet on every computer.
-     data-font=blog: Chinese in WenKai, the rest in Geist; kai: all in WenKai; sans: Noto Sans SC and Geist */
+     Chinese in WenKai, the rest in Geist */
   font-family: 'Geist Variable', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', serif;
-  &[data-font='kai'] {
-    font-family: var(--font-heading);
-  }
-  &[data-font='sans'] {
-    font-family: 'Geist Variable', 'Noto Sans SC Variable', var(--font-sans);
-  }
   & :is(h1, h2, h3, h4) {
     font-family: inherit;
   }
   /* WenKai's bold is hardly bolder than its regular (app.css, reading) */
-  &:is([data-font='blog'], [data-font='kai']) :is(h1, h2, h3, h4, strong, th) {
+  & :is(h1, h2, h3, h4, strong, th) {
     font-weight: 600;
     -webkit-text-stroke: var(--kai-bold);
   }
@@ -64,7 +58,6 @@
   }
   & h1 {
     font-size: 21pt;
-    font-weight: 700;
     line-height: 1.25;
   }
   & .resume-headline {
@@ -106,17 +99,14 @@
     margin: 1.1em 0 0.5em;
     color: var(--resume-accent);
     font-size: 13pt;
-    font-weight: 700;
     line-height: 1.4;
   }
   & h3 {
     margin: 0.8em 0 0.25em;
     font-size: 11.5pt;
-    font-weight: 650;
   }
   & h4 {
     margin: 0.6em 0 0.2em;
-    font-weight: 650;
   }
   /* "### Company - Job | 2024 - now": the time at the right */
   & :is(h2, h3, h4):has(> .resume-aside) {
@@ -159,9 +149,6 @@
     & > p {
       margin: 0;
     }
-  }
-  & strong {
-    font-weight: 650;
   }
   & a {
     color: inherit;

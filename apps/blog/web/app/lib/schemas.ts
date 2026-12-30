@@ -878,11 +878,6 @@ export const resumeTemplates = ['classic', 'modern', 'blog'] as const
 export const ResumeTemplate = z.enum(resumeTemplates)
 export type ResumeTemplate = z.infer<typeof ResumeTemplate>
 
-// Chinese in WenKai and the rest in Geist (a new resume's), Noto Sans SC, all in WenKai
-export const resumeFonts = ['blog', 'sans', 'kai'] as const
-export const ResumeFont = z.enum(resumeFonts)
-export type ResumeFont = z.infer<typeof ResumeFont>
-
 // Who sees a phone number, an address, the photo: nobody else, those with the link too, everyone
 export const resumeShows = ['never', 'link', 'public'] as const
 export const ResumeShow = z.enum(resumeShows)
@@ -903,7 +898,6 @@ export type ResumeText = z.infer<typeof ResumeText>
 
 export const ResumeSettings = z.object({
   template: ResumeTemplate,
-  font: ResumeFont,
   public: z.boolean(),
   link: z.string().nullable(),
   phone: z.string(),
@@ -934,7 +928,6 @@ export const Resume = z.object({
   lang: Lang,
   langs: z.array(Lang),
   template: ResumeTemplate,
-  font: ResumeFont,
   name: z.string(),
   headline: z.string(),
   body: z.string(),

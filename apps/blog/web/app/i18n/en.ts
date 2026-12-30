@@ -614,8 +614,6 @@ export const en: Resources = {
     showOf: 'Who sees: {{what}}',
     template: 'Style',
     templates: { classic: 'Classic', modern: 'Modern', blog: 'Blog theme' },
-    font: 'Font',
-    fonts: { blog: 'WenKai + Geist', kai: 'WenKai', sans: 'Sans' },
     history: 'Published versions',
     historyHint: 'The last 50 in each language.',
     historyEmpty: 'Never published.',

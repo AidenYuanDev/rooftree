@@ -9,7 +9,6 @@ const sheet = (body: string) =>
       resume={{
         lang: 'zh',
         template: 'classic',
-        font: 'blog',
         name: '安',
         headline: '',
         body,

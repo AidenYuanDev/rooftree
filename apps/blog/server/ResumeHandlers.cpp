@@ -48,7 +48,6 @@ constexpr std::string_view ShowPublic = "public";
 
 struct Settings {
   std::string Template = "classic";
-  std::string Font = "blog";
   bool Public = false;
   std::string Link;
   std::string Phone;
@@ -116,7 +115,6 @@ Settings WorkerSettings(uint32 userId) {
   settings.ShowPhoto = fields[7].GetString();
   if (!fields[8].IsNull())
     settings.PhotoAt = fields[8].GetDate();
-  settings.Font = fields[9].GetString();
   return settings;
 }
 
@@ -130,7 +128,6 @@ void WorkerEnsureResume(uint32 userId) {
 // What a request changes of the settings: none, as it is
 struct SettingsChange {
   Optional<std::string> Template;
-  Optional<std::string> Font;
   Optional<bool> Public;
   Optional<std::string> Phone;
   Optional<std::string> Email;
@@ -159,12 +156,11 @@ void WorkerChangeSettings(uint32 userId, SettingsChange const& change) {
   set(4, change.ShowPhone);
   set(5, change.ShowEmail);
   set(6, change.ShowPhoto);
-  set(7, change.Font);
-  set(8, change.Link);
+  set(7, change.Link);
   std::string token = Rooftree::Server::GenerateToken(24);
+  stmt->setString(8, token);
   stmt->setString(9, token);
-  stmt->setString(10, token);
-  stmt->setUInt32(11, userId);
+  stmt->setUInt32(10, userId);
   BlogDatabase.DirectExecute(stmt);
 }
 
@@ -215,7 +211,6 @@ std::string WorkerMine(uint32 userId) {
   auto showPhone = builder.CreateString(settings.ShowPhone);
   auto showEmail = builder.CreateString(settings.ShowEmail);
   auto showPhoto = builder.CreateString(settings.ShowPhoto);
-  auto font = builder.CreateString(settings.Font);
   auto table = Reader::CreateResumeSettings(
       builder,
       look,
@@ -225,8 +220,7 @@ std::string WorkerMine(uint32 userId) {
       email,
       showPhone,
       showEmail,
-      showPhoto,
-      font);
+      showPhoto);
   auto textList = builder.CreateVector(texts);
   auto photo =
       settings.PhotoAt ? builder.CreateString(PhotoUrl("/api/resume/photo", *settings.PhotoAt)) : 0;
@@ -294,7 +288,7 @@ Rooftree::Task<void> RespondShown(
       return shown;
 
     Optional<Text> text;
-    std::string username, look, font, phone, email, photo;
+    std::string username, look, phone, email, photo;
     do {
       Field* fields = rows->Fetch();
       shown.Langs.push_back(fields[9].GetString());
@@ -317,7 +311,6 @@ Rooftree::Task<void> RespondShown(
       text->Headline = fields[11].GetString();
       text->Body = fields[12].GetString();
       text->PublishedAt = fields[13].GetDate();
-      font = fields[14].GetString();
     } while (rows->NextRow());
     if (!text)
       return shown;
@@ -338,7 +331,6 @@ Rooftree::Task<void> RespondShown(
     auto emailString = orNone(email);
     auto photoString = orNone(photo);
     auto publishedAt = TimeString(builder, text->PublishedAt);
-    auto fontString = builder.CreateString(font);
     builder.Finish(
         Reader::CreateResume(
             builder,
@@ -352,8 +344,7 @@ Rooftree::Task<void> RespondShown(
             phoneString,
             emailString,
             photoString,
-            publishedAt,
-            fontString));
+            publishedAt));
     shown.Answer = Bytes(builder);
     return shown;
   });
@@ -414,7 +405,6 @@ Rooftree::Task<void> SetResumeSettings(Session& session, ApiRequest request) {
   std::vector<std::string_view> const shows{ShowNever, ShowLink, ShowPublic};
   std::string look =
       fields.Choice("template", in.template_(), {"classic", "modern", "blog"}, false);
-  std::string font = fields.Choice("font", in.font(), {"blog", "sans", "kai"}, false);
   std::string phone = fields.Text("phone", in.phone(), 0, MaxPhoneLength, false);
   std::string email;
   if (in.email() && in.email()->size())
@@ -430,7 +420,6 @@ Rooftree::Task<void> SetResumeSettings(Session& session, ApiRequest request) {
   };
   SettingsChange change;
   change.Template = sent(std::move(look));
-  change.Font = sent(std::move(font));
   change.ShowPhone = sent(std::move(showPhone));
   change.ShowEmail = sent(std::move(showEmail));
   change.ShowPhoto = sent(std::move(showPhoto));
