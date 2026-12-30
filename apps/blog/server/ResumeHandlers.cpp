@@ -48,7 +48,7 @@ constexpr std::string_view ShowPublic = "public";
 
 struct Settings {
   std::string Template = "classic";
-  std::string Font = "blog";
+  std::string Font = "sans";
   bool Public = false;
   std::string Link;
   std::string Phone;
@@ -391,7 +391,7 @@ Rooftree::Task<void> SetResumeSettings(Session& session, ApiRequest request) {
   TableFields fields(request->GetErrors());
   std::vector<std::string_view> const shows{ShowNever, ShowLink, ShowPublic};
   std::string look = fields.Choice("template", in.template_(), {"classic", "modern"}, false);
-  std::string font = fields.Choice("font", in.font(), {"blog", "kai", "sans"}, false);
+  std::string font = fields.Choice("font", in.font(), {"sans", "blog", "kai"}, false);
   std::string phone = fields.Text("phone", in.phone(), 0, MaxPhoneLength, false);
   std::string email;
   if (in.email() && in.email()->size())

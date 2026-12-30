@@ -58,7 +58,7 @@ describe('resumes', () => {
     const mine = await ann.get('/api/resume')
     assert.equal(mine.status, 200)
     assert.deepEqual(mine.json, {
-      settings: { template: 'classic', font: 'blog', public: false, link: null, phone: '', email: '', showPhone: 'never', showEmail: 'never', showPhoto: 'never' },
+      settings: { template: 'classic', font: 'sans', public: false, link: null, phone: '', email: '', showPhone: 'never', showEmail: 'never', showPhoto: 'never' },
       texts: [],
       photo: null,
     })

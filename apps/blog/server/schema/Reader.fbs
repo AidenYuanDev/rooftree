@@ -1038,7 +1038,7 @@ table ResumeSettings {
   showPhone:string;         // never, link, public
   showEmail:string;
   showPhoto:string;
-  font:string;              // blog, kai, sans
+  font:string;              // sans, blog, kai
 }
 
 table ResumeMine {
